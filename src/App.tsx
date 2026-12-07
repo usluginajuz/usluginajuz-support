@@ -6,6 +6,8 @@ import Bramka from './pages/Bramka';
 import Contact from './pages/Contact';
 import DeleteAccount from './pages/DeleteAccount';
 import Landing from './pages/Landing';
+import Promo from './pages/promo/Promo';
+import { PROMO_ACTIVE } from './pages/promo/shared';
 
 // Lazy chunks: auth pages pull in supabase-js, legal pages are text-heavy
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -25,6 +27,12 @@ const DEFAULT_META = {
   title: 'Timelly — rezerwuj rozrywkę i usługi',
   description:
     'Timelly — rezerwuj usługi i rozrywkę w sekundę. Znajdź firmę na mapie, wybierz termin i gotowe. Bez dzwonienia.',
+};
+
+const PROMO_META = {
+  title: 'Timelly dla salonów beauty — pół roku za 0 zł',
+  description:
+    'System rezerwacji dla salonów beauty. Umów spotkanie do 31 grudnia, a pół roku Timelly masz za 0 zł od startu systemu, potem 50 zł miesięcznie za cały salon. Dane przeniesiemy za Was.',
 };
 
 // Tytuł i opis per trasa — Google widzi każdą podstronę jako osobną, a nie kopię strony głównej
@@ -57,7 +65,7 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
 function RouteMeta() {
   const { pathname } = useLocation();
   useEffect(() => {
-    const meta = ROUTE_META[pathname] ?? DEFAULT_META;
+    const meta = ROUTE_META[pathname] ?? (PROMO_ACTIVE ? PROMO_META : DEFAULT_META);
     document.title = meta.title;
     document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
     // /bramka: strona tylko do dystrybucji APK dla wdrożonych firm — poza indeksem Google
@@ -97,7 +105,7 @@ export default function App() {
       <RouteMeta />
       <Routes>
         <Route element={<Layout />}>
-          <Route path="/" element={<Landing />} />
+          {!PROMO_ACTIVE && <Route path="/" element={<Landing />} />}
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/verify" element={<Verify />} />
           <Route path="/delete-account" element={<DeleteAccount />} />
@@ -105,8 +113,10 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/contact" element={<Contact />} />
-          <Route path="*" element={<Landing />} />
+          {!PROMO_ACTIVE && <Route path="*" element={<Landing />} />}
         </Route>
+        {/* Do końca promocji strona główna (i każdy nieznany adres) to oferta dla salonów, z własnym paskiem */}
+        {PROMO_ACTIVE && <Route path="*" element={<Promo />} />}
       </Routes>
     </>
   );
