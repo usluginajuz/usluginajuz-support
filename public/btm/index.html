@@ -1,0 +1,709 @@
+<!doctype html><html lang="pl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex, nofollow"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style>
+<title>BTM Białystok</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500&family=Barlow:wght@400;500;600&display=swap">
+<style>
+  /* Układ: każda realizacja to dwie przyklejone chwile — scena „budowa → gotowy budynek” (linię prowadzi przewijanie)
+     i galeria z placu budowy, która przesuwa się w bok, dopóki nie pokaże wszystkich zdjęć. Potem karta z ręcznymi
+     suwakami „przed / po” i kontakt. Karty nasuwają się na siebie.
+     Kolory: granat i stal z logo BTM, mosiądz i ciepłe światło z lamp na nocnym zdjęciu remizy, jasna karta jak papier
+     kreślarski z siatką. Kolor niosą zdjęcia gotowych budynków; budowa jest czarno-biała.
+     Kroje: Barlow Condensed w lekkiej odmianie (pismo techniczne, jak na rysunkach) i Barlow do tekstu i etykiet. */
+  :root {
+    --noc:#0a0f13; --granat:#111a21; --stal:#86aec2; --mosiadz:#c9ac80; --swiatlo:#edd5a8;
+    --tekst:#f1eee8; --cichy:rgb(241 238 232 / .68); --linia:rgb(241 238 232 / .17);
+    --papier:#e8e5de; --tusz:#131a20; --tusz-cichy:#55606a; --linia-j:rgb(19 26 32 / .18); --siatka:rgb(19 26 32 / .05);
+    --nagl:"Barlow Condensed", "DIN Condensed", Bahnschrift, "Arial Narrow", sans-serif;
+    --txt:Barlow, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --pasek:72px; --postoj:20svh; --lagodnie:cubic-bezier(.2, .7, .2, 1);
+    --bok:max(22px, env(safe-area-inset-left, 0px)); --bokp:max(22px, env(safe-area-inset-right, 0px));
+    --margines:max(var(--bok), 4.6vw); --marginesp:max(var(--bokp), 4.6vw);
+    color-scheme:dark;
+  }
+  body { margin:0; background:var(--noc); color:var(--tekst); font:400 17px/1.55 var(--txt); overflow-x:clip; -webkit-font-smoothing:antialiased; }   /* nigdy overflow:hidden na body — psuje przyklejanie */
+  body::before { content:""; position:fixed; inset:0 0 auto; height:env(safe-area-inset-top, 0px); z-index:50; background:var(--noc); }
+  h1, h2, h3 { margin:0; font-family:var(--nagl); font-weight:300; line-height:.9; letter-spacing:-.012em; text-wrap:balance; }
+  h1 { font-size:clamp(54px, min(9.2vw, 17svh), 156px); }
+  h2 { font-size:clamp(50px, min(8.2vw, 15svh), 136px); }
+  h3 { font-size:clamp(34px, 3.6vw, 56px); line-height:.95; }
+  p { margin:0; }
+  a { color:inherit; }
+  :focus-visible { outline:2px solid var(--swiatlo); outline-offset:3px; }
+  .kap { font:600 12px/1.3 var(--txt); letter-spacing:.24em; text-transform:uppercase; }
+  .btn { display:inline-flex; align-items:center; justify-content:center; gap:12px; min-height:50px; padding:0 26px; border:0; border-radius:2px; background:var(--mosiadz); color:var(--noc); font:600 12px/1 var(--txt); letter-spacing:.2em; text-transform:uppercase; text-decoration:none; cursor:pointer; transition:background-color .25s; }
+  .btn:hover { background:var(--swiatlo); }
+  .numer { display:inline-flex; align-items:center; min-height:48px; font:400 clamp(24px, 2.2vw, 32px)/1 var(--nagl); letter-spacing:.05em; text-decoration:none; white-space:nowrap; }
+  .pomin { position:fixed; z-index:60; left:12px; top:12px; padding:12px 16px; background:var(--swiatlo); color:var(--noc); }
+  .pomin:not(:focus) { clip-path:inset(50%); }
+
+  /* pasek: przezroczysty nad pierwszym ekranem, z tłem po ruszeniu strony */
+  .pasek { position:fixed; z-index:40; inset:env(safe-area-inset-top, 0px) 0 auto; height:var(--pasek); display:flex; align-items:center; justify-content:space-between; gap:16px; padding:0 var(--marginesp) 0 var(--margines); border-bottom:1px solid transparent; transition:background-color .35s, border-color .35s; }
+  .pasek--tlo { background:rgb(10 15 19 / .8); border-color:var(--linia); -webkit-backdrop-filter:blur(16px); backdrop-filter:blur(16px); }
+  .pasek__logo img { display:block; height:28px; width:auto; filter:brightness(0) invert(1); }
+  .pasek nav { display:flex; align-items:center; gap:clamp(14px, 2.6vw, 38px); }
+  .pasek a { text-decoration:none; }
+  .pasek [data-nav] { padding:16px 8px; margin-inline:-8px; font:600 12px/1 var(--txt); letter-spacing:.22em; text-transform:uppercase; }
+  [data-nav][aria-current] { background:linear-gradient(var(--mosiadz), var(--mosiadz)) 8px calc(100% - 7px) / calc(100% - 16px) 1px no-repeat; }
+  .pasek__tel { display:inline-flex; align-items:center; box-sizing:border-box; min-height:44px; padding:0 18px; border-radius:2px; background:var(--mosiadz); color:var(--noc); font:500 19px/1 var(--nagl); letter-spacing:.08em; white-space:nowrap; transition:background-color .25s; }
+  .pasek__tel:hover { background:var(--swiatlo); }
+
+  /* odnośnik w obrębie strony: treść ściemnia się, strona przeskakuje i rozjaśnia w nowym miejscu (pasek zostaje na wierzchu) */
+  .kurtyna { position:fixed; z-index:35; inset:0; background:var(--noc); opacity:0; pointer-events:none; transition:opacity .5s ease; }
+  .kurtyna.jest { opacity:1; pointer-events:auto; transition-duration:.26s; }
+
+  /* stos kart (mechanika sprawdzona na Enklawie): karta przykleja się, stoi, następna nasuwa się od dołu */
+  .kotwica { height:0; }
+  .karta__w { position:relative; min-height:100svh; overflow:clip; background:var(--noc); transform-origin:50% calc(100% - 50svh); }
+  .karta__w::before { content:""; position:absolute; z-index:8; inset:0 0 auto; height:1px; background:linear-gradient(90deg, transparent, var(--swiatlo) 28%, var(--swiatlo) 72%, transparent); opacity:.5; pointer-events:none; }   /* światło na krawędzi nasuwanej karty */
+  .karta:first-of-type .karta__w::before { display:none; }
+  .stos--zywy .karta { position:sticky; top:min(0px, calc(100svh - var(--h, 100svh))); }   /* karta wyższa niż okno najpierw przewija się do końca */
+  @media (prefers-reduced-motion: no-preference) { .stos--zywy .karta:not(:last-child) { margin-bottom:var(--postoj); } }
+  .karta--pod { opacity:0; pointer-events:none; }
+  .karta__cien { position:absolute; inset:0; box-shadow:0 -50px 100px -20px rgb(0 0 0 / .75); opacity:0; pointer-events:none; }
+  .karta__mrok { position:absolute; inset:0; z-index:9; background:#000; opacity:0; pointer-events:none; }
+
+  /* SCENA REALIZACJI: --t rośnie z przewijaniem od 0 do (liczba stanów − 1); stan i odsłania się, gdy --t przechodzi od i−1 do i */
+  .rz { --t:9; }          /* bez skryptu i bez ruchu widać stan końcowy */
+  .rz--auto { --t:1; }    /* pierwszy ekran bez skryptu: gotowy budynek w dzień */
+  .rz__tor { height:calc(100svh + (var(--n) - 1) * 100svh); }
+  .rz--auto .rz__tor { height:calc(100svh + (var(--n) - 2) * 115svh); }   /* pierwsze przejście gra samo, przewijanie prowadzi dopiero kolejne */
+  .rz__scena { position:sticky; top:0; height:100svh; overflow:clip; background:var(--noc); }
+  .rz__kadr { position:absolute; inset:0; overflow:clip; background:var(--granat); }
+  .rz__stan { position:absolute; inset:0; display:block; --p:clamp(0, (var(--t) - var(--i, 0) + .85) / .7, 1); }
+  .rz__stan img { display:block; width:100%; height:100%; object-fit:cover; transform-origin:50% 62%; transform:scale(calc(1.06 - .06 * clamp(0, var(--t) / max(var(--n) - 1, 1), 1))); }   /* powolny odjazd kamery przez całą scenę */
+  .rz__stan--suw img { transform:translateX(calc((1 - var(--p)) * 4.5%)) scale(1.1); }   /* gdy kadry pary nie leżą na sobie: nowe zdjęcie nasuwa się jak plansza */
+  .niewypalone .rz__stan.cz img, .zd.cz img { filter:grayscale(1) contrast(1.08) brightness(.94); }   /* budowa jest czarno-biała, gotowy budynek w kolorze */
+  .rz__stan--nast { clip-path:inset(0 calc((1 - var(--p)) * 100%) 0 0); }
+  /* zdjęcia wczytują się z wyprzedzeniem (skrypt) i wchodzą łagodnie dopiero, gdy są gotowe; pod dużym kadrem leży rozmyty
+     zalążek wpisany w znacznik, więc przy szybkim przewijaniu nie ma pustych pól ani nagłego wyskakiwania */
+  .stos--zdj .rz__stan img, .stos--zdj .gal__tlo { opacity:0; transition:opacity .6s ease; }
+  .stos--zdj .zd img { opacity:0; transition:opacity .6s ease, filter .4s, transform .7s var(--lagodnie); }
+  .stos--zdj img.jest { opacity:1; }
+  /* wieczór: dzień najpierw gaśnie, potem z ciemności wychodzi zdjęcie nocne — dwa kadry nigdy nie leżą na sobie półprzezroczyście */
+  .rz__zmrok { position:absolute; inset:0; background:#04060a; --p:clamp(0, (var(--t) - var(--i, 0) + .85) / .7, 1); opacity:calc(min(var(--p) * 2.4, 1) * .92); pointer-events:none; }
+  .rz__stan--noc { opacity:clamp(0, (var(--p) - .34) / .66, 1); }
+  .rz__linia { position:absolute; z-index:2; top:0; bottom:0; left:calc(var(--p) * 100%); width:1px; background:var(--swiatlo); box-shadow:0 0 0 1px rgb(10 15 19 / .22), 0 0 34px rgb(0 0 0 / .6); opacity:calc(min(var(--p), 1 - var(--p)) * 40); --p:clamp(0, (var(--t) - var(--i, 0) + .85) / .7, 1); pointer-events:none; }
+  .rz__kadr::before { content:""; position:absolute; z-index:3; inset:0 0 auto; height:26%; background:linear-gradient(to bottom, rgb(6 9 12 / .62), transparent); pointer-events:none; }
+  .rz__kadr::after { content:""; position:absolute; z-index:3; inset:0; background:linear-gradient(to top, rgb(6 9 12 / .88), rgb(6 9 12 / .4) 24%, transparent 52%), linear-gradient(to right, rgb(6 9 12 / .3), transparent 46%), radial-gradient(85% 70% at 0% 100%, rgb(6 9 12 / .5), transparent 70%); pointer-events:none; }
+  .rz__opis h1, .rz__opis h2 { text-shadow:0 2px 40px rgb(0 0 0 / .45); }
+  .rz__opis { position:absolute; z-index:4; left:var(--margines); right:var(--marginesp); bottom:clamp(30px, 7.5svh, 80px); display:flex; align-items:flex-end; justify-content:space-between; gap:40px; }
+  .rz__opis .kap { display:flex; align-items:center; gap:14px; margin-bottom:18px; color:var(--swiatlo); text-shadow:0 1px 2px rgb(0 0 0 / .55), 0 0 18px rgb(0 0 0 / .45); }
+  .rz__opis .kap::before { content:""; flex:none; width:38px; height:1px; background:currentColor; }
+  .rz__miejsce { margin-top:16px; font:400 clamp(17px, 1.5vw, 22px)/1.35 var(--txt); color:rgb(241 238 232 / .86); }
+  .rz__etapy { display:flex; gap:8px; flex:none; margin:0 0 8px; padding:0; list-style:none; font:600 11px/1 var(--txt); letter-spacing:.22em; text-transform:uppercase; color:rgb(241 238 232 / .64); text-shadow:0 1px 14px rgb(0 0 0 / .7); }
+  .rz__etapy li { min-width:80px; padding:13px 14px 0 0; white-space:nowrap; border-top:1px solid rgb(241 238 232 / .32); transition:color .3s, border-color .3s, box-shadow .3s; }
+  .rz__etapy .jest { color:var(--tekst); border-color:var(--swiatlo); box-shadow:0 -1px 0 var(--swiatlo); }
+  .rz__bok { flex:none; display:grid; justify-items:end; gap:18px; }
+  /* napisy sceny wjeżdżają, gdy scena stanie w oknie (klasy .zywy i .w dodaje skrypt; bez niego napisy po prostu są) */
+  .zywy .rz__opis > * { opacity:0; transform:translateY(26px); transition:opacity .9s var(--lagodnie), transform .9s var(--lagodnie); }
+  .zywy .rz.w .rz__opis > * { opacity:1; transform:none; }
+  .zywy .rz.w .rz__opis > :nth-child(2) { transition-delay:.16s; }
+
+  /* pierwszy ekran */
+  .wej__pod { margin-top:22px; max-width:44ch; font:400 clamp(18px, 1.55vw, 23px)/1.4 var(--txt); color:rgb(241 238 232 / .86); }
+  .wej__akcje { display:flex; flex-wrap:wrap; align-items:center; gap:14px 28px; margin-top:30px; }
+  .wej__co { max-width:32ch; text-align:right; font:400 15px/1.4 var(--txt); color:rgb(241 238 232 / .86); }
+  .wej__co b { display:block; margin-bottom:7px; font:600 11px/1.3 var(--txt); letter-spacing:.24em; text-transform:uppercase; color:var(--mosiadz); }
+  .dalej { position:absolute; z-index:4; left:50%; bottom:22px; transform:translateX(-50%); display:grid; justify-items:center; gap:12px; font:600 12px/1 var(--txt); letter-spacing:.28em; text-transform:uppercase; color:rgb(241 238 232 / .9); text-shadow:0 1px 14px rgb(0 0 0 / .7); white-space:nowrap; opacity:calc(1 - (var(--t) - 1) * 8); pointer-events:none; }
+  .dalej::after { content:""; width:1px; height:46px; background:linear-gradient(to bottom, var(--swiatlo), transparent); transform-origin:50% 0; animation:dalej 2.4s var(--lagodnie) infinite; }
+  @keyframes dalej { 0% { transform:scaleY(0); opacity:1; } 55% { transform:scaleY(1); opacity:1; } 100% { transform:scaleY(1); opacity:0; } }
+  .zywy .rz:not(.w) .dalej { opacity:0; }
+
+  /* GALERIA Z BUDOWY: przyklejona, dopóki przewijanie nie przesunie paska przez wszystkie zdjęcia (--dl ustawia skrypt) */
+  .gal { position:relative; height:calc(100svh + var(--dl, 0px)); background:var(--noc); }
+  .gal__scena { position:sticky; top:0; box-sizing:border-box; height:100svh; display:grid; grid-template-rows:auto auto auto; align-content:center; gap:clamp(18px, 3.4svh, 34px); padding:calc(var(--pasek) + 10px) 0 clamp(20px, 4.5svh, 44px); overflow:clip; isolation:isolate; }
+  .gal__tlo { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; }   /* poświata: mocno rozmyte zdjęcie tej realizacji (rozmycie jest w pliku, nie w CSS) */
+  .gal__scena::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(to bottom, rgb(10 15 19 / .86), rgb(10 15 19 / .6) 46%, rgb(10 15 19 / .9)); }
+  .gal__g { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding:0 var(--marginesp) 0 var(--margines); }
+  .gal__g .kap { margin-bottom:12px; color:var(--mosiadz); }
+  .gal__licz { flex:none; font:400 clamp(20px, 1.8vw, 26px)/1.1 var(--nagl); letter-spacing:.06em; color:var(--cichy); }
+  .pas__t { -webkit-user-select:none; user-select:none; display:flex; gap:14px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:0 var(--marginesp) 0 var(--margines); }
+  .pas__t::-webkit-scrollbar, .kaf__z::-webkit-scrollbar { display:none; }
+  .zd { flex:none; display:block; margin:0; padding:0; border:0; border-radius:2px; overflow:clip; background:var(--granat); cursor:zoom-in; }
+  .pas__t .zd { height:min(62svh, 660px); }
+  .zd img { display:block; height:100%; width:auto; transition:filter .4s, transform .7s var(--lagodnie); }
+  .zd:hover img { transform:scale(1.03); }
+  .zd.cz:hover img, .zd.cz:focus-visible img { filter:none; }
+  .gal__d { display:flex; align-items:center; gap:22px; padding:0 var(--marginesp) 0 var(--margines); }
+  .gal__postep { flex:1; height:1px; background:var(--linia); }
+  .gal__postep i { display:block; height:1px; background:var(--mosiadz); box-shadow:0 0 12px var(--mosiadz); transform-origin:0 50%; transform:scaleX(var(--s, 0)); }
+  .gal__wsk { flex:none; font:600 11px/1 var(--txt); letter-spacing:.24em; text-transform:uppercase; color:var(--cichy); }
+  .gal__cta { display:flex; flex-wrap:wrap; align-items:center; gap:8px 26px; padding:0 var(--marginesp) 0 var(--margines); }
+  .gal__cta p { font:300 clamp(24px, 2.4vw, 36px)/1.1 var(--nagl); }
+
+  /* WIĘCEJ REALIZACJI: papier kreślarski z siatką; na każdym kaflu linię „przed / po” przesuwa się ręką */
+  .jasna .karta__w { background-color:var(--papier); background-image:linear-gradient(var(--siatka) 1px, transparent 1px), linear-gradient(90deg, var(--siatka) 1px, transparent 1px); background-size:32px 32px; color:var(--tusz); color-scheme:light; }
+  .jasna :focus-visible { outline-color:var(--tusz); }
+  .tresc { padding:calc(var(--pasek) + clamp(34px, 8svh, 96px)) var(--marginesp) clamp(44px, 10svh, 120px) var(--margines); }
+  .tresc__w { max-width:1560px; margin-inline:auto; }
+  .wiecej__g { display:flex; flex-wrap:wrap; align-items:flex-end; justify-content:space-between; gap:20px 48px; }
+  .wiecej__g .kap { margin-bottom:16px; color:var(--tusz-cichy); }
+  .wiecej__jak { display:flex; align-items:center; gap:14px; max-width:36ch; margin-bottom:10px; color:var(--tusz-cichy); font-size:17px; line-height:1.4; }
+  .wiecej__jak::before { content:""; flex:none; width:44px; height:44px; border-radius:50%; border:1px solid var(--tusz); background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23131a20' stroke-width='1.4'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center / 22px no-repeat; }
+  .siatka { display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:clamp(40px, 6vw, 84px) clamp(20px, 3vw, 48px); margin-top:clamp(30px, 6svh, 70px); }
+  .kaf__kadr { position:relative; aspect-ratio:16 / 10; max-width:100%; overflow:clip; border-radius:2px; background:#cfccc4; box-shadow:0 34px 60px -34px rgb(19 26 32 / .5); --kp:.5; touch-action:pan-y; cursor:ew-resize; -webkit-user-select:none; user-select:none; }
+  .kaf__kadr { -webkit-touch-callout:none; }
+  html.ciagnie, html.ciagnie * { -webkit-user-select:none !important; user-select:none !important; }   /* przeciąganie linii nie zaznacza tekstu obok */
+  .kaf__kadr .rz__stan, .kaf__kadr .rz__linia { --p:var(--kp); }
+  .kaf__kadr .rz__stan img { transform:none; -webkit-user-drag:none; pointer-events:none; }
+  .kaf__kadr .rz__linia { opacity:1; }
+  .kaf__kadr .rz__linia::after { content:""; position:absolute; top:50%; left:50%; width:46px; height:46px; margin:-23px 0 0 -23px; border-radius:50%; border:1px solid var(--swiatlo); background:rgb(10 15 19 / .66) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23edd5a8' stroke-width='1.4'%3E%3Cpath d='M9 7l-5 5 5 5M15 7l5 5-5 5'/%3E%3C/svg%3E") center / 22px no-repeat; }
+  .kaf__et { position:absolute; z-index:3; bottom:14px; padding:7px 10px; border-radius:2px; background:rgb(10 15 19 / .66); color:var(--tekst); font:600 10px/1 var(--txt); letter-spacing:.22em; text-transform:uppercase; pointer-events:none; }
+  .kaf__et--l { left:14px; opacity:clamp(0, (var(--kp) - .14) * 9, 1); }
+  .kaf__et--p { right:14px; opacity:clamp(0, (.86 - var(--kp)) * 9, 1); }
+  .kaf__suwak { position:absolute; inset:auto 0 0; width:100%; height:1px; margin:0; opacity:0; pointer-events:none; }   /* dla klawiatury: strzałki przesuwają linię */
+  .kaf__kadr:has(.kaf__suwak:focus-visible) { outline:2px solid var(--tusz); outline-offset:4px; }
+  .kaf h3 { margin-top:22px; }
+  .kaf__m { margin-top:8px; color:var(--tusz-cichy); font:400 17px/1.4 var(--txt); }
+  .kaf__z { display:flex; gap:6px; margin-top:16px; overflow-x:auto; scrollbar-width:none; }
+  .kaf__z .zd { width:96px; height:64px; background:#cfccc4; }
+  .kaf__z .zd img { width:100%; object-fit:cover; }
+
+  /* KONTAKT */
+  .kontakt .karta__w { background:radial-gradient(70% 60% at 88% 8%, rgb(134 174 194 / .17), transparent 62%), radial-gradient(60% 55% at 0% 100%, rgb(201 172 128 / .14), transparent 60%), var(--noc); }
+  .kon { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, .85fr); gap:clamp(30px, 7vw, 110px); align-items:start; }
+  .kon .kap { margin-bottom:18px; color:var(--mosiadz); }
+  .kon__tel { display:inline-block; margin-top:clamp(22px, 4svh, 44px); font:300 clamp(60px, 10vw, 168px)/.9 var(--nagl); color:var(--swiatlo); text-decoration:none; white-space:nowrap; }
+  .kon__dane { display:grid; gap:4px; margin-top:clamp(22px, 4svh, 40px); color:var(--cichy); }
+  .kon__dane a { display:inline-block; padding-block:12px; margin-block:-12px; color:var(--tekst); }
+  .kon__o { margin-top:clamp(22px, 4svh, 40px); max-width:42ch; color:var(--cichy); }
+  form { display:grid; gap:22px; padding:clamp(22px, 3vw, 40px); border:1px solid var(--linia); border-radius:2px; background:rgb(17 26 33 / .62); }
+  label { display:grid; gap:8px; font:600 11px/1.3 var(--txt); letter-spacing:.22em; text-transform:uppercase; color:var(--cichy); }
+  input:not([type=range]), textarea { box-sizing:border-box; width:100%; padding:10px 0 12px; border:0; border-bottom:1px solid rgb(241 238 232 / .36); border-radius:0; background:none; color:var(--tekst); font:400 18px/1.4 var(--txt); letter-spacing:0; text-transform:none; }
+  input:not([type=range]):focus-visible, textarea:focus-visible { outline:0; border-color:var(--swiatlo); box-shadow:0 1px 0 var(--swiatlo); }
+  textarea { resize:vertical; min-height:96px; }
+  .dopisek { color:var(--cichy); font-size:15px; }
+  .stopka { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px 24px; margin-top:clamp(40px, 9svh, 100px); padding-top:18px; border-top:1px solid var(--linia); color:var(--cichy); font-size:14px; }
+
+  /* POWIĘKSZENIE: natywny <dialog> na cały ekran */
+  .lb { box-sizing:border-box; width:100vw; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; background:rgb(6 9 12 / .97); color:var(--tekst); }
+  .lb[open] { display:grid; grid-template-columns:auto minmax(0, 1fr) auto; align-items:center; }
+  .lb::backdrop { background:rgb(6 9 12 / .97); }
+  .lb figure { grid-column:2; display:grid; grid-template-rows:minmax(0, 1fr) auto; gap:12px; height:100dvh; margin:0; padding:calc(env(safe-area-inset-top, 0px) + 56px) 0 calc(env(safe-area-inset-bottom, 0px) + 18px); box-sizing:border-box; }
+  .lb img { display:block; width:100%; height:100%; min-height:0; object-fit:contain; }
+  .lb figcaption { display:flex; justify-content:space-between; gap:16px; color:var(--cichy); font-size:15px; }
+  #lb-nr { flex:none; white-space:nowrap; font-variant-numeric:tabular-nums; }
+  .lb button { width:56px; height:56px; border:0; background:none; color:var(--tekst); font:300 38px/1 var(--nagl); cursor:pointer; }
+  .lb__x { position:absolute; z-index:2; top:env(safe-area-inset-top, 0px); right:max(4px, env(safe-area-inset-right, 0px)); }
+
+  /* telefon i tablet pionowo: zdjęcie w osobnym kadrze 4:5 pod paskiem, podpis pod zdjęciem — bez ślepego przycinania poziomego kadru */
+  @media (max-width: 760px), (orientation: portrait) and (max-width: 1100px) {
+    .rz__scena { display:flex; flex-direction:column; box-sizing:border-box; padding-top:calc(var(--pasek) + env(safe-area-inset-top, 0px)); }
+    .rz__kadr { position:relative; inset:auto; flex:none; width:100%; aspect-ratio:4 / 5; max-height:60svh; }
+    .rz__kadr::before { display:none; }
+    .rz__kadr::after { background:linear-gradient(to top, var(--noc), transparent 22%); }
+    .rz__opis { position:static; flex-direction:column; align-items:flex-start; gap:20px; padding:18px var(--bokp) 0 var(--bok); }
+    .rz__opis .kap { margin-bottom:12px; }
+    .rz__bok { justify-items:start; }
+    .wej__co, .wej__pod { display:none; }
+    .wej__akcje { margin-top:20px; gap:10px 22px; }
+    .dalej { bottom:12px; font-size:11px; } .dalej::after { display:none; }
+    .pas__t .zd { height:min(58svh, 150vw); }   /* w pionie galeria ma wypełnić przyklejony ekran, nie zostawiać połowy pustej */
+  }
+  @media (max-width: 1100px) { .kon { grid-template-columns:minmax(0, 1fr); } }
+  @media (max-width: 760px) {
+    :root { --pasek:58px; }
+    .pasek [data-nav] { display:none; } .pasek__logo img { height:21px; } .pasek__tel { padding:0 13px; font-size:17px; }
+    .wej__akcje .numer { display:none; }   /* numer jest w pasku; bez niego napis „Przewiń” mieści się także na małym telefonie */
+    .rz__etapy li { min-width:64px; padding-right:10px; }
+    .pas__t { gap:10px; }
+    .gal__wsk { display:none; }
+    .siatka { grid-template-columns:minmax(0, 1fr); }
+    .lb[open] { grid-template-columns:minmax(0, 1fr); }
+    .lb figure { grid-column:1; grid-template-rows:auto auto; align-content:center; padding-inline:0; }
+    .lb img { height:auto; max-height:76dvh; }
+    .lb figcaption { padding:0 var(--bokp) 0 var(--bok); }
+    .lb button:not(.lb__x) { position:absolute; z-index:2; top:50%; width:44px; margin-top:-28px; background:rgb(6 9 12 / .45); }
+    .lb button[data-lb-krok="1"] { right:0; }
+  }
+  @media (max-width: 760px) and (max-height: 780px) {
+    .rz__kadr { max-height:50svh; } h1 { font-size:46px; } h2 { font-size:44px; }
+    .wej__akcje { margin-top:14px; } .rz__opis { gap:12px; padding-top:14px; } .dalej { bottom:8px; }
+  }
+  /* bez ruchu: karty leżą zwyczajnie jedna pod drugą, każda scena pokazuje stan końcowy, galerie są zwykłymi paskami; nic nie znika */
+  @media (prefers-reduced-motion: reduce) {
+    .stos--zywy .karta { position:relative; top:auto; }
+    .rz__tor, .rz--auto .rz__tor { height:auto; } .rz__scena { position:relative; }
+    .gal { height:auto; } .gal__scena { position:relative; height:auto; }
+    .dalej { display:none; }
+    .zd img, .stos--zdj .rz__stan img, .stos--zdj .zd img, .stos--zdj .gal__tlo { transition:none; }
+  }
+</style>
+
+<a class="pomin" href="#kontakt">Przejdź do kontaktu</a>
+<header class="pasek">
+  <a class="pasek__logo" href="#start" aria-label="BTM Białystok — początek strony"><img src="/btm/assets/logo.svg" width="295" height="52" alt="BTM. Budujemy Twoje Marzenia"></a>
+  <nav aria-label="Główna">
+    <a data-nav href="#realizacje">Realizacje</a>
+    <a data-nav href="#dom">Dom</a>
+    <a data-nav href="#kontakt">Kontakt</a>
+    <a class="pasek__tel" href="tel:+48504106771">504 106 771</a>
+  </nav>
+</header>
+
+<main class="stos">
+  <div class="kotwica" id="start"></div>
+  <section class="karta" data-grupa aria-label="OSP Pogorzałki"><div class="karta__w">
+    <div class="rz rz--auto" style="--n:3">
+      <div class="rz__tor"><div class="rz__scena">
+      <div class="rz__kadr">
+        <picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGEAAQEBAQEAAAAAAAAAAAAAAAYFBAIHAQEAAAAAAAAAAAAAAAAAAAAAEAACAQIGAQQDAQAAAAAAAAABAgADESExBEFREiITBWFxM1KRMhEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABoAKAMBEgACEgADEgD/2gAMAwEAAhEDEQA/AJmqrCqe4UnmYNOT6d97QAk3Dm2IPBEs017OLrvnADRR0xYMDTLXGBytFiVQOgVlwgAKZBQwKkN8xVXX18xjzAAJ5VWGbG+UbU9OKf8AnA8wACioKasCpQ/qdviZNd+ZvuAGzRVwtQF2FsYSgB7hS9t7MKq1Exxyhf213svk2+54gBRNJ6WpN72JPNv5LumJbUNfHx3x3gBwVYN2HbLLaLmGUAP/2Q==) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/osp-pogorzalki-1-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/osp-pogorzalki-1.jpg" width="2560" height="1600" alt="Remiza OSP w Pogorzałkach w rusztowaniach, elewacja w trakcie tynkowania" fetchpriority="high"></picture>
+        <picture class="rz__stan rz__stan--nast" style="--i:1; background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAG4AAAIDAQEAAAAAAAAAAAAAAAUGAwEEBwIBAQEBAQAAAAAAAAAAAAAAAAIDBAUQAAEEAAQGAQUBAAAAAAAAAAECABEDEiExYQQFQXFRE5EiFXJSMjMRAQEBAQEBAQAAAAAAAAAAAAABESExAmH/wAARCAAaACgDASIAAhEAAxEA/9oADAMBAAIRAxEAPwBq5lxq+FwYADMzOzD089qVlYlSTtmHh5qQutCp0kfL5ykDE6Iu2/cAf4rWe+T2UcWLSUqGBXQeWpJURkCO07OWyexGhY0sdAdS0Q23LAxKj8XB9X7r+WtDCNdebkx4YxKTOnVtqEjCcg/UCdA5S8MFu/2J3DK3LV7UQTGUxo6WM3INXB0r97JyeCF1hwjCeo0eH2r8lyO22SX8f//Z) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/osp-pogorzalki-2-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/osp-pogorzalki-2.jpg" width="2560" height="1600" alt="Gotowa remiza OSP w Pogorzałkach: grafitowa wieża z napisem i czerwone bramy garażowe" fetchpriority="high"></picture>
+        <i class="rz__linia" style="--i:1"></i>
+        <i class="rz__zmrok" style="--i:2"></i>
+        <picture class="rz__stan rz__stan--noc" style="--i:2; background:url(data:image/jpeg;base64,/9j/4AAQSkZJRgABAgBQzU2xAAD//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAHAAAAMBAQEAAAAAAAAAAAAAAAYFBwMABAEBAQEBAAAAAAAAAAAAAAAAAwIEARAAAQMCBQQBBQEAAAAAAAAAAQIAAxEEIVESIjGRBUFhobEjUtEVExEAAgIDAQEBAAAAAAAAAAAAAQARAiESMUFRA//AABEIABoAKAMBIgACEQADEQD/2gAMAwEAAhEDEQA/AIgkAjF+xFsqQ7cXjGMGa2MddXjj6vhLAyjqrCRKScD6Y+RR3L/JQHhTH5O2oUorII9M9vrZqyt8yC8txCoU4LQNepwlUFrNQbFdHQrS1kCFjTQmlHshukE15LA5WqdSC6x2sgiUCNxOGIbMQ/YoRueCicy1sijmWUOu36G3g7KMd0sZJQnQmtOcRkwX+Zc/h8j9ugzqOZ6tXqOZagw4zl//2Q==) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/osp-pogorzalki-3-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/osp-pogorzalki-3.jpg" width="2560" height="1600" alt="Remiza OSP w Pogorzałkach nocą, podświetlone czerwone bramy" fetchpriority="high"></picture>
+      </div>
+      <div class="rz__opis">
+        <div>
+          <p class="kap">BTM · Białystok · od 2009</p>
+          <h1>Budujemy urzędy,<br>remizy i domy.</h1>
+          <p class="wej__pod">Od pierwszego wykopu po gotowy budynek.</p>
+          <div class="wej__akcje"><a class="btn" href="#realizacje">Zobacz realizacje</a><a class="numer" href="tel:+48504106771">504 106 771</a></div>
+        </div>
+        <div class="rz__bok"><p class="wej__co"><b>Na zdjęciu</b>OSP Pogorzałki — Gminne Centrum Bezpieczeństwa</p><ol class="rz__etapy" aria-hidden="true"><li>Budowa</li><li>Gotowe</li><li>Wieczór</li></ol></div>
+      </div>
+      <span class="dalej" aria-hidden="true">Przewiń, żeby oglądać</span>
+      </div></div>
+    </div>
+    <div class="gal">
+      <div class="gal__scena">
+        <img class="gal__tlo" src="/btm/assets/foto/s/osp-pogorzalki-b.jpg" width="480" height="300" alt="" loading="lazy" decoding="async">
+        <div class="gal__g"><div><p class="kap">OSP Pogorzałki · Gminne Centrum Bezpieczeństwa</p><h3>Z placu budowy</h3></div><p class="gal__licz">9 zdjęć</p></div>
+        <div class="pas__t" tabindex="0" role="group" aria-label="OSP Pogorzałki — zdjęcia z budowy">
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-131.jpg" data-opis="Betonowanie fundamentów pompą obok starej remizy" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-131.jpg" srcset="/btm/assets/foto/m/f-131.jpg 528w, /btm/assets/foto/p/f-131.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Betonowanie fundamentów pompą obok starej remizy" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-132.jpg" data-opis="Płyta fundamentowa z zazbrojeniem i szalunkami" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-132.jpg" srcset="/btm/assets/foto/m/f-132.jpg 990w, /btm/assets/foto/p/f-132.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Płyta fundamentowa z zazbrojeniem i szalunkami" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-135.jpg" data-opis="Ściany parteru z bloczków z otworami na bramy" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-135.jpg" srcset="/btm/assets/foto/m/f-135.jpg 990w, /btm/assets/foto/p/f-135.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Ściany parteru z bloczków z otworami na bramy" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-137.jpg" data-opis="Drewniana więźba dachowa nad halą garażową" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-137.jpg" srcset="/btm/assets/foto/m/f-137.jpg 528w, /btm/assets/foto/p/f-137.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Drewniana więźba dachowa nad halą garażową" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-136.jpg" data-opis="Budynek w stanie surowym w rusztowaniach, widok od ulicy" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-136.jpg" srcset="/btm/assets/foto/m/f-136.jpg 528w, /btm/assets/foto/p/f-136.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Budynek w stanie surowym w rusztowaniach, widok od ulicy" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-129.jpg" data-opis="Grafitowy narożnik remizy z czerwonymi liniami na elewacji" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-129.jpg" srcset="/btm/assets/foto/m/f-129.jpg 528w, /btm/assets/foto/p/f-129.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Grafitowy narożnik remizy z czerwonymi liniami na elewacji" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-124.jpg" data-opis="Tył remizy z dobudówką pod blaszanym dachem" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-124.jpg" srcset="/btm/assets/foto/m/f-124.jpg 990w, /btm/assets/foto/p/f-124.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Tył remizy z dobudówką pod blaszanym dachem" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-125.jpg" data-opis="Elewacja z czerwonymi bramami w słońcu" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-125.jpg" srcset="/btm/assets/foto/m/f-125.jpg 990w, /btm/assets/foto/p/f-125.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Elewacja z czerwonymi bramami w słońcu" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-127.jpg" data-opis="Front remizy: trzy czerwone bramy i herb straży" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-127.jpg" srcset="/btm/assets/foto/m/f-127.jpg 990w, /btm/assets/foto/p/f-127.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Front remizy: trzy czerwone bramy i herb straży" loading="lazy" decoding="async"></button>
+        </div>
+        <div class="gal__d"><span class="gal__postep"><i></i></span><span class="gal__wsk">Przewijaj dalej</span></div>
+      </div>
+    </div>
+  </div></section>
+
+  <div class="kotwica" id="realizacje"></div>
+  <section class="karta" data-grupa aria-label="Urząd Gminy"><div class="karta__w">
+    <div class="rz" style="--n:2">
+      <div class="rz__tor"><div class="rz__scena">
+      <div class="rz__kadr">
+        <picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGAAAQEBAQAAAAAAAAAAAAAAAAYFBwQBAQAAAAAAAAAAAAAAAAAAAAAQAAICAQIGAQUBAAAAAAAAAAECABEDMRMhIlESQQUEkYIyYvBhEQEAAAAAAAAAAAAAAAAAAAAA/8AAEQgAGgAoAwESAAISAAMSAP/aAAwDAQACEQMRAD8A0BcK33HmPUwmmfIvDcP3AGAD4GC2+a6lBym7/tYAMiA0IH2DLfIGroYAMQYJx+0TIfwYePEAHHdDi/Lx0NeNwAwnNm3HLK5X/BJy6wA7+6wed7sUZUQCtBACaCQhFubOvnhFGMDoIAHUVwRW59YubhACMu/+2t6ywsAP/9k=) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/dobrzyniewo-1-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/dobrzyniewo-1.jpg" width="2560" height="1600" alt="Urząd Gminy w Dobrzyniewie Dużym w stanie surowym, betonowanie stropu nad piętrem, widok z ulicy" loading="lazy" decoding="async"></picture>
+        <picture class="rz__stan rz__stan--nast rz__stan--suw" style="--i:1; background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGwAAQEBAQEBAAAAAAAAAAAAAAYFBwMBBAEBAQEBAAAAAAAAAAAAAAAAAwIABBAAAQMCBAYDAQEAAAAAAAAAAQACEQMEMRIhUSJhUkFCE2JxkQUUEQADAQEBAQAAAAAAAAAAAAAAEQECEjFh/8AAEQgAGgAoAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8AZgr3MBiQEGq3jwTBA1hG33YeBL5M7q2HMml1LigO8nkj5/quHDTb3xKMU3Tn+1Ea/XDyRdenRwl9NasLl9V7s5nZMZCyuyeGPkmNQm3+ul1hRKzbyqZM5lQzIKlC1gzxafFOF2WZAGhw8nCeS+b1mZznfBPoClVWjYfiNiERtQAHiXntHUpJxcuCQm1n/9k=) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/dobrzyniewo-2-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/dobrzyniewo-2.jpg" width="2560" height="1600" alt="Nowy budynek Urzędu Gminy w Dobrzyniewie Dużym z pomarańczowo-grafitową elewacją, widok z ulicy" loading="lazy" decoding="async"></picture>
+        <i class="rz__linia" style="--i:1"></i>
+      </div>
+      <div class="rz__opis">
+        <div>
+          <p class="kap">02 / 04 · Budynek użyteczności publicznej</p>
+          <h2>Urząd Gminy</h2>
+          <p class="rz__miejsce">Dobrzyniewo Duże</p>
+        </div>
+        <ol class="rz__etapy" aria-hidden="true"><li>Budowa</li><li>Gotowe</li></ol>
+      </div>
+      </div></div>
+    </div>
+    <div class="gal">
+      <div class="gal__scena">
+        <img class="gal__tlo" src="/btm/assets/foto/s/dobrzyniewo-b.jpg" width="480" height="300" alt="" loading="lazy" decoding="async">
+        <div class="gal__g"><div><p class="kap">Urząd Gminy · Dobrzyniewo Duże</p><h3>Z placu budowy</h3></div><p class="gal__licz">10 zdjęć</p></div>
+        <div class="pas__t" tabindex="0" role="group" aria-label="Urząd Gminy — zdjęcia z budowy">
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-022.jpg" data-opis="Wykop z wylanym chudym betonem i przepustami instalacji" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-022.jpg" srcset="/btm/assets/foto/m/f-022.jpg 990w, /btm/assets/foto/p/f-022.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Wykop z wylanym chudym betonem i przepustami instalacji" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-023.jpg" data-opis="Zbrojenie płyty fundamentowej w wykopie" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-023.jpg" srcset="/btm/assets/foto/m/f-023.jpg 990w, /btm/assets/foto/p/f-023.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Zbrojenie płyty fundamentowej w wykopie" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-024.jpg" data-opis="Ściany fundamentowe w izolacji, zbrojenie stropu nad piwnicą" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-024.jpg" srcset="/btm/assets/foto/m/f-024.jpg 990w, /btm/assets/foto/p/f-024.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Ściany fundamentowe w izolacji, zbrojenie stropu nad piwnicą" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-002.jpg" data-opis="Szalunek stropu nad ścianą fundamentową" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-002.jpg" srcset="/btm/assets/foto/m/f-002.jpg 990w, /btm/assets/foto/p/f-002.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Szalunek stropu nad ścianą fundamentową" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-004.jpg" data-opis="Betonowanie stropu z pompy, ekipa na zbrojeniu" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-004.jpg" srcset="/btm/assets/foto/m/f-004.jpg 990w, /btm/assets/foto/p/f-004.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Betonowanie stropu z pompy, ekipa na zbrojeniu" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-005.jpg" data-opis="Strop z materiałem na ściany kolejnej kondygnacji" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-005.jpg" srcset="/btm/assets/foto/m/f-005.jpg 990w, /btm/assets/foto/p/f-005.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Strop z materiałem na ściany kolejnej kondygnacji" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-010.jpg" data-opis="Stemple podpierające strop we wnętrzu" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-010.jpg" srcset="/btm/assets/foto/m/f-010.jpg 528w, /btm/assets/foto/p/f-010.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Stemple podpierające strop we wnętrzu" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-008.jpg" data-opis="Budynek w stanie surowym, prace na dachu, sosny w tle" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-008.jpg" srcset="/btm/assets/foto/m/f-008.jpg 990w, /btm/assets/foto/p/f-008.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Budynek w stanie surowym, prace na dachu, sosny w tle" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-013.jpg" data-opis="Elewacja z płyt na rusztowaniu, narożnik budynku" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-013.jpg" srcset="/btm/assets/foto/m/f-013.jpg 990w, /btm/assets/foto/p/f-013.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Elewacja z płyt na rusztowaniu, narożnik budynku" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-016.jpg" data-opis="Szczytowa ściana z pomarańczowo-grafitowych płyt elewacyjnych" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-016.jpg" srcset="/btm/assets/foto/m/f-016.jpg 990w, /btm/assets/foto/p/f-016.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Szczytowa ściana z pomarańczowo-grafitowych płyt elewacyjnych" loading="lazy" decoding="async"></button>
+        </div>
+        <div class="gal__d"><span class="gal__postep"><i></i></span><span class="gal__wsk">Przewijaj dalej</span></div>
+      </div>
+    </div>
+  </div></section>
+
+  <div class="kotwica" id="dom"></div>
+  <section class="karta" data-grupa aria-label="Dom w Olmontach"><div class="karta__w">
+    <div class="rz" style="--n:3">
+      <div class="rz__tor"><div class="rz__scena">
+      <div class="rz__kadr">
+        <picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGMAAAMBAQEBAAAAAAAAAAAAAAYHAwUCBAgBAQAAAAAAAAAAAAAAAAAAAAAQAAIBAgQFBQEAAAAAAAAAAAECAAMRITESBAUiUUGBkdFhcRNCEQEAAAAAAAAAAAAAAAAAAAAA/8AAEQgAGgAoAwESAAISAAMSAP/aAAwDAQACEQMRAD8ALKm+oUs3ES787gn2gAx6nF1yQesAKQXUTje2UAD2nxYf0B4i7cIHZsfrpABv0N8lbuB5iTpPYKb44wA+ig8R43ddxYVbCAFPzpm2OXzBsQALAiJzAi5wzgx2gBpsF1MesyoAenSgkYAXGlRYToQA/9k=) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/olmonty-1-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/olmonty-1.jpg" width="2560" height="1600" alt="Dom piętrowy w Olmontach w stanie surowym, mury z bloczków i nowa więźba dachowa" loading="lazy" decoding="async"></picture>
+        <picture class="rz__stan cz rz__stan--nast rz__stan--suw" style="--i:1; background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGYAAQEBAQEAAAAAAAAAAAAAAAYFBAcDAQEAAAAAAAAAAAAAAAAAAAAAEAABAwIEBAUFAQAAAAAAAAABAgMAESExBBJRsZFxIkHBYTIFIxOhgRRSEQEAAAAAAAAAAAAAAAAAAAAA/8AAEQgAGgAoAwESAAISAAMSAP/aAAwDAQACEQMRAD8AGKATjLwygP8Ao9IAF6mvtP4ig5QWTpIrzPOABxTbiQFWp++MdZprTl0gjSQLYcRADnf3dknynuhs6FWwPnADc33isxOOUHbUQAe5dD6m1I1hKvXpJ7pIfXTc8YAbf53lUbU4Kil9pLKla8TzgAhzYLTIQpes0x2ks3Umt4AHmG3lNrCRU28PWdJTbC1oABcr8et5X1AUpHjTGdCT7T1gB//Z) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/olmonty-2-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/olmonty-2.jpg" width="2560" height="1600" alt="Ten sam dom na rusztowaniach podczas ocieplania i tynkowania elewacji" loading="lazy" decoding="async"></picture>
+        <i class="rz__linia" style="--i:1"></i>
+        <picture class="rz__stan rz__stan--nast" style="--i:2; background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAHIAAAIDAQEAAAAAAAAAAAAAAAYHAwUCBAEBAAMBAQAAAAAAAAAAAAAAAAUEAgADEAACAgECBAUFAQAAAAAAAAABAgMAERIhBDFxE1EUMkFSsbLBkaJhEQACAgIDAQAAAAAAAAAAAAABAAIhEQMSQRNR/8AAEQgAGgAoAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8ADxHgXOixidv8NPeEiSWJWOkE6/tpSe6qR0YXaDGM6c/i9S8K7xGQAlR7nas1YodK5ZWUvvjl6b28QsK8G/ZxpweXSjTskeytiIChu4y7De+95/AXDDn1sNYGyQ7efEfG38ofmp6Uw4SWNY1jY4xr/oYoXmyQeqiMlewFjo0MaRx6iw1HJ29x1tnNJCnCMiEnY/Sr4cjZ4+djkXYRXtu+dKMd/C68tN8DWEdkNptR8T+7vUt+Yf/Z) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/olmonty-3-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/olmonty-3.jpg" width="2560" height="1600" alt="Gotowy dom w Olmontach, biała elewacja z boniowaniem i grafitowy dach" loading="lazy" decoding="async"></picture>
+        <i class="rz__linia" style="--i:2"></i>
+      </div>
+      <div class="rz__opis">
+        <div>
+          <p class="kap">03 / 04 · Dom jednorodzinny</p>
+          <h2>Dom w Olmontach</h2>
+          <p class="rz__miejsce">Olmonty</p>
+        </div>
+        <ol class="rz__etapy" aria-hidden="true"><li>Stan surowy</li><li>Elewacja</li><li>Gotowe</li></ol>
+      </div>
+      </div></div>
+    </div>
+    <div class="gal">
+      <div class="gal__scena">
+        <img class="gal__tlo" src="/btm/assets/foto/s/olmonty-b.jpg" width="480" height="300" alt="" loading="lazy" decoding="async">
+        <div class="gal__g"><div><p class="kap">Dom w Olmontach · Olmonty</p><h3>Z placu budowy</h3></div><p class="gal__licz">7 zdjęć</p></div>
+        <div class="pas__t" tabindex="0" role="group" aria-label="Dom w Olmontach — zdjęcia z budowy">
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-093.jpg" data-opis="Szalunki słupów żelbetowych w murach parteru" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-093.jpg" srcset="/btm/assets/foto/m/f-093.jpg 990w, /btm/assets/foto/p/f-093.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Szalunki słupów żelbetowych w murach parteru" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-094.jpg" data-opis="Więźba dachowa nad parterową częścią budynku" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-094.jpg" srcset="/btm/assets/foto/m/f-094.jpg 990w, /btm/assets/foto/p/f-094.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Więźba dachowa nad parterową częścią budynku" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-096.jpg" data-opis="Wnętrze w stanie surowym, strop i słupy" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-096.jpg" srcset="/btm/assets/foto/m/f-096.jpg 990w, /btm/assets/foto/p/f-096.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Wnętrze w stanie surowym, strop i słupy" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-090.jpg" data-opis="Dom z boku na rusztowaniach, elewacja w trakcie" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-090.jpg" srcset="/btm/assets/foto/m/f-090.jpg 990w, /btm/assets/foto/p/f-090.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Dom z boku na rusztowaniach, elewacja w trakcie" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-084.jpg" data-opis="Schody wejściowe i ścieżka z kostki brukowej" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-084.jpg" srcset="/btm/assets/foto/m/f-084.jpg 990w, /btm/assets/foto/p/f-084.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Schody wejściowe i ścieżka z kostki brukowej" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-087.jpg" data-opis="Gotowy dom, ścieżka z kostki, trawnik i lampa ogrodowa" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-087.jpg" srcset="/btm/assets/foto/m/f-087.jpg 528w, /btm/assets/foto/p/f-087.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Gotowy dom, ścieżka z kostki, trawnik i lampa ogrodowa" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-059.jpg" data-opis="Gotowy dom jednorodzinny z garażem, widok od frontu" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-059.jpg" srcset="/btm/assets/foto/m/f-059.jpg 990w, /btm/assets/foto/p/f-059.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Gotowy dom jednorodzinny z garażem, widok od frontu" loading="lazy" decoding="async"></button>
+        </div>
+        <div class="gal__d"><span class="gal__postep"><i></i></span><span class="gal__wsk">Przewijaj dalej</span></div>
+        <div class="gal__cta"><p>Planujesz dom? Zadzwoń, porozmawiajmy o projekcie.</p><a class="numer" href="tel:+48504106771">504 106 771</a></div>
+      </div>
+    </div>
+  </div></section>
+
+  <div class="kotwica" data-nav-cel="realizacje"></div>
+  <section class="karta" data-grupa aria-label="OSP Letniki"><div class="karta__w">
+    <div class="rz" style="--n:2">
+      <div class="rz__tor"><div class="rz__scena">
+      <div class="rz__kadr">
+        <picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGIAAQEBAQEAAAAAAAAAAAAAAAYFAwcCAQEAAAAAAAAAAAAAAAAAAAAAEAABBAAEBQUBAQAAAAAAAAABAgADERJBEyFxUTEFBIGRMmFC8RQRAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAaACgDARIAAhIAAxIA/9oADAMBAAIRAxEAPwB2sLg+ahX2WE7pLqyijthDAGA8zxY/16Dd8iuiGAdAl7lELwxqVyZORAOEjMMApf6pJQSFJTRG3FyzER/WAKopkyKwKICuOxZHTIN8uDAIeJSup934T0DAM9JS6pdU98ywCyJTgAXRIzDPFgF/XQObM5sAurmFpUMrcVLAP//Z) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/osp-letniki-1-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/osp-letniki-1.jpg" width="2560" height="1600" alt="Stan surowy remizy OSP w Letnikach: ściany z bloczków, szczyt z otworami okiennymi, izolacja fundamentów" loading="lazy" decoding="async"></picture>
+        <picture class="rz__stan rz__stan--nast rz__stan--suw" style="--i:1; background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAHQAAAMBAQEAAAAAAAAAAAAAAAYEAwEFAgEBAQEBAQAAAAAAAAAAAAAABAUAAgEQAAIBAgQEBQUBAAAAAAAAAAECAAMRBBIhMWEFExVSIpFRQSPRoYEychEAAgIBBQEAAAAAAAAAAAAAAAECAxETcRRhQSH/wAARCAAaACgDASIAAhEAAxEA/9oADAMBAAIRAxEAPwBA0m+RJK60agzH9DeK/XxSU2zZFdrabwyo8kWk61C+a2uojJX/ADCQSNPrYFYrEXYhaZv7tEqFQO2V/IeO0PcZg0qVT58psuluNpanyjKbsysLEbQiunHYU6oNdgotME67cI306fs0hVFTlbBXbOCDYD49Yr3ZfCZR5BO0sBOmHKIiBhZTcaQl69W39D0iAlZBK56LMTckX/yJY1anjP4+0gJsx4cjE4dcVbqEm2043bKPGFUyY5P/2Q==) center / cover"><source media="(max-width: 760px), (orientation: portrait) and (max-width: 1100px)" srcset="/btm/assets/foto/s/osp-letniki-2-t.jpg" width="1200" height="1500"><img src="/btm/assets/foto/s/osp-letniki-2.jpg" width="2560" height="1600" alt="Gotowa remiza OSP i świetlica w Letnikach: biała elewacja z drewnianymi okładzinami, szczyt dwuspadowego dachu, nowy plac z kostki" loading="lazy" decoding="async"></picture>
+        <i class="rz__linia" style="--i:1"></i>
+      </div>
+      <div class="rz__opis">
+        <div>
+          <p class="kap">04 / 04 · Remiza i świetlica</p>
+          <h2>OSP Letniki</h2>
+          <p class="rz__miejsce">Letniki</p>
+        </div>
+        <ol class="rz__etapy" aria-hidden="true"><li>Budowa</li><li>Gotowe</li></ol>
+      </div>
+      </div></div>
+    </div>
+    <div class="gal">
+      <div class="gal__scena">
+        <img class="gal__tlo" src="/btm/assets/foto/s/osp-letniki-b.jpg" width="480" height="300" alt="" loading="lazy" decoding="async">
+        <div class="gal__g"><div><p class="kap">OSP Letniki · Remiza i świetlica</p><h3>Z placu budowy</h3></div><p class="gal__licz">11 zdjęć</p></div>
+        <div class="pas__t" tabindex="0" role="group" aria-label="OSP Letniki — zdjęcia z budowy">
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-120.jpg" data-opis="Wykop pod fundamenty remizy" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-120.jpg" srcset="/btm/assets/foto/m/f-120.jpg 990w, /btm/assets/foto/p/f-120.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Wykop pod fundamenty remizy" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-119.jpg" data-opis="Szalunki i zbrojenie ław fundamentowych" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-119.jpg" srcset="/btm/assets/foto/m/f-119.jpg 990w, /btm/assets/foto/p/f-119.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Szalunki i zbrojenie ław fundamentowych" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-122.jpg" data-opis="Zbrojenie ław w szalunkach z bliska" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-122.jpg" srcset="/btm/assets/foto/m/f-122.jpg 528w, /btm/assets/foto/p/f-122.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Zbrojenie ław w szalunkach z bliska" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-118.jpg" data-opis="Ściany fundamentowe z bloczków betonowych" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-118.jpg" srcset="/btm/assets/foto/m/f-118.jpg 990w, /btm/assets/foto/p/f-118.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Ściany fundamentowe z bloczków betonowych" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-111.jpg" data-opis="Hala w stanie surowym: słupy, stemple i drewniana więźba" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-111.jpg" srcset="/btm/assets/foto/m/f-111.jpg 528w, /btm/assets/foto/p/f-111.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Hala w stanie surowym: słupy, stemple i drewniana więźba" loading="lazy" decoding="async"></button>
+          <button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-113.jpg" data-opis="Budynek z czerwoną bramą garażu przed porządkowaniem terenu" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-113.jpg" srcset="/btm/assets/foto/m/f-113.jpg 990w, /btm/assets/foto/p/f-113.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Budynek z czerwoną bramą garażu przed porządkowaniem terenu" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-115.jpg" data-opis="Parterowe skrzydło świetlicy z dużymi oknami" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-115.jpg" srcset="/btm/assets/foto/m/f-115.jpg 990w, /btm/assets/foto/p/f-115.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Parterowe skrzydło świetlicy z dużymi oknami" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-114.jpg" data-opis="Narożnik budynku z drewnianą okładziną szczytu" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-114.jpg" srcset="/btm/assets/foto/m/f-114.jpg 990w, /btm/assets/foto/p/f-114.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Narożnik budynku z drewnianą okładziną szczytu" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-108.jpg" data-opis="Duża sala świetlicy z antresolą" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-108.jpg" srcset="/btm/assets/foto/m/f-108.jpg 990w, /btm/assets/foto/p/f-108.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Duża sala świetlicy z antresolą" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-109.jpg" data-opis="Widok z antresoli na salę i przeszklone wyjścia" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-109.jpg" srcset="/btm/assets/foto/m/f-109.jpg 990w, /btm/assets/foto/p/f-109.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Widok z antresoli na salę i przeszklone wyjścia" loading="lazy" decoding="async"></button>
+          <button class="zd" type="button" data-lb="/btm/assets/foto/p/f-117.jpg" data-opis="Jasna sala świetlicy z oknami na zieleń" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-117.jpg" srcset="/btm/assets/foto/m/f-117.jpg 990w, /btm/assets/foto/p/f-117.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Jasna sala świetlicy z oknami na zieleń" loading="lazy" decoding="async"></button>
+        </div>
+        <div class="gal__d"><span class="gal__postep"><i></i></span><span class="gal__wsk">Przewijaj dalej</span></div>
+      </div>
+    </div>
+  </div></section>
+
+  <section class="karta jasna" aria-label="Więcej realizacji"><div class="karta__w"><div class="tresc"><div class="tresc__w">
+    <div class="wiecej__g"><div><p class="kap">Budynki publiczne · elewacje · remonty</p><h2>Więcej realizacji</h2></div><p class="wiecej__jak">Przesuń linię na zdjęciu i porównaj budowę z gotowym budynkiem.</p></div>
+    <div class="siatka">
+      <article class="kaf" data-grupa>
+        <div class="kaf__kadr"><picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAFwAAQEBAQAAAAAAAAAAAAAAAAUGBwQBAQAAAAAAAAAAAAAAAAAAAAAQAAICAQQDAAMBAAAAAAAAAAECABEDEjEhBEFxURMFMqERAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAaACgDARIAAhIAAxIA/9oADAMBAAIRAxEAPwDK0wueaqowrMARV/YALdBgh1nxxORGKnQF4O8ANB/OjECjz6kWjvr01QGx8QA0YogC87/57kDm7eXrlSDdwA0MYvkjev8As7400PcAM6TOKk4IAWKZzvcGwwAoh2HsUYav9iACeUtmq/E6RvAAJHOrSYrQ1bCAH//Z) center / cover"><img src="/btm/assets/foto/s/dom-wedkarza-1-k.jpg" width="1280" height="800" alt="Dom Wędkarza w stanie surowym: ściany z bloczków i szalunki stropu" loading="lazy" decoding="async" draggable="false"></picture><picture class="rz__stan rz__stan--nast" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGwAAAIDAQEAAAAAAAAAAAAAAAcEBgUCAQMBAAMBAQAAAAAAAAAAAAAAAAMFAgEEEAACAgEDBAMBAQAAAAAAAAACAQADESESMQRRE2GRcSIVUhEAAgMAAwEAAAAAAAAAAAAAAAECERIUEyED/8AAEQgAGgAoAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8A09qb9czBGIc5meiISIzPUXLSzZYJCOONIw5DFnQqKQepB98d5UXWETyuJfKkhqWzbuzq/UYVT/eRF9oKc3Pywi+aiQDyPM9PI5KuuqAelItqRYXH3BXmL8I6QodPQY1JE2kTx9cxgqbKwwP6ynrCGhHatF8RhCuy+JF0dFAndF/hAdc511jI03iVud+qwuYT3ETbg1JlZRALabrKPHsJ6LmRf+Xd/iFpzk3TNyf/2Q==) center / cover"><img src="/btm/assets/foto/s/dom-wedkarza-2-k.jpg" width="1280" height="800" alt="Gotowy Dom Wędkarza przy ul. Traugutta: biała elewacja z niebieskim pasem i balkonem" loading="lazy" decoding="async" draggable="false"></picture><i class="rz__linia"></i><span class="kaf__et kaf__et--l">Gotowe</span><span class="kaf__et kaf__et--p">Budowa</span><input class="kaf__suwak" id="suwak-dom-wedkarza" type="range" min="0" max="100" value="50" aria-label="Dom Wędkarza: przesuń linię, żeby porównać — budowa i gotowe"></div>
+        <h3>Dom Wędkarza</h3>
+        <p class="kaf__m">Białystok, ul. Traugutta</p>
+        <div class="kaf__z" tabindex="0" role="group" aria-label="Dom Wędkarza — więcej zdjęć"><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-027.jpg" data-opis="Narożnik Domu Wędkarza z szachownicą szarych i niebieskich płyt elewacji" data-nazwa="Dom Wędkarza"><img src="/btm/assets/foto/m/f-027.jpg" width="528" height="660" alt="Narożnik Domu Wędkarza z szachownicą szarych i niebieskich płyt elewacji" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-025.jpg" data-opis="Elewacja frontowa Domu Wędkarza od strony ulicy" data-nazwa="Dom Wędkarza"><img src="/btm/assets/foto/m/f-025.jpg" width="990" height="660" alt="Elewacja frontowa Domu Wędkarza od strony ulicy" loading="lazy" decoding="async"></button></div>
+      </article>
+      <article class="kaf" data-grupa>
+        <div class="kaf__kadr"><picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGMAAAMBAQEAAAAAAAAAAAAAAAYFBAcDAgEBAAAAAAAAAAAAAAAAAAAAABAAAQQBAwMDBQEAAAAAAAAAAQIDABEhMRJBBBNRYYEycZHhQgXwEQEAAAAAAAAAAAAAAAAAAAAA/8AAEQgAGgAoAwESAAISAAMSAP/aAAwDAQACEQMRAD8AbqSEJyqp66hbRSB+YABbzxScf4S91tDhsH9SnSAHFJNZvafTMbh1tDYzgc14gA+6N9PlQCfMVIKHEEg8aaXAA13d4kj48VOXTpUAKVitKgBkDHVizvVcFkgb4AaKh9oCt2tm/rFRSO3oPtACtRbLPbCxocwOa+SveABql1kNlIWLCKv1gqyBnA1gARo/qvM4AKgOTcnWBs9xAD//2Q==) center / cover"><img src="/btm/assets/foto/s/plebania-1-k.jpg" width="1280" height="800" alt="Plebania w stanie surowym: ściany z bloczków i deskowanie szczytu z oknem w kształcie sześciokąta" loading="lazy" decoding="async" draggable="false"></picture><picture class="rz__stan rz__stan--nast" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAHIAAAMBAQAAAAAAAAAAAAAAAAUGBAcCAQADAQEAAAAAAAAAAAAAAAAFAwQCBhAAAQQBAgQGAwEAAAAAAAAAAQIRAAMhEjEEE0FhIpEygQVxUbHBMxEAAgMBAAIDAQAAAAAAAAAAAQARAgMSkTFBFBME/8AAEQgAGgAoAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8AX0UlagBH+r42mpL2eKFU8PWwOhPlLbdbp07ZfEj+1pp8wvONK+g55xnAcnxp9P6izomyFHOpCbH79JnPE0CpSgl9usL4f0m1uD5RuuIA6HhXSAEO+XZveS6ozoopCAtbl3f7nOjhe8I/vVSMnXE+gfU5SS6n2w3lFdJOk5MIjacTzCemWldlg5jdCG/sQflFWpOpIBBwfzCt5IfJ3gezNecx9DzaQ5sJCLFi1UgFLDeQv3hE/wCftBjS6WaH/9k=) center / cover"><img src="/btm/assets/foto/s/plebania-2-k.jpg" width="1280" height="800" alt="Gotowa plebania przy ul. Narewskiej: żółta elewacja, szczyt z sześciokątnym oknem i dach z blachy w kolorze miedzi" loading="lazy" decoding="async" draggable="false"></picture><i class="rz__linia"></i><span class="kaf__et kaf__et--l">Gotowe</span><span class="kaf__et kaf__et--p">Budowa</span><input class="kaf__suwak" id="suwak-plebania" type="range" min="0" max="100" value="50" aria-label="Plebania: przesuń linię, żeby porównać — budowa i gotowe"></div>
+        <h3>Plebania</h3>
+        <p class="kaf__m">Białystok, ul. Narewska</p>
+        <div class="kaf__z" tabindex="0" role="group" aria-label="Plebania — więcej zdjęć"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-154.jpg" data-opis="Wykop i pierwsze fundamenty plebanii obok kościoła" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-154.jpg" width="990" height="660" alt="Wykop i pierwsze fundamenty plebanii obok kościoła" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-155.jpg" data-opis="Ławy i ściany fundamentowe z izolacją" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-155.jpg" width="990" height="660" alt="Ławy i ściany fundamentowe z izolacją" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-156.jpg" data-opis="Fundamenty plebanii na tle kościoła" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-156.jpg" width="990" height="660" alt="Fundamenty plebanii na tle kościoła" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-158.jpg" data-opis="Płyta stropu nad parterem i pierwsze ściany z bloczków, widok z góry" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-158.jpg" width="990" height="660" alt="Płyta stropu nad parterem i pierwsze ściany z bloczków, widok z góry" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-160.jpg" data-opis="Betonowanie stropu: pompa do betonu przy budowie, widok od ulicy" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-160.jpg" width="990" height="660" alt="Betonowanie stropu: pompa do betonu przy budowie, widok od ulicy" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-147.jpg" data-opis="Stan surowy: dwie kondygnacje ścian z bloczków" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-147.jpg" width="990" height="660" alt="Stan surowy: dwie kondygnacje ścian z bloczków" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-148.jpg" data-opis="Pokrycie dachu blachą w kolorze miedzi, w tle kościół" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-148.jpg" width="990" height="660" alt="Pokrycie dachu blachą w kolorze miedzi, w tle kościół" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-149.jpg" data-opis="Ocieplenie elewacji na rusztowaniach" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-149.jpg" width="990" height="660" alt="Ocieplenie elewacji na rusztowaniach" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-153.jpg" data-opis="Gotowa plebania obok kościoła, widok z ulicy Narewskiej" data-nazwa="Plebania"><img src="/btm/assets/foto/m/f-153.jpg" width="990" height="660" alt="Gotowa plebania obok kościoła, widok z ulicy Narewskiej" loading="lazy" decoding="async"></button></div>
+      </article>
+      <article class="kaf" data-grupa>
+        <div class="kaf__kadr"><picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGAAAQEBAQAAAAAAAAAAAAAAAAYHBQQBAQAAAAAAAAAAAAAAAAAAAAAQAAICAQIFBAMBAAAAAAAAAAECAAMRQSEEUQUSMRUicWETMhSREQEAAAAAAAAAAAAAAAAAAAAA/8AAEQgAGgAoAwESAAISAAMSAP/aAAwDAQACEQMRAD8ADfjjOvgjaMo2Bzfz/kACS1ZIBIXOpjZ+nU1hWussfT2jaAE5ZlB5yunpPCEnZgMDWAEnXtaUI9I4Zl7ld1H2IAA+yOfSXU4W4H6IgBoUM1agDTnOYQA0L7xYqpqGzDL/ALQAf/2VDO/KTmADk8fw42zAmPHyIAKvVKlY5G3iT+we4/MAP//Z) center / cover"><img src="/btm/assets/foto/s/osp-szerenosy-1-k.jpg" width="1280" height="800" alt="Świetlica OSP w Szerenosach pod koniec budowy: elewacja gotowa, przed wejściem taczka i palety" loading="lazy" decoding="async" draggable="false"></picture><picture class="rz__stan rz__stan--nast" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAG8AAAMBAQEAAAAAAAAAAAAAAAUGAgMEBwEBAQEBAQAAAAAAAAAAAAAAAgQBAwUQAAICAQMDAwUBAQAAAAAAAAECAwARITEEEhRCYVFBUnGhBTITIhEAAgMBAQEBAAAAAAAAAAAAAQACERJRQSED/8AAEQgAGgAoAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8A9aMUb+IuMhjiXcDFTYuZKyDowc7M2l4Xhec5km9cKKTIdTRTcv7JIxpqbsnNjl2bX2qlFFxWk6MOx9dqVbhwDOhGuP8AmnYWYyHixdS/Nrrjqx27L/Mp+zC1/jL9S/m7uPUUUXASiBcFsfOKXViPG9K3WxEAtQ+K5GpSfrIwMmlpOUihjvrQk5Od7wCrIy9J/oZEX4nO+U+Js96Pah7GL55FIu3/2Q==) center / cover"><img src="/btm/assets/foto/s/osp-szerenosy-2-k.jpg" width="1280" height="800" alt="Gotowa świetlica OSP w Szerenosach z czerwoną bramą garażu i ławką przed budynkiem" loading="lazy" decoding="async" draggable="false"></picture><i class="rz__linia"></i><span class="kaf__et kaf__et--l">Gotowe</span><span class="kaf__et kaf__et--p">Budowa</span><input class="kaf__suwak" id="suwak-osp-szerenosy" type="range" min="0" max="100" value="50" aria-label="OSP Szerenosy: przesuń linię, żeby porównać — budowa i gotowe"></div>
+        <h3>OSP Szerenosy</h3>
+        <p class="kaf__m">Świetlica i wiata</p>
+        <div class="kaf__z" tabindex="0" role="group" aria-label="OSP Szerenosy — więcej zdjęć"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-142.jpg" data-opis="Stawianie drewnianej więźby wiaty na placu, na pierwszym planie piła i trociny" data-nazwa="OSP Szerenosy"><img src="/btm/assets/foto/m/f-142.jpg" width="528" height="660" alt="Stawianie drewnianej więźby wiaty na placu, na pierwszym planie piła i trociny" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-143.jpg" data-opis="Drewniana konstrukcja wiaty z grillem murowanym na nowym placu z kostki" data-nazwa="OSP Szerenosy"><img src="/btm/assets/foto/m/f-143.jpg" width="990" height="660" alt="Drewniana konstrukcja wiaty z grillem murowanym na nowym placu z kostki" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-144.jpg" data-opis="Gotowa drewniana wiata kryta blachodachówką przy świetlicy" data-nazwa="OSP Szerenosy"><img src="/btm/assets/foto/m/f-144.jpg" width="990" height="660" alt="Gotowa drewniana wiata kryta blachodachówką przy świetlicy" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-145.jpg" data-opis="Plac zabaw i siłownia plenerowa za świetlicą, obok wiata" data-nazwa="OSP Szerenosy"><img src="/btm/assets/foto/m/f-145.jpg" width="990" height="660" alt="Plac zabaw i siłownia plenerowa za świetlicą, obok wiata" loading="lazy" decoding="async"></button></div>
+      </article>
+      <article class="kaf" data-grupa>
+        <div class="kaf__kadr"><picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGIAAQADAQEBAAAAAAAAAAAAAAUEBgMHAQIBAQAAAAAAAAAAAAAAAAAAAAAQAAIBAwQCAQUBAAAAAAAAAAECABExIRIDIgRRE2FSMkEjkRQRAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAaACgDARIAAhIAAxIA/9oADAMBAAIRAxEAPwDpjCRNzs7OlqMDpxiAAO6PbX6Rf5nyTxOaWteAFXbiSBhTfzaaFGLnTn5MAD1ZlHEcQamsmf5ranArfMAI49J1Fhk2rabfoQHUxYwApXT3NxWIdW5G87DpHgfyABo7CBcAXpWB9sAbOMc/xAD13Vn+6lSayuC0AG+GliTkVpA4AOdba22Lew+KZrCgbQA//9k=) center / cover"><img src="/btm/assets/foto/s/dps-choroszcz-1-k.jpg" width="1280" height="800" alt="Budynek DPS w Choroszczy w rusztowaniach podczas termomodernizacji" loading="lazy" decoding="async" draggable="false"></picture><picture class="rz__stan rz__stan--nast" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAHQAAAMBAQEBAAAAAAAAAAAAAAQFBgcCAQMBAAMBAQAAAAAAAAAAAAAAAAUDAgEEEAACAQEFBQkBAQAAAAAAAAABAAIDEQUhcQRhElExQRMiFBVSoYFDsTMyEQACAwEBAQEAAAAAAAAAAAAAAUECAyERURP/wAARCAAaACgDASIAAhEAAxEA/9oADAMBAAIRAxEAPwCe3UOZ6BPnLu4dVdyTWmsIHUp9NBuMRhKpkG11NChKNsoA5c2BurCVQ5NTWqzAtjigm+hPzgmrXSbN6kbdhVHluo9Pu3sdUQMX6eL2L1rZSK/NGEGWAewVdwS4usxGh3WP6/CdqJmwgGwhDur7cx+IF5kgYcXlkfA8piUs0zs6mx80f+Av2Cz/2Q==) center / cover"><img src="/btm/assets/foto/s/dps-choroszcz-2-k.jpg" width="1280" height="800" alt="Budynek DPS w Choroszczy po termomodernizacji: nowa jasna elewacja i ciemne obróbki dachu" loading="lazy" decoding="async" draggable="false"></picture><i class="rz__linia"></i><span class="kaf__et kaf__et--l">Gotowe</span><span class="kaf__et kaf__et--p">Budowa</span><input class="kaf__suwak" id="suwak-dps-choroszcz" type="range" min="0" max="100" value="50" aria-label="DPS w Choroszczy: przesuń linię, żeby porównać — budowa i gotowe"></div>
+        <h3>DPS w Choroszczy</h3>
+        <p class="kaf__m">Termomodernizacja</p>
+        <div class="kaf__z" tabindex="0" role="group" aria-label="DPS w Choroszczy — więcej zdjęć"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-030.jpg" data-opis="Wysoki budynek DPS w rusztowaniach, nadbudowa pod dachem tymczasowym" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-030.jpg" width="990" height="660" alt="Wysoki budynek DPS w rusztowaniach, nadbudowa pod dachem tymczasowym" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-038.jpg" data-opis="Stary dach pod konstrukcją zadaszenia tymczasowego" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-038.jpg" width="990" height="660" alt="Stary dach pod konstrukcją zadaszenia tymczasowego" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-043.jpg" data-opis="Ściany nadbudowy pod zadaszeniem tymczasowym, widok z rusztowania" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-043.jpg" width="990" height="660" alt="Ściany nadbudowy pod zadaszeniem tymczasowym, widok z rusztowania" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-041.jpg" data-opis="Nadbudowa: wznoszenie ścian z bloczków pod zadaszeniem" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-041.jpg" width="990" height="660" alt="Nadbudowa: wznoszenie ścian z bloczków pod zadaszeniem" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-040.jpg" data-opis="Wnętrze nadbudowy w stanie surowym pod dachem tymczasowym" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-040.jpg" width="990" height="660" alt="Wnętrze nadbudowy w stanie surowym pod dachem tymczasowym" loading="lazy" decoding="async"></button><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-042.jpg" data-opis="Ścianki działowe z bloczków na nowej kondygnacji" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-042.jpg" width="528" height="660" alt="Ścianki działowe z bloczków na nowej kondygnacji" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-031.jpg" data-opis="Nowy dach z blachy z wywietrznikami nad nadbudową" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-031.jpg" width="990" height="660" alt="Nowy dach z blachy z wywietrznikami nad nadbudową" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-029.jpg" data-opis="Korytarz w trakcie prac wykończeniowych" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-029.jpg" width="528" height="660" alt="Korytarz w trakcie prac wykończeniowych" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-034.jpg" data-opis="Hol z kolumnami przed wykończeniem posadzki" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-034.jpg" width="528" height="660" alt="Hol z kolumnami przed wykończeniem posadzki" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-035.jpg" data-opis="Wykończony korytarz z niebieskimi akcentami" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-035.jpg" width="528" height="660" alt="Wykończony korytarz z niebieskimi akcentami" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-036.jpg" data-opis="Korytarz z niebieską poręczą i drzwiami przeszklonymi" data-nazwa="DPS w Choroszczy"><img src="/btm/assets/foto/m/f-036.jpg" width="990" height="660" alt="Korytarz z niebieską poręczą i drzwiami przeszklonymi" loading="lazy" decoding="async"></button></div>
+      </article>
+      <article class="kaf" data-grupa>
+        <div class="kaf__kadr"><picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAF4AAQEBAQEAAAAAAAAAAAAAAAUGBwIDAQEAAAAAAAAAAAAAAAAAAAAAEAACAQMDBAMBAAAAAAAAAAABAgADEQQxEiFBMhNRcaFhIhEBAAAAAAAAAAAAAAAAAAAAAP/AABEIABoAKAMBEgACEgADEgD/2gAMAwEAAhEDEQA/AKHKqnHUMBuvoZl6ZL1FCsxIEAKV8h6veePUD3QA7deeOmk63XBgBY4WYlT+XADD7+JADW41vADbqipa+0GQWJmGpdKjcjQwAzxjTp22tf3BqndABby/sMWADK1eTDDABLzWJg0AEDVvpPDpAD//2Q==) center / cover"><img src="/btm/assets/foto/s/grottgera-1-k.jpg" width="1280" height="800" alt="Narożna kamienica przy ul. Grottgera przed remontem: szara, zniszczona elewacja z graffiti" loading="lazy" decoding="async" draggable="false"></picture><picture class="rz__stan rz__stan--nast" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGkAAAIDAQEAAAAAAAAAAAAAAAQGAwUHAQIBAQEAAAAAAAAAAAAAAAAAAAUEEAACAgEDAwQDAQAAAAAAAAABAgADETEhExIEUZFBInEyYQXBEQADAQEBAQAAAAAAAAAAAAABAAIRAyEE/8AAEQgAGgAoAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8AcX5OVOn8feQ9wlakZyC/xyP35gJ7zNqhWHT75+5a2WIxXRt/SFjZxqOFBr7NUwT8pU30dDZA2jpttnwZ161sEQ5/RU1p9Yr4ihg8c8AkvTPFua7JFyGND6JKWeFBXGsKuFA1hw7jgdWxneBHWD26QwhRBdEp/pJYwGMbHUxq5A67eP8AJhdeqx9pZuPU+sNqQGyTqPbWQzNnTMrev7l0dycyHA8CS604/wD/2Q==) center / cover"><img src="/btm/assets/foto/s/grottgera-2-k.jpg" width="1280" height="800" alt="Kamienica przy ul. Grottgera po remoncie elewacji: jasny tynk i nowe obróbki, widok od podwórza" loading="lazy" decoding="async" draggable="false"></picture><i class="rz__linia"></i><span class="kaf__et kaf__et--l">Po</span><span class="kaf__et kaf__et--p">Przed</span><input class="kaf__suwak" id="suwak-grottgera" type="range" min="0" max="100" value="50" aria-label="Kamienica, ul. Grottgera: przesuń linię, żeby porównać — przed i po"></div>
+        <h3>Kamienica, ul. Grottgera</h3>
+        <p class="kaf__m">Białystok · nowa elewacja</p>
+        <div class="kaf__z" tabindex="0" role="group" aria-label="Kamienica, ul. Grottgera — więcej zdjęć"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-047.jpg" data-opis="Elewacja frontowa kamienicy w rusztowaniach podczas prac tynkarskich" data-nazwa="Kamienica, ul. Grottgera"><img src="/btm/assets/foto/m/f-047.jpg" width="990" height="660" alt="Elewacja frontowa kamienicy w rusztowaniach podczas prac tynkarskich" loading="lazy" decoding="async"></button></div>
+      </article>
+      <article class="kaf" data-grupa>
+        <div class="kaf__kadr"><picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGMAAAMBAQEAAAAAAAAAAAAAAAMGBAUCBwEBAAAAAAAAAAAAAAAAAAAAABAAAgEDAwIGAwEAAAAAAAAAAQIAEQQDIXEyElEFQRMxIqIUVGFSEQEAAAAAAAAAAAAAAAAAAAAA/8AAEQgAGgAoAwESAAISAAMSAP/aAAwDAQACEQMRAD8ABkyHU6wzCgIgACr5lULkOMg1qO0tsl1+QB3gAD8e4/aeehL6f+VptABWLsLcozdR0Ff5OrwUai0A7AQAxMbGsKFoRAADsSRvJzzTeAGE99dLkb01HTU0+MYLcDp9oAYS3/iPkv1EdlA7CACM914g/JfqI9NABew3JdAW5ex08xIU55t1gB//2Q==) center / cover"><img src="/btm/assets/foto/s/osp-jurowce-1-k.jpg" width="1280" height="800" alt="Wykop pod ławy fundamentowe remizy OSP w Jurowcach z szalunkami i zbrojeniem" loading="lazy" decoding="async" draggable="false"></picture><picture class="rz__stan rz__stan--nast" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGkAAQADAQEAAAAAAAAAAAAAAAMEBQYCAQEBAAMBAAAAAAAAAAAAAAAAAgEDBgUQAAICAQMEAwEAAAAAAAAAAAEAAgMRMRITcVEEIRQiQTIRAQEAAgMBAAAAAAAAAAAAAAABEwIRFCED/8AAEQgAGgAoAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8AozKEJbSQCyN0MZyHG2CRtzr0d14XiRurydc++mHR9hx8RoxBGVhAF5t8P6x2E5/RlpviW1zHsgdwnsxOGtGK3vjQqM6/6O5ncw7FefWnfltPFbXVGGgDZDqworhzjpUhIHdjGQULDOhSsnoJWAIcr5HRTAZ5WcR//9k=) center / cover"><img src="/btm/assets/foto/s/osp-jurowce-2-k.jpg" width="1280" height="800" alt="Gotowa remiza OSP w Jurowcach: jasna elewacja z drewnianymi akcentami, czerwone bramy garażu i nowy plac z kostki" loading="lazy" decoding="async" draggable="false"></picture><i class="rz__linia"></i><span class="kaf__et kaf__et--l">Gotowe</span><span class="kaf__et kaf__et--p">Budowa</span><input class="kaf__suwak" id="suwak-osp-jurowce" type="range" min="0" max="100" value="50" aria-label="OSP Jurowce: przesuń linię, żeby porównać — budowa i gotowe"></div>
+        <h3>OSP Jurowce</h3>
+        <p class="kaf__m">Remiza</p>
+        <div class="kaf__z" tabindex="0" role="group" aria-label="OSP Jurowce — więcej zdjęć"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-103.jpg" data-opis="Szalunek stopy fundamentowej ze zbrojeniem i wypuszczonym słupem" data-nazwa="OSP Jurowce"><img src="/btm/assets/foto/m/f-103.jpg" width="528" height="660" alt="Szalunek stopy fundamentowej ze zbrojeniem i wypuszczonym słupem" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-104.jpg" data-opis="Gotowa remiza OSP Jurowce z wieżą, zimą" data-nazwa="OSP Jurowce"><img src="/btm/assets/foto/m/f-104.jpg" width="990" height="660" alt="Gotowa remiza OSP Jurowce z wieżą, zimą" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-061.jpg" data-opis="Remiza OSP Jurowce, elewacja z drewnianym podcieniem" data-nazwa="OSP Jurowce"><img src="/btm/assets/foto/m/f-061.jpg" width="990" height="660" alt="Remiza OSP Jurowce, elewacja z drewnianym podcieniem" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-106.jpg" data-opis="Remiza z czerwonymi bramami garażowymi i brukowanym placem" data-nazwa="OSP Jurowce"><img src="/btm/assets/foto/m/f-106.jpg" width="990" height="660" alt="Remiza z czerwonymi bramami garażowymi i brukowanym placem" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-107.jpg" data-opis="Podcień remizy z kolumnami i posadzką" data-nazwa="OSP Jurowce"><img src="/btm/assets/foto/m/f-107.jpg" width="528" height="660" alt="Podcień remizy z kolumnami i posadzką" loading="lazy" decoding="async"></button><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-105.jpg" data-opis="Podcień remizy z drewnianymi zastrzałami, widok w górę" data-nazwa="OSP Jurowce"><img src="/btm/assets/foto/m/f-105.jpg" width="528" height="660" alt="Podcień remizy z drewnianymi zastrzałami, widok w górę" loading="lazy" decoding="async"></button></div>
+      </article>
+    </div>
+  </div></div></div></section>
+
+  <div class="kotwica" id="kontakt"></div>
+  <section class="karta kontakt" aria-label="Kontakt"><div class="karta__w"><div class="tresc"><div class="tresc__w">
+    <div class="kon">
+      <div>
+        <p class="kap">Kontakt</p>
+        <h2>Masz projekt?<br>Zadzwoń.</h2>
+        <a class="kon__tel" href="tel:+48504106771">504 106 771</a>
+        <div class="kon__dane">
+          <p><a href="mailto:kontakt@btmbialystok.pl">kontakt@btmbialystok.pl</a></p>
+          <p>BTM · Aleja 1000-lecia Państwa Polskiego 10A/137 · 15-111 Białystok</p>
+        </div>
+        <p class="kon__o">BTM buduje od 2009 roku: urzędy, remizy, domy i około 60 ocieplonych budynków w Białymstoku i okolicach.</p>
+      </div>
+      <form id="formularz" novalidate>
+        <label for="f-imie">Imię albo nazwa firmy<input id="f-imie" name="imie" autocomplete="name"></label>
+        <label for="f-kontakt">Telefon albo e-mail<input id="f-kontakt" name="kontakt" autocomplete="tel"></label>
+        <label for="f-co">Co chcesz zbudować?<textarea id="f-co" name="co" rows="3"></textarea></label>
+        <div><button class="btn" type="submit">Wyślij zapytanie</button></div>
+        <p class="dopisek" id="f-stan" role="status">To szkic strony. Formularz niczego jeszcze nie wysyła.</p>
+      </form>
+    </div>
+    <div class="stopka"><span>© BTM Białystok</span><span>Zdjęcia: archiwum BTM</span></div>
+  </div></div></div></section>
+</main>
+
+<dialog class="lb" id="lb" aria-label="Powiększone zdjęcie">
+  <button class="lb__x" type="button" data-lb-x aria-label="Zamknij">×</button>
+  <button type="button" data-lb-krok="-1" aria-label="Poprzednie zdjęcie">‹</button>
+  <figure><img id="lb-img" src="data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==" alt=""><figcaption><span id="lb-opis"></span><span id="lb-nr"></span></figcaption></figure>
+  <button type="button" data-lb-krok="1" aria-label="Następne zdjęcie">›</button>
+</dialog>
+
+<script>
+(function () {
+  var d = document, stos = d.querySelector('.stos'), pasek = d.querySelector('.pasek');
+  var karty = [].slice.call(stos.querySelectorAll('.karta')), kotwice = [].slice.call(stos.querySelectorAll('.kotwica')), nav = [].slice.call(d.querySelectorAll('[data-nav]'));
+  var sceny = [].slice.call(d.querySelectorAll('.rz')), gale = [].slice.call(d.querySelectorAll('.gal'));
+  var redukcja = matchMedia('(prefers-reduced-motion: reduce)').matches, czeka = false;
+  var clamp = function (v) { return Math.max(0, Math.min(1, v)); };
+  stos.classList.add('stos--zywy');   // bez skryptu karty leżą zwyczajnie jedna pod drugą
+  if (!redukcja) stos.classList.add('zywy');
+  karty.forEach(function (k) { k._w = k.querySelector('.karta__w'); k._mrok = k._w.appendChild(d.createElement('div')); k._mrok.className = 'karta__mrok'; });
+  karty.slice(1).forEach(function (k) { k._cien = k.insertBefore(d.createElement('div'), k.firstChild); k._cien.className = 'karta__cien'; });
+  var ro = new ResizeObserver(function (es) { es.forEach(function (e) { e.target.parentElement.style.setProperty('--h', e.target.offsetHeight + 'px'); }); klatka(); });
+  karty.forEach(function (k) { ro.observe(k._w); });
+  sceny.forEach(function (s) { s._tor = s.querySelector('.rz__tor'); s._n = +s.style.getPropertyValue('--n'); s._et = [].slice.call(s.querySelectorAll('.rz__etapy li')); s._auto = s.classList.contains('rz--auto'); s._intro = s._auto && !redukcja ? 0 : 1; });
+
+  // galeria: przewijanie strony przesuwa pasek w bok; przesunięcie paska ręką (palec, Tab) przewija stronę — oba ruchy są jednym
+  gale.forEach(function (g) {
+    g._t = g.querySelector('.pas__t'); g._max = 0; g._nasz = 0;
+    g._t.addEventListener('scroll', function () {
+      if (redukcja || g._max <= 0 || Math.abs(g._t.scrollLeft - g._nasz) < 2) return;
+      var r = g.getBoundingClientRect(), dl = r.height - innerHeight;
+      if (dl <= 4 || r.top > 1 || r.bottom < innerHeight - 1) return;   // tylko gdy galeria jest przyklejona
+      g._nasz = g._t.scrollLeft;
+      scrollTo({ top: scrollY + r.top + g._nasz / g._max * dl, behavior: 'instant' });
+    }, { passive: true });
+  });
+  function mierz() {
+    gale.forEach(function (g) { var m = Math.max(0, g._t.scrollWidth - g._t.clientWidth); if (m !== g._max) { g._max = m; g.style.setProperty('--dl', redukcja ? '0px' : Math.round(m * 0.5) + 'px'); } });   // pasek jedzie dwa razy szybciej niż przewijanie — galeria trwa ok. 2–3 ekrany
+  }
+
+  // ZDJĘCIA: wczytują się w tle z wyprzedzeniem — bieżąca karta i następna, a duże kadry scen o dwie karty naprzód;
+  // każde zdjęcie wchodzi łagodnie dopiero, gdy jest gotowe (duże: po zdekodowaniu), więc nic nie wyskakuje nagle
+  var zdj = [].slice.call(stos.querySelectorAll('.rz__stan img, .zd img, .gal__tlo')), aktK = 0, wToku = 0, oszcz = !!(navigator.connection && navigator.connection.saveData);
+  function gotowe(im) { if (im._jest) return; im._jest = true; var pok = function () { im.classList.add('jest'); }; if (im._duze && im.decode) im.decode().then(pok, pok); else pok(); }
+  zdj.forEach(function (im) {
+    im._k = karty.indexOf(im.closest('.karta')); im._duze = !!im.closest('.rz__stan');
+    if (im.complete && im.naturalWidth) gotowe(im);
+    else { im.addEventListener('load', function () { gotowe(im); }); im.addEventListener('error', function () { im._jest = true; im.classList.add('jest'); }); }
+  });
+  stos.classList.add('stos--zdj');
+  function pompuj() {
+    if (oszcz) return;   // gość prosi przeglądarkę o oszczędzanie danych: zostaje zwykłe leniwe wczytywanie
+    while (wToku < 5) {
+      var naj = null, najW = 1e9;
+      zdj.forEach(function (im) {
+        if (im._brane || im._jest || im.loading !== 'lazy') return;
+        var o = im._k - aktK; if (o > 2 || (o > 1 && !im._duze)) return;   // okno wyprzedzenia
+        var w = (o < 0 ? 40 - o : o * 10) + (im._duze ? 0 : 4);            // najpierw to, co najbliżej; duże kadry przed paskami
+        if (w < najW) { najW = w; naj = im; }
+      });
+      if (!naj) return;
+      bierz(naj);
+    }
+  }
+  function bierz(im) {
+    var raz = false, koniec = function () { if (raz) return; raz = true; wToku--; pompuj(); };
+    im._brane = true; wToku++;
+    im.addEventListener('load', koniec); im.addEventListener('error', koniec);
+    im.loading = 'eager';
+    setTimeout(koniec, 15000);   // zawieszone pobieranie nie blokuje kolejki
+  }
+
+  function klatka() {
+    czeka = false;
+    var vh = innerHeight;
+    pasek.classList.toggle('pasek--tlo', scrollY > vh * 0.2);
+    var akt = ''; kotwice.forEach(function (k) { var c = k.dataset.navCel || k.id; if (c && k.offsetTop <= scrollY + vh * 0.5) akt = c; });
+    nav.forEach(function (a) { if (a.getAttribute('href') === '#' + akt) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+
+    // najpierw wszystkie odczyty położenia, potem zapisy stylów
+    var tops = karty.map(function (k) { return k.getBoundingClientRect().top; });
+    var tory = sceny.map(function (s) { var r = s._tor.getBoundingClientRect(); return [r.top, r.height]; });
+    var gr = gale.map(function (g) { var r = g.getBoundingClientRect(); return [r.top, r.height]; });
+    var a = 0; tops.forEach(function (y, i) { if (y <= vh * 0.6) a = i; }); if (a !== aktK) { aktK = a; pompuj(); }
+
+    sceny.forEach(function (s, i) {
+      var dl = tory[i][1] - vh, sp = dl > 4 ? clamp(-tory[i][0] / dl) : 1, t = sp * (s._n - 1);
+      if (s._auto) t = sp > 0.002 || s._intro >= 1 ? 1 + sp * (s._n - 2) : s._intro;   // pierwsze przejście gra samo, kolejne prowadzi przewijanie
+      if (dl <= 4) t = s._auto ? 1 : s._n - 1;
+      t = +t.toFixed(3); if (s._t === t) return; s._t = t;
+      s.style.setProperty('--t', t);
+      var st = Math.round(t); s._et.forEach(function (li, k) { li.classList.toggle('jest', k === st); });
+    });
+    if (redukcja) return;
+    gale.forEach(function (g, i) {
+      var dl = gr[i][1] - vh; if (dl <= 4 || g._max <= 0) return;
+      var s = clamp(-gr[i][0] / dl);
+      if (g._s === s) return; g._s = s;
+      g._nasz = Math.round(s * g._max); g._t.scrollLeft = g._nasz;
+      g.style.setProperty('--s', s.toFixed(4));
+    });
+    karty.forEach(function (k, i) {
+      var q = +clamp(1 - tops[i] / vh).toFixed(3), p = i + 1 < karty.length ? +clamp(1 - tops[i + 1] / vh).toFixed(3) : 0;
+      if (k._p === p && k._q === q) return;
+      k._p = p; k._q = q;
+      var rw = i ? 20 * Math.min(1, (1 - q) * 6) : 0, rp = 20 * p, g = Math.max(rw, rp);
+      k._w.style.transform = p ? 'scale(' + (1 - 0.05 * p) + ')' : '';
+      k._w.style.borderRadius = g + 'px ' + g + 'px ' + rp + 'px ' + rp + 'px';
+      k._mrok.style.opacity = 0.62 * p;
+      if (k._cien) k._cien.style.opacity = Math.min(1, q * 8);
+      k.classList.toggle('karta--pod', p >= 1);
+    });
+  }
+  addEventListener('scroll', function () { if (!czeka) { czeka = true; requestAnimationFrame(klatka); } }, { passive: true });
+  addEventListener('resize', function () { mierz(); klatka(); });
+  addEventListener('load', function () { mierz(); klatka(); pompuj(); });
+  setTimeout(pompuj, 1800);   // gdyby zdarzenie load się spóźniało
+  mierz(); klatka();
+
+  // pierwszy ekran: budowa → gotowy budynek gra sama, raz, po wczytaniu zdjęć
+  var wej = d.querySelector('.rz--auto');
+  if (wej && !redukcja) {
+    var poszlo = false, start = function () {
+      if (poszlo) return; poszlo = true;
+      var t0 = performance.now() + 500, ile = 1900;
+      (function krok(teraz) {
+        var x = clamp((teraz - t0) / ile), e = x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+        wej._intro = x < 1 ? e : 1; klatka();
+        if (x > .6) wej.classList.add('w');
+        if (x < 1) requestAnimationFrame(krok);
+      })(performance.now());
+    };
+    var obrazy = [].slice.call(wej.querySelectorAll('.rz__stan img')).slice(0, 2);
+    Promise.all(obrazy.map(function (im) { return im.decode ? im.decode().catch(function () {}) : 0; })).then(start);
+    setTimeout(start, 2500);                                  // zdjęcia się spóźniają: nie trzymaj pierwszego ekranu
+    setTimeout(function () { wej.classList.add('w'); }, 6000);   // napisy nigdy nie zostają ukryte
+  }
+  // napisy kolejnych scen wjeżdżają, gdy scena stanie w oknie
+  if (!redukcja && 'IntersectionObserver' in window) {
+    var ioS = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.closest('.rz').classList.add('w'); ioS.unobserve(e.target); } }); }, { threshold: 0.55 });
+    sceny.forEach(function (s) { if (!s._auto) ioS.observe(s.querySelector('.rz__scena')); });
+  } else sceny.forEach(function (s) { s.classList.add('w'); });
+
+  // kafle „więcej realizacji”: linię przed / po przesuwa się ręką (mysz, palec) albo strzałkami (ukryty suwak)
+  var kadry = [].slice.call(d.querySelectorAll('.kaf__kadr'));
+  kadry.forEach(function (k) {
+    var s = k.querySelector('.kaf__suwak');
+    k._ustaw = function (v) { v = clamp(v); k.style.setProperty('--kp', v.toFixed(4)); s.value = Math.round(v * 100); };
+    var zX = function (e) { var r = k.getBoundingClientRect(); k._ustaw((e.clientX - r.left) / r.width); };
+    k.addEventListener('pointerdown', function (e) {
+      if (e.button) return;
+      if (e.pointerType === 'mouse') e.preventDefault();   // mysz nie zaczyna zaznaczania tekstu ani przeciągania obrazka
+      var z = window.getSelection && getSelection(); if (z && z.removeAllRanges) z.removeAllRanges();
+      d.documentElement.classList.add('ciagnie');
+      k._reka = k._ciagnie = true; try { k.setPointerCapture(e.pointerId); } catch (x) {} zX(e);
+    });
+    k.addEventListener('pointermove', function (e) { if (k._ciagnie) zX(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { k.addEventListener(n, function () { k._ciagnie = false; d.documentElement.classList.remove('ciagnie'); }); });
+    ['selectstart', 'dragstart'].forEach(function (n) { k.addEventListener(n, function (e) { e.preventDefault(); }); });
+    s.addEventListener('input', function () { k._reka = true; k._ustaw(s.value / 100); });
+  });
+  if (!redukcja && 'IntersectionObserver' in window) {   // gdy kafel wjedzie w okno, linia raz przejeżdża na środek — widać, że się rusza
+    var ioK = new IntersectionObserver(function (es) { es.forEach(function (e) {
+      if (!e.isIntersecting) return; ioK.unobserve(e.target);
+      var k = e.target, t0 = performance.now() + 200;
+      (function krok(teraz) {
+        if (k._reka) return;
+        var x = clamp((teraz - t0) / 1300), el = 1 - Math.pow(1 - x, 3);
+        k._ustaw(0.06 + 0.44 * el);
+        if (x < 1) requestAnimationFrame(krok);
+      })(performance.now());
+    }); }, { threshold: 0.5 });
+    kadry.forEach(function (k) { k._ustaw(0.06); ioK.observe(k); });
+  }
+
+  // ODNOŚNIKI W OBRĘBIE STRONY (pasek, „Zobacz realizacje”): zamiast przelatywać przez wszystkie sceny po drodze,
+  // treść ściemnia się, strona przeskakuje i rozjaśnia w nowym miejscu; blisko celu wystarcza zwykłe płynne przewinięcie
+  var kurtyna = d.body.appendChild(d.createElement('div')), wSkoku = false; kurtyna.className = 'kurtyna'; kurtyna.setAttribute('aria-hidden', 'true');
+  function skocz(cel, hasz) {
+    var y = Math.round(cel.getBoundingClientRect().top + scrollY), k = cel.nextElementSibling, ki = karty.indexOf(k);
+    var dojedz = function () { try { history.replaceState(null, '', hasz); } catch (x) {} cel.setAttribute('tabindex', '-1'); cel.focus({ preventScroll: true }); };
+    if (redukcja) { scrollTo({ top: y, behavior: 'instant' }); dojedz(); return; }
+    if (Math.abs(y - scrollY) < innerHeight * 1.2) { scrollTo({ top: y, behavior: 'smooth' }); dojedz(); return; }
+    if (wSkoku) return; wSkoku = true;
+    if (ki >= 0) { aktK = ki; pompuj(); }   // zdjęcia celu zaczynają się wczytywać już podczas ściemniania
+    kurtyna.classList.add('jest');
+    setTimeout(function () {
+      scrollTo({ top: y, behavior: 'instant' }); dojedz();
+      var pierwsze = k && k.querySelector('.rz__stan img'), t0 = performance.now();
+      (function czekaj() {   // odsłoń, gdy pierwsze zdjęcie celu jest gotowe (najdłużej 1,2 s)
+        var ile = performance.now() - t0;
+        if (ile > 1200 || (ile > 90 && (!pierwsze || pierwsze.classList.contains('jest')))) { kurtyna.classList.remove('jest'); wSkoku = false; return; }
+        requestAnimationFrame(czekaj);
+      })();
+    }, 300);
+  }
+  d.addEventListener('click', function (e) {
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    var cel = d.getElementById(a.getAttribute('href').slice(1)); if (!cel) return;
+    e.preventDefault(); skocz(cel, a.getAttribute('href'));
+  });
+
+  // stos kart: po Tabie przeglądarka przewija do elementu tak, jakby kart nie było — fokus ląduje pod następną kartą
+  d.addEventListener('focusin', function (e) {
+    var k = e.target.closest && e.target.closest('.karta'), n = k && karty[karty.indexOf(k) + 1];
+    if (!n || redukcja) return;
+    requestAnimationFrame(function () {
+      var r = e.target.getBoundingClientRect(), nt = n.getBoundingClientRect().top;
+      if (r.bottom > nt - 8) scrollBy({ top: r.bottom - nt + 24, behavior: 'instant' });
+    });
+  });
+
+  // powiększenie: zdjęcia jednej realizacji tworzą grupę; strzałki na ekranie i na klawiaturze, Esc zamyka
+  var lb = d.getElementById('lb'), lbImg = d.getElementById('lb-img'), lbOpis = d.getElementById('lb-opis'), lbNr = d.getElementById('lb-nr'), grupa = [], poz = 0, wrocY = 0, PUSTY = lbImg.src;
+  function pokaz(i) {
+    poz = (i + grupa.length) % grupa.length; var z = grupa[poz];
+    lbImg.src = z.dataset.lb; lbImg.alt = z.dataset.opis || ''; lbOpis.textContent = (z.dataset.nazwa ? z.dataset.nazwa + ' · ' : '') + (z.dataset.opis || ''); lbNr.textContent = (poz + 1) + ' / ' + grupa.length;
+  }
+  d.addEventListener('click', function (e) {
+    var z = e.target.closest('[data-lb]');
+    if (z && lb.showModal) {   // shortcut: bez <dialog> (bardzo stare przeglądarki) zdjęcia zostają w pasku
+      var g = z.closest('[data-grupa]'), widziane = {};
+      grupa = [].slice.call((g || d).querySelectorAll('[data-lb]')).filter(function (x) { var k = x.dataset.lb; if (widziane[k] && x !== z) return false; widziane[k] = 1; return true; });
+      wrocY = scrollY; d.documentElement.style.overflow = 'hidden'; lb.showModal(); pokaz(grupa.indexOf(z)); return;
+    }
+    var k = e.target.closest('[data-lb-krok]'); if (k) { pokaz(poz + (+k.dataset.lbKrok)); return; }
+    if (e.target.closest('[data-lb-x]') || e.target === lb) lb.close();
+  });
+  lb.addEventListener('keydown', function (e) { if (e.key === 'ArrowRight') pokaz(poz + 1); if (e.key === 'ArrowLeft') pokaz(poz - 1); });
+  lb.addEventListener('close', function () { d.documentElement.style.overflow = ''; scrollTo({ top: wrocY, behavior: 'instant' }); lbImg.src = PUSTY; });
+
+  // formularz: to szkic — nic nie wysyłamy i mówimy to wprost
+  d.getElementById('formularz').addEventListener('submit', function (e) { e.preventDefault(); d.getElementById('f-stan').textContent = 'To szkic strony. Nic nie zostało wysłane — zadzwoń: 504 106 771.'; });
+})();
+</script>
+</html>
