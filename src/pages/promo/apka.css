@@ -1,0 +1,435 @@
+/* Ekrany aplikacji Timelly w „Tak to działa” (AppScreens.tsx) — kopia wyglądu apki 1:1.
+   Wartości z kodu React Native (constants/colors.ts, spacing, typography i komponenty ekranów): 1 px = 1 dp,
+   ekran 393 × 852 jak iPhone z wyspą, ramka telefonu zmniejsza całość przez --s. Font systemowy jak w apce.
+   Cienie: rozmycie w CSS to dwa promienie cienia z iOS. Na końcu pliku animacja: wspólny cykl 16 s. */
+
+.apka {
+  --navy: #1b1c38; --bg: #f5f6fa; --bg2: #F9FAFB; --t1: #111827; --t2: #6B7280; --t3: #9CA3AF; --br: #E5E7EB;
+  --ok: #22c55e; --err: #EF4444; --sb: 59px; --home: 34px; --hair: .33px;
+  --cien-sm: 0 1px 4px rgba(0, 0, 0, .05); --cien-md: 0 2px 8px rgba(0, 0, 0, .08); --cien-lg: 0 4px 16px rgba(0, 0, 0, .1);
+  position: absolute; left: 0; top: 0; width: 393px; height: 852px; transform: scale(var(--s)); transform-origin: 0 0;
+  overflow: clip; background: var(--bg); color: var(--t1); text-align: left; cursor: default; user-select: none;
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 16px; line-height: normal; font-weight: 400; letter-spacing: normal; -webkit-font-smoothing: antialiased;
+}
+.apka i { font-style: normal; display: block; }
+.apka .ic { display: block; flex-shrink: 0; overflow: visible; }
+
+/* pasek statusu + wskaźnik home */
+.apka .sb { position: relative; z-index: 40; height: var(--sb); flex-shrink: 0; background: var(--bg); color: #000; }
+.apka .sb-czas { position: absolute; left: 48px; top: 18.5px; width: 48px; text-align: center; font-size: 18px; line-height: 22px; font-weight: 600; letter-spacing: -.1px; }
+.apka .sb-wyspa { position: absolute; left: 133.5px; top: 11px; width: 126px; height: 37px; border-radius: 18.5px; background: #000; }
+.apka .sb-ikony { position: absolute; right: 33px; top: 23px; display: flex; align-items: center; gap: 7px; }
+.apka .sb-ikony svg { display: block; fill: currentColor; }
+.apka .home-ind { position: absolute; left: 50%; bottom: 8px; width: 134px; height: 5px; margin-left: -67px; border-radius: 3px; background: #000; }
+
+/* ── 1. Klient (CompanyScreen) ── */
+.apka.klient { background: #000; }
+.apka .widok { position: absolute; inset: 0; overflow: clip; background: var(--bg); transform-origin: 50% 0; }
+.apka .widok > .sb { position: absolute; left: 0; right: 0; top: 0; }
+.apka .sb.sb-nad { position: absolute; left: 0; right: 0; top: 0; z-index: 60; background: transparent; }
+.apka .wstecz { position: absolute; z-index: 41; top: calc(var(--sb) + 16px); left: 24px; width: 40px; height: 40px; border-radius: 20px; background: rgba(0, 0, 0, .45); display: flex; align-items: center; justify-content: center; box-shadow: var(--cien-md); }
+.apka .okno { position: absolute; left: 0; right: 0; top: var(--sb); bottom: calc(66px + var(--home)); overflow: clip; }
+.apka .przew { padding: 40px 0 16px; }
+/* własny pasek przewijania ekranu firmy: tor 8 px od góry i dołu, kciuk jak przy pełnej liście 7 dni */
+.apka .suwak { position: absolute; z-index: 35; right: 2px; top: calc(var(--sb) + 8px); width: 3px; height: 100px; border-radius: 1.5px; background: var(--t3); opacity: .55; }
+.apka .mrok { position: absolute; inset: 0; z-index: 100; background: rgba(0, 0, 0, .3); opacity: 0; pointer-events: none; }
+
+/* profil firmy (CompanyProfileCard) */
+.apka .profil { padding: 24px 24px 8px; }
+.apka .profil-gora { display: flex; align-items: center; }
+.apka .logo { display: block; width: 80px; height: 80px; border-radius: 10px; flex-shrink: 0; }
+.apka .profil-info { margin-left: 16px; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.apka .profil-nazwa { font-size: 24px; line-height: 32px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apka .profil-ocena, .apka .profil-adres { display: flex; align-items: center; }
+.apka .profil-ocena span { margin-left: 4px; font-size: 12px; line-height: 16px; color: var(--t2); }
+.apka .profil-adres { gap: 4px; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--t2); }
+.apka .akcje { display: flex; gap: 8px; margin-top: 16px; }
+.apka .akcja { width: 40px; height: 40px; border-radius: 20px; display: flex; align-items: center; justify-content: center; }
+
+/* wybór usługi (ServiceSelector) */
+.apka .uslugi { padding: 0 24px; }
+.apka .uslugi-tytul { font-size: 20px; line-height: 28px; font-weight: 600; margin-bottom: 16px; }
+.apka .uslugi-lista { display: flex; flex-direction: column; gap: 16px; }
+.apka .karta-uslugi { display: flex; align-items: flex-start; padding: 16px; border-radius: 12px; border: 2px solid var(--br); background: var(--bg); box-shadow: var(--cien-sm); }
+.apka .karta-uslugi.wybrana { border-color: var(--navy); background: var(--bg2); }
+.apka .radio-kol { margin-right: 16px; padding-top: 6px; }
+.apka .radio { width: 22px; height: 22px; border-radius: 11px; border: 2px solid var(--t3); }
+.apka .wybrana .radio { border-color: var(--navy); background: radial-gradient(circle, var(--navy) 0 6px, transparent 6.5px); }
+.apka .karta-tresc { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.apka .karta-nazwa { font-size: 16px; line-height: 24px; font-weight: 600; }
+.apka .karta-detale { display: flex; gap: 16px; margin-top: 4px; }
+.apka .detal { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--t2); }
+
+/* termin: kalendarz miesiąca (AppointmentCalendar + react-native-calendars) */
+.apka .rez { padding: 4px 24px 0; display: flex; flex-direction: column; gap: 4px; }
+.apka .rez-tytul { font-size: 18px; line-height: 28px; font-weight: 600; }
+.apka .kal { display: flex; flex-direction: column; padding: 8px 5px; border-radius: 12px; background: var(--bg); }
+.apka .kal-gl { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; margin-top: 6px; }
+.apka .kal-str { padding: 10px; }
+.apka .kal-str i { width: 8px; height: 13.5px; background: var(--navy); -webkit-mask: var(--m) center / 8px 13.5px no-repeat; mask: var(--m) center / 8px 13.5px no-repeat; }
+.apka .kal-prev { --m: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAbCAYAAAB1NA+iAAABkUlEQVQ4jZXVPUhXURjH8c9NCwQhoQaHBGtxqEloaCp6kSKQloZeBh2EdGiQoKHNQcIlgghEBHMQ+kMEjUYQNbUUNDQ0hAgiQVHgVCI1nHPjcLx2733gwr2/8/y+57nntdDZ1jJG8Rj7MdXd0nwTS+iK3wv7Wpgn8CQxw9emgNuYR5r/HTeaAO7iIYq0Z5zF+zrADO5n2gbO4CPsNYgF5nAn09dwDl9KoQpQ4BGmMv0zLmA9FXNAFxYwnumfcB6beW/d2fsyrmU5HzCCbxXV/gMcwFNcydrf4RJ+VJlLQA+excQ03uIytvYyExbGYoX5JS7WmaHQ2d5Cb6L9xLH/lZ1X8DzT+qLWuzu9GjCBF5l+GqsRVgv4havoZG2n8AqH6gDwG9eFdZDGMF6jvw4AOxgTtm0aJyLkSB0A/mASDzJ9CG8wWAcoIdOYzfSjETJUByjjXnzSGBB+53gTgFjFdKyqjP4IGW4CIIzHZAY5LEzxyaaH6rwwQzuJ1oeVNsf6srBW0pvoYNuLpSPs0PJmuvUX5j5KhiKhnUEAAAAASUVORK5CYII="); }
+.apka .kal-next { --m: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAbCAYAAAB1NA+iAAABlUlEQVQ4jZXST4hOURjH8c81hlLKNCQbaRaShWJjRVPKSpIaCzGpSSNZmMWUZisLJQsL1CzGwp/wLqakKVLMxkJZsZgNCqWJopS3GWMszn3reLrm3vfUXdzvPb/vee7znEKrfQg3sYizmNHFKrTa89hUvi/iBB40FazCj+y9F3cx3I3gOL5nrAe3MNpU8AoH8DXjBW5grIkAXmMQX4LkKiaaCOBtKfkY9lwqn1oBzGE/3gc+UVZT1AngQymZC3xM6ss/kioBfJJ+503go9KEeuoEpIYOSg3O17B0V9bUCeCbNOKXgR/DQ6ytE5Au2UG8CPwwJgutdgMH6MM7bMjYzyYVwDrcD2F4tLpBeD0eY1/gMxipq6APTyvC0ziCXysJNuIZ9gZ+D0NY4P9j3CJ1fXfgUziJ3x1QJdiK59gZ+HWMYCmHUTBQnrw98Cs4h+V4Wi7YgVlsC3suYrwqDJ0x7sITbA7fL+ByVTAX7CnD/RlfxnlcWyncEdwJ4T84g8m6cEeQl72EU7jdJExq4mnM4zOOdhOGv0IqTtlmyiRwAAAAAElFTkSuQmCC"); }
+.apka .kal-mies { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--navy); text-align: center; padding: 8px 0; }
+.apka .kal-dni-tyg { display: flex; justify-content: space-around; margin-top: 7px; }
+.apka .kal-dni-tyg span { width: 32px; margin: 2px 0 7px; text-align: center; font-size: 13px; color: var(--t2); }
+.apka .kal-tydz { display: flex; justify-content: space-around; margin: 3px 0; }
+.apka .kal-kom { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.apka .kal-dzien { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4px; }
+.apka .kal-kolo { position: relative; width: 32px; height: 32px; border-radius: 16px; border: 2px solid transparent; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 24px; font-weight: 500; color: var(--t1); }
+/* wybrany dzień: granatowa obwódka i pogrubiona liczba, kolor liczby bez zmian */
+.apka .kal-kolo b { position: absolute; inset: -2px; border-radius: 16px; border: 2px solid var(--navy); background: var(--bg); display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.apka .kal-kropka { width: 7px; height: 7px; border-radius: 3.5px; margin-top: 2px; }
+.apka .kal-dzien.dzis .kal-kolo { color: var(--navy); font-weight: 700; }
+.apka .kal-dzien.niedost .kal-kolo { color: var(--t3); }
+.apka .kal-dzien.swieto .kal-kolo { color: var(--err); }
+.apka .kal-dzien.wyl .kal-kolo { color: var(--t3); }
+
+/* Konkretny | Dowolny (ViewModeToggle) */
+.apka .tryb { display: flex; gap: 8px; }
+.apka .tryb-btn { flex: 1; padding: 8px 0; border-radius: 12px; border: 1px solid var(--br); background: var(--bg2); color: var(--t2); font-size: 14px; line-height: 24px; font-weight: 600; text-align: center; }
+.apka .tryb-btn.aktywny { background: var(--navy); color: #fff; }
+
+/* nagłówek dnia na liście godzin (DaySectionHeader) */
+.apka .dzien-nagl { display: flex; align-items: center; gap: 8px; padding: 6px 16px; border-radius: 12px; background: var(--bg2); margin-bottom: 8px; }
+.apka .data-chip { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 9999px; border: 1.5px solid rgba(27, 28, 56, .35); background: rgba(27, 28, 56, .06); color: var(--navy); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.apka .chip-stos { display: grid; justify-items: start; }
+.apka .chip-stos > * { grid-area: 1 / 1; }
+.apka .odstep { flex: 1; }
+.apka .kropka-dost { width: 11px; height: 11px; border-radius: 5.5px; border: 1px solid rgba(255, 255, 255, .3); }
+
+/* godziny w kolumnach pracowników — tryb „Konkretny” (EmployeeCompareSlotPicker, TimeSlotChip compact) */
+.apka .por { padding-bottom: 8px; }
+.apka .por-nagl { display: flex; align-items: center; margin-bottom: 8px; }
+.apka .por-kol { flex: 1; min-width: 68px; display: flex; align-items: center; justify-content: center; }
+.apka .por-osoba { position: relative; flex-direction: column; gap: 4px; padding: 0 4px; }
+.apka .por-ring { position: relative; display: flex; padding: 1px; border: 2px solid transparent; border-radius: 18px; }
+.apka .por-ring > i { position: absolute; inset: -2px; border: 2px solid var(--navy); border-radius: 18px; }
+.apka .por-imie { position: relative; font-size: 11px; line-height: 16px; font-weight: 600; color: var(--t2); text-align: center; white-space: nowrap; }
+.apka .por-imie b { position: absolute; left: -12px; right: -12px; top: 0; background: var(--bg); color: var(--navy); font-weight: 700; }
+/* przygaszenie pozostałych osób: nagłówek ma w apce opacity .35, kolumnę godzin przykrywa tło w 70% */
+.apka .por-gasnie { position: absolute; inset: 0; background: rgba(245, 246, 250, .65); }
+.apka .por-wiersze { position: relative; }
+.apka .por-zaslona { position: absolute; top: 0; bottom: 0; background: rgba(245, 246, 250, .7); }
+.apka .por-dziel { display: flex; align-items: center; gap: 4px; margin: 4px 0 2px; padding-left: 2px; }
+.apka .por-dziel.pierwsza { margin-top: 0; }
+.apka .por-dziel span { font-size: 10px; font-weight: 700; color: var(--t3); font-variant-numeric: tabular-nums; }
+.apka .por-dziel i { flex: 1; height: var(--hair); background: var(--t3); }
+.apka .por-wiersz { display: flex; align-items: center; margin-bottom: 4px; }
+.apka .slot-m { position: relative; min-width: 58px; padding: 6px 8px; border-radius: 20px; border: 1.5px solid rgba(27, 28, 56, .25); color: var(--navy); font-size: 13px; font-weight: 500; font-variant-numeric: tabular-nums; text-align: center; }
+.apka .slot-m b { position: absolute; inset: -1.5px; border-radius: 20px; background: var(--navy); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.apka .por-stopka { display: flex; align-items: center; margin-top: 4px; padding-top: 4px; }
+.apka .por-stopka .por-kol { font-size: 10px; font-weight: 600; color: var(--t3); font-variant-numeric: tabular-nums; }
+
+/* dolny pasek z przyciskiem (Button md) */
+.apka .pasek-dol { position: absolute; left: 0; right: 0; bottom: 0; z-index: 30; padding: 0 16px calc(8px + var(--home)); background: var(--bg); }
+.apka .przycisk { height: 58px; border-radius: 12px; border: 1px solid transparent; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 24px; font-weight: 600; }
+.apka .przycisk.aktywny { background: var(--navy); color: #fff; box-shadow: var(--cien-sm); }
+.apka .przycisk.nieaktywny { background: var(--bg2); border-color: var(--br); color: var(--t3); opacity: .5; }
+.apka .pasek-dol .przycisk.aktywny { position: absolute; left: 16px; right: 16px; top: 0; }
+
+/* krok „Potwierdzenie” (pageSheet) */
+.apka .arkusz { position: absolute; left: 0; right: 0; top: 64px; bottom: 0; z-index: 45; background: var(--bg); border-radius: 10px 10px 0 0; overflow: clip; display: flex; flex-direction: column; transform: translateY(105%); }
+.apka .ark-nagl { display: flex; align-items: center; justify-content: space-between; padding: 16px 24px; border-bottom: 1px solid var(--br); flex-shrink: 0; }
+.apka .ark-tytul { font-size: 20px; line-height: 28px; font-weight: 600; }
+.apka .ark-tresc { flex: 1; min-height: 0; padding: 24px 24px 64px; overflow: clip; }
+.apka .ark-stopka { position: relative; border-top: 1px solid var(--br); padding: 16px 24px calc(8px + var(--home)); display: flex; flex-direction: column; gap: 8px; flex-shrink: 0; }
+/* przezroczystość na otoczce, bo animacja nadpisałaby opacity .5 wyłączonego przycisku */
+.apka .rezerwuje { position: absolute; left: 24px; right: 24px; top: 16px; background: var(--bg); opacity: 0; }
+.apka .podsum { display: flex; flex-direction: column; gap: 10px; }
+.apka .podsum-tytul { font-size: 20px; line-height: 28px; font-weight: 700; margin-bottom: 2px; }
+.apka .wiersz { padding: 12px 16px; border-radius: 12px; border: 1px solid var(--br); background: var(--bg); box-shadow: var(--cien-sm); }
+.apka .wiersz-in { display: flex; align-items: center; gap: 12px; }
+.apka .lead { width: 40px; height: 40px; border-radius: 20px; background: var(--bg2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.apka .lead-ring { width: 40px; height: 40px; border-radius: 20px; border: 1.5px solid var(--t3); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.apka .awatar { display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--navy); color: #fff; font-weight: 600; flex-shrink: 0; }
+.apka .wiersz-main { flex: 1; min-width: 0; }
+.apka .wiersz-etyk { font-size: 12px; line-height: 16px; color: var(--t2); }
+.apka .wiersz-wart { font-size: 16px; line-height: 24px; font-weight: 500; }
+.apka .wiersz-wart.mocna { font-weight: 600; }
+.apka .usl-wiersz { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.apka .usl-nazwa { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; }
+.apka .usl-czas { font-weight: 400; color: var(--t2); }
+.apka .usl-cena { font-size: 16px; line-height: 24px; font-weight: 600; color: var(--navy); }
+.apka .godz-duza { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--navy); }
+.apka .razem { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; border-radius: 12px; background: var(--bg2); }
+.apka .razem-etyk { font-size: 16px; line-height: 24px; font-weight: 600; }
+.apka .notatka { margin-top: 16px; min-height: 52px; padding: 0 16px; border-radius: 12px; border: 1px solid var(--br); background: var(--bg); display: flex; align-items: center; gap: 8px; }
+.apka .notatka-tekst { flex: 1; font-size: 16px; line-height: 24px; font-weight: 600; }
+.apka .notatka-opc { font-size: 12px; line-height: 16px; color: var(--t3); }
+
+/* okno „Wizyta umówiona” (BookingResultModal) */
+.apka .zaslona { position: absolute; inset: 0; z-index: 50; background: rgba(0, 0, 0, .5); display: flex; align-items: center; justify-content: center; padding: 24px; opacity: 0; }
+.apka .modal-wynik { width: 100%; max-width: 340px; border-radius: 16px; border: 1px solid var(--br); background: var(--bg); padding: 32px; display: flex; flex-direction: column; align-items: center; gap: 16px; }
+.apka .wynik-ikona { width: 64px; height: 64px; border-radius: 32px; background: rgba(34, 197, 94, .07); display: flex; align-items: center; justify-content: center; margin-bottom: 4px; }
+.apka .wynik-tytul { font-size: 20px; line-height: 28px; font-weight: 600; text-align: center; }
+.apka .wynik-tekst { font-size: 16px; line-height: 22px; color: var(--t2); text-align: center; }
+.apka .wynik-sms { font-size: 12px; line-height: 16px; color: var(--t3); text-align: center; margin-top: -8px; }
+.apka .do-kal { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 8px 0; color: #3B82F6; font-size: 12px; line-height: 16px; font-weight: 600; }
+.apka .btn-ok { width: 100%; margin-top: 8px; padding: 10px 0; border-radius: 12px; border: 1px solid rgba(34, 197, 94, .19); background: rgba(34, 197, 94, .07); color: var(--ok); font-size: 12px; line-height: 16px; font-weight: 700; text-align: center; }
+
+/* ── 2. Kalendarz firmy (FirmHomeScreen → ColumnedTimelineView) ── */
+/* dwie kolumny mieszczą się na ekranie, więc apka rozciąga je po równo i nie pokazuje przycisku „Dopasuj” */
+.apka.kalendarz { display: flex; flex-direction: column; --godz: 40px; --kol: calc((393px - var(--godz)) / 2); }
+.apka .firm-nagl, .apka .lista-nagl { display: flex; align-items: center; gap: 8px; padding: 0 8px; flex-shrink: 0; }
+.apka .lista-nagl { padding-top: 8px; }
+.apka .kw42 { width: 42px; height: 42px; border-radius: 8px; border: 1px solid var(--br); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.apka .dropdown { flex: 1; min-width: 0; min-height: 42px; padding: 4px 8px; border-radius: 12px; border: 1px solid var(--br); background: var(--bg); display: flex; align-items: center; justify-content: space-between; gap: 4px; }
+.apka .dd-lewo { display: flex; align-items: center; gap: 4px; min-width: 0; }
+.apka .dd-ikona { width: 28px; height: 28px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.apka .dd-nazwa { font-size: 13px; line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* pasek dni (DayNavigationHeader); .lista = wersja z licznikami na liście rezerwacji */
+.apka .pasek-dni { padding: 4px 0; background: var(--bg); border-bottom: var(--hair) solid rgba(229, 231, 235, .3); flex-shrink: 0; }
+.apka .pasek-dni.lista { padding-top: 8px; }
+.apka .pd-wiersz { display: flex; align-items: center; gap: 2px; padding: 0 8px; }
+.apka .lista .pd-wiersz { gap: 4px; }
+.apka .pd-tydz { width: 24px; height: 44px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.apka .pd-strz { width: 34px; height: 38px; border-radius: 12px; border: 1px solid rgba(229, 231, 235, .6); background: var(--bg2); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.apka .lista .pd-strz { width: 38px; }
+.apka .pd-strz.wylacz { opacity: .4; }
+.apka .pd-dni { flex: 1; min-width: 0; display: flex; justify-content: space-around; gap: 3px; padding: 0 4px; }
+.apka .lista .pd-dni { padding: 0; }
+.apka .pd-dzien { flex: 1; min-width: 0; display: flex; align-items: center; justify-content: center; }
+.apka .pd-pig { display: flex; flex-direction: column; align-items: center; justify-content: center; min-width: 32px; min-height: 48px; padding: 3px 2px 5px; border-radius: 16px; border: 1.5px solid transparent; }
+.apka .lista .pd-pig { min-width: 39px; min-height: 58px; }
+.apka .pd-nazwa { font-size: 10px; line-height: 16px; font-weight: 500; margin-bottom: 1px; color: var(--t2); white-space: nowrap; }
+.apka .pd-num { font-size: 15px; font-weight: 600; margin-bottom: 2px; color: var(--t1); }
+.apka .pd-kropka { width: 5px; height: 5px; border-radius: 2.5px; }
+.apka .pd-slot { height: 16px; display: flex; align-items: center; justify-content: center; }
+.apka .licznik { position: relative; min-width: 20px; padding: 2px 5px; border-radius: 9999px; font-size: 10px; line-height: 12px; font-weight: 700; text-align: center; }
+.apka .licznik b { font-weight: 700; }
+.apka .licznik b + b { position: absolute; left: 0; right: 0; top: 2px; }
+.apka .pd-pig.dzis { background: rgba(27, 28, 56, .07); border-color: rgba(27, 28, 56, .4); }
+.apka .pd-pig.dzis .pd-nazwa, .apka .pd-pig.dzis .pd-num { color: var(--navy); }
+.apka .pd-pig.przesz { opacity: .45; }
+.apka .pd-pig.przesz .pd-nazwa, .apka .pd-pig.przesz .pd-num { color: var(--t3); }
+.apka .pd-pig.wybr { background: var(--navy); box-shadow: var(--cien-sm); }
+.apka .pd-pig.wybr .pd-nazwa, .apka .pd-pig.wybr .pd-num { color: #fff; }
+
+/* oś dnia */
+.apka .tl { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.apka .tl-data { position: relative; height: 39px; padding: 2px 8px 8px; display: flex; align-items: center; justify-content: center; background: var(--bg); border-bottom: var(--hair) solid rgba(229, 231, 235, .25); flex-shrink: 0; }
+.apka .data-pig { padding: 4px 12px; border-radius: 9999px; border: 1.5px solid rgba(27, 28, 56, .35); background: rgba(27, 28, 56, .06); color: var(--navy); font-size: 15px; font-weight: 600; white-space: nowrap; }
+.apka .stepper { position: absolute; left: 8px; top: 3.5px; width: 120px; height: 26px; border-radius: 13px; border: var(--hair) solid var(--br); background: var(--bg2); }
+.apka .stepper i { position: absolute; width: 1.5px; background: var(--navy); }
+.apka .stepper .st-minus, .apka .stepper .st-plus { position: absolute; top: 7.12px; }
+.apka .stepper .st-minus { left: 8.5px; }
+.apka .stepper .st-plus { left: 100.5px; }
+.apka .tl-prawe { position: absolute; right: 8px; top: 3.5px; display: flex; align-items: center; gap: 4px; }
+.apka .chip-new { position: relative; height: 26px; display: flex; align-items: center; gap: 4px; padding: 0 6px; border-radius: 13px; border: var(--hair) solid var(--err); background: rgba(239, 68, 68, .08); color: var(--err); font-size: 10px; font-weight: 800; letter-spacing: .3px; }
+.apka .chip-new b { position: absolute; top: -7px; right: -5px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; border: 1.5px solid var(--bg); background: var(--err); color: #fff; font-size: 11px; line-height: 13px; font-weight: 700; letter-spacing: 0; display: flex; align-items: center; justify-content: center; }
+.apka .tl-glowna { flex: 1; min-height: 0; display: flex; }
+.apka .tl-godz { width: var(--godz); flex-shrink: 0; display: flex; flex-direction: column; }
+.apka .tl-godz-nagl, .apka .tl-nagl { height: 26.33px; flex-shrink: 0; background: var(--bg2); border-bottom: var(--hair) solid rgba(229, 231, 235, .31); }
+.apka .tl-godz-cialo { flex: 1; position: relative; overflow: clip; }
+.apka .tl-godz-in { position: absolute; left: 0; right: 0; top: 0; }
+.apka .etyk { position: absolute; left: 0; right: 0; height: 16px; padding-right: 6px; text-align: right; font-size: 11px; line-height: 16px; font-weight: 600; color: var(--t2); white-space: nowrap; }
+.apka .tl-pow { flex: 1; min-width: 0; display: flex; flex-direction: column; overflow: clip; }
+.apka .tl-nagl { display: flex; overflow: clip; }
+.apka .tl-kom { width: var(--kol); height: 26px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; padding: 5px 4px; border-right: 1px solid var(--br); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .3px; white-space: nowrap; }
+.apka .tl-kom:last-child { border-right: 0; }
+.apka .tl-cialo { flex: 1; position: relative; overflow: clip; }
+.apka .tl-siatka { position: absolute; left: 0; top: 0; right: 0; }
+.apka .kreski {
+  position: absolute; left: calc(var(--k) * var(--kol)); width: calc(var(--kol) - 1px); background-color: rgba(156, 163, 175, .08);
+  background-image: repeating-linear-gradient(135deg, rgba(156, 163, 175, .35) 0, rgba(156, 163, 175, .35) .75px, transparent 1.25px, transparent 7.94px, rgba(156, 163, 175, .35) 8.44px, rgba(156, 163, 175, .35) 9.19px);
+}
+.apka .kreski.ost { width: var(--kol); }
+.apka .linia { position: absolute; left: 0; right: 0; height: 1px; background: var(--br); }
+.apka .kol-kreska { position: absolute; top: 0; bottom: 0; left: calc(var(--k) * var(--kol) - 1px); width: 1px; background: var(--br); }
+
+/* kafelek wizyty (AppointmentBlock) */
+.apka .kafel { position: absolute; left: calc(var(--k) * var(--kol)); width: var(--kol); }
+.apka .kafel-tresc { position: absolute; top: 1px; bottom: 1px; left: 4px; right: 4px; padding: 4px; border-radius: 8px; border-left: 3px solid var(--c); background: var(--c); opacity: .92; color: var(--tc); overflow: hidden; }
+.apka .kafel-czas { font-size: 11px; font-weight: 700; margin-bottom: 2px; }
+.apka .kafel-klient { display: flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 400; }
+.apka .kafel-klient .glob { align-self: flex-start; }
+.apka .kafel-usluga { font-size: 13px; font-weight: 600; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apka .glob { display: flex; align-items: center; justify-content: center; flex-shrink: 0; border-radius: 50%; background: #fff; border: var(--hair) solid rgba(27, 28, 56, .15); }
+.apka .kafel.nowa .kafel-tresc { border: 2px solid var(--err); }
+.apka .kafel-new { position: absolute; top: 3px; right: 6px; padding: 1px 3px; border-bottom-left-radius: 8px; background: var(--err); color: #fff; font-size: 8px; font-weight: 800; letter-spacing: .3px; transform-origin: right top; }
+.apka .pill-dzis { position: absolute; top: 12px; left: 0; right: 0; z-index: 5; display: flex; justify-content: center; pointer-events: none; }
+.apka .pill-dzis span { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--br); background: var(--bg2); box-shadow: var(--cien-md); color: var(--navy); font-size: 12px; line-height: 16px; font-weight: 700; }
+.apka .legenda { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 16px; row-gap: 2px; padding: 4px 8px; background: var(--bg); border-top: var(--hair) solid rgba(229, 231, 235, .19); flex-shrink: 0; }
+.apka .leg { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--t2); }
+.apka .leg-k { width: 8px; height: 8px; border-radius: 4px; }
+.apka .leg-k.ciasna { margin-right: -2px; }
+.apka .fab { position: absolute; right: 24px; bottom: 132px; z-index: 15; width: 56px; height: 56px; border-radius: 28px; background: var(--navy); display: flex; align-items: center; justify-content: center; box-shadow: var(--cien-lg); }
+.apka .fab-pomysl { position: absolute; left: 24px; bottom: 134px; z-index: 15; width: 52px; height: 52px; border-radius: 26px; border: 1px solid var(--br); background: #fff; display: flex; align-items: center; justify-content: center; box-shadow: var(--cien-lg); }
+
+/* dolne zakładki (FancyTabs na pasku zakładek iOS: ikona w ramce 31×28 od góry, podpis 4 px niżej) */
+.apka .taby { position: relative; z-index: 20; height: 84px; padding: 8px 24px 34px; display: flex; background: var(--bg); box-shadow: 0 -4px 16px rgba(0, 0, 0, .1); flex-shrink: 0; }
+.apka .tab { flex: 1; margin: 0 4px; padding: 5px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; color: var(--t3); }
+.apka .tab-ik { width: 31px; height: 28px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+.apka .tab-ik .ic { opacity: .7; }
+.apka .tab-et { margin-top: 4px; font-size: 11px; line-height: 13px; font-weight: 600; }
+.apka .tab.akt { color: var(--navy); }
+.apka .tab.akt .ic { opacity: 1; }
+
+/* ── 3. Lista rezerwacji (AppointmentsListScreen + AppointmentCard) ── */
+.apka.rezerwacje { display: flex; flex-direction: column; }
+.apka .przypiete { position: relative; z-index: 25; background: var(--bg); flex-shrink: 0; }
+.apka .ekr-nagl { display: flex; align-items: center; justify-content: space-between; min-height: 56px; padding: 8px 24px; }
+.apka .ekr-tytul { font-size: 20px; line-height: 28px; font-weight: 600; }
+.apka .ekr-logo { width: 40px; height: 40px; display: block; }
+.apka .zakladki { display: flex; border-bottom: 1px solid var(--br); }
+.apka .zakl { flex: 1; padding: 16px 0; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 24px; color: var(--t2); }
+.apka .zakl.akt { color: var(--navy); font-weight: 600; border-bottom: 2px solid var(--navy); }
+.apka .wroc { padding: 4px 8px 0; }
+.apka .btn-wroc { height: 42px; border-radius: 12px; border: 1px solid var(--navy); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--navy); font-size: 14px; line-height: 24px; font-weight: 600; }
+.apka .nieznani { position: absolute; right: 8px; top: calc(100% + 4px); height: 26px; min-width: 120px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border-radius: 9999px; border: var(--hair) solid var(--navy); background: rgba(27, 28, 56, .094); color: var(--navy); font-size: 12.5px; font-weight: 600; }
+.apka .lista-okno { flex: 1; min-height: 0; overflow: clip; }
+.apka .lista-kart { padding: 38px 24px 64px; }
+.apka .karta-wiz { display: flex; flex-direction: column; gap: 8px; padding: 16px; margin-bottom: 16px; border-radius: 12px; border: 1px solid var(--br); background: var(--bg2); }
+.apka .kw-gora { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 4px; }
+.apka .kw-czas { flex: 1; display: flex; flex-direction: column; gap: 2px; }
+.apka .kw-godz { font-size: 16px; line-height: 24px; font-weight: 600; }
+.apka .kw-data { font-size: 12px; line-height: 16px; color: var(--t2); }
+.apka .kw-prawo { display: flex; align-items: center; gap: 6px; margin-left: 8px; flex-shrink: 1; }
+.apka .emp-chip { display: flex; align-items: center; gap: 6px; padding: 2px 10px 2px 2px; border-radius: 9999px; border: 1px solid var(--br); background: #fff; font-size: 13px; font-weight: 600; max-width: 160px; }
+.apka .status-ok { padding: 4px 8px; border-radius: 12px; background: rgba(34, 197, 94, .125); }
+.apka .kw-wiersz { display: flex; align-items: center; gap: 8px; }
+.apka .kw-klient { flex: 1; font-size: 16px; line-height: 24px; font-weight: 500; }
+.apka .kw-usluga { flex: 1; font-size: 14px; line-height: 20px; color: var(--t2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apka .kw-cena { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--t2); }
+
+/* baner powiadomienia iOS */
+.apka .baner { position: absolute; z-index: 70; left: 8px; right: 8px; top: 57px; display: flex; align-items: center; gap: 10px; padding: 14px 16px 14px 14px; border-radius: 24px; background: rgba(250, 250, 252, .82); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8); box-shadow: 0 6px 24px rgba(0, 0, 0, .12); transform: translateY(calc(-100% - 100px)); }
+.apka .baner-ikona { width: 38px; height: 38px; border-radius: 8.5px; flex-shrink: 0; display: block; }
+.apka .baner-tresc { flex: 1; min-width: 0; color: #000; }
+.apka .baner-gora { display: flex; align-items: baseline; gap: 8px; }
+.apka .baner-tytul { flex: 1; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.apka .baner-czas { font-size: 13px; color: rgba(60, 60, 67, .6); flex-shrink: 0; }
+.apka .baner-cialo { font-size: 15px; line-height: 20px; }
+
+/* ══ Animacja: jedna rezerwacja na trzech telefonach, cykl 16 s (1 s = 6,25%) ══
+   Chwile dotknięć (AppScreens.tsx: DRAG i TAP), po każdym stuknięciu reakcja po 0,2 s:
+     0,8 s  palec ciągnie ekran do kalendarza (ciągnie 0,95–1,25 s, ekran dojeżdża sam do 2,0 s)
+     2,5 s  stuknięcie dnia                      3,1 s  palec ciągnie do godzin (3,25–3,55 s, dojazd do 4,4 s)
+     4,9 s  stuknięcie godziny u Ani             5,9 s  „Dalej” → arkusz 6,1–6,6 s
+     7,2 s  „Potwierdź wizytę” → 7,4 s przycisk „Rezerwuję...” (czekanie na serwer) → arkusz zjeżdża 7,7–8,1 s, okno „Wizyta umówiona” 7,9–8,3 s
+     8,3 s  kafelek i chip NEW w kalendarzu (czasy i krzywe z timelineMotion.ts w apce)
+     8,7 s  push (znika 12,0–12,4 s)            9,5 s  karta na liście
+     14,6–15,8 s  wygaszenie i powrót do początku
+   --d przesuwa start (palec), --t0 zatrzymuje cały pokaz na wybranej sekundzie (bez animacji: 11 s). */
+.podglad .anim {
+  animation-duration: 16s; animation-timing-function: linear; animation-iteration-count: infinite;
+  animation-play-state: paused; animation-delay: calc(var(--d, 0s) - var(--t0, 0s));
+}
+.podglad.gra .anim { animation-play-state: running; }
+
+/* koniec cyklu: treść rozpływa się w tło, pasek stanu telefonu (kopia w kurtynie) zostaje */
+.apka .kurtyna { position: absolute; inset: 0; z-index: 70; background: var(--bg); opacity: 0; pointer-events: none; animation-name: ap-kurtyna; }
+.apka .do-dzien { animation-name: ap-do-dzien; }
+.apka .od-dzien { opacity: 0; animation-name: ap-od-dzien; }
+.apka .od-slot { opacity: 0; animation-name: ap-od-slot; }
+.apka .od-karta { opacity: 0; animation-name: ap-od-karta; }
+.apka .do-karta { animation-name: ap-do-karta; }
+.apka .przew { animation-name: ap-przew; }
+.apka .suwak { animation-name: ap-suwak; }
+.apka .widok { animation-name: ap-widok; }
+.apka .mrok { animation-name: ap-mrok; }
+.apka .arkusz { animation-name: ap-arkusz; }
+.apka .sb-nad { animation-name: ap-sb; }
+.apka .rezerwuje { animation-name: ap-rezerwuje; }
+.apka .zaslona { animation-name: ap-zaslona; }
+.apka .kafel.nowa { opacity: 0; animation-name: ap-kafel; }
+.apka .kafel-new { animation-name: ap-plakietka; }
+.apka .chip-new { opacity: 0; animation-name: ap-chip; }
+.apka .baner { animation-name: ap-baner; }
+.apka .wsuw { display: grid; grid-template-rows: 0fr; opacity: 0; animation-name: ap-wsuw; }
+.apka .wsuw > div { min-height: 0; overflow: hidden; }
+
+/* ślad palca: stuknięcie (.stuk, w miejscu elementu) i przeciągnięcie ekranu (.palec, o --dy w górę) */
+.apka .stuk, .apka .palec {
+  position: absolute; z-index: 36; left: 50%; width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  background: rgba(255, 255, 255, .5); border: 2px solid rgba(255, 255, 255, .95); box-shadow: 0 0 0 1px rgba(27, 28, 56, .28), 0 3px 10px rgba(27, 28, 56, .3);
+  opacity: 0; pointer-events: none;
+}
+.apka .stuk { top: 50%; animation-name: ap-stuk; }
+/* palec trafia w środek przycisku, nie w środek paska z miejscem na wskaźnik ekranu głównego */
+.apka .pasek-dol > .stuk { top: 29px; }
+.apka .ark-stopka > .stuk { top: 45px; }
+.apka .palec { left: 64%; animation-name: ap-palec; }
+
+@keyframes ap-stuk { 0% { opacity: 0; transform: scale(1.5); } 1.2% { opacity: 1; transform: scale(1); } 2.6% { opacity: 1; transform: scale(.78); } 4.4%, 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes ap-palec {
+  0% { opacity: 0; transform: scale(1.5); }
+  .9375% { opacity: 1; transform: none; }
+  2.8125% { opacity: 1; transform: translateY(var(--dy)); }
+  3.75%, 100% { opacity: 0; transform: translateY(var(--dy)) scale(1.15); }
+}
+@keyframes ap-kurtyna { 0%, 91.25% { opacity: 0; } 93.75%, 96.25% { opacity: 1; } 98.75%, 100% { opacity: 0; } }
+@keyframes ap-do-dzien { 0%, 16.8% { opacity: 1; } 16.875%, 95% { opacity: 0; } 95.1%, 100% { opacity: 1; } }
+@keyframes ap-od-dzien { 0%, 16.8% { opacity: 0; } 16.875%, 95% { opacity: 1; } 95.1%, 100% { opacity: 0; } }
+@keyframes ap-od-slot { 0%, 31.8% { opacity: 0; } 31.875%, 95% { opacity: 1; } 95.1%, 100% { opacity: 0; } }
+@keyframes ap-od-karta { 0%, 61.2% { opacity: 0; } 61.25%, 95% { opacity: 1; } 95.1%, 100% { opacity: 0; } }
+@keyframes ap-do-karta { 0%, 61.2% { opacity: 1; } 61.25%, 95% { opacity: 0; } 95.1%, 100% { opacity: 1; } }
+/* przewijanie: najpierw równo z palcem (--c1 / --c2), potem ekran sam dojeżdża i zwalnia */
+@keyframes ap-przew {
+  0%, 5.9375% { transform: none; }
+  7.8125% { transform: translateY(var(--c1)); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+  12.5%, 20.3125% { transform: translateY(var(--y1)); }
+  22.1875% { transform: translateY(calc(var(--y1) + var(--c2))); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+  27.5%, 95% { transform: translateY(var(--y2)); animation-timing-function: steps(1, end); }
+  95.1%, 100% { transform: none; }
+}
+/* kciuk paska przewijania: 0,144 px na każdy piksel przewinięcia (lista 7 dni jak w apce) */
+@keyframes ap-suwak {
+  0%, 5.9375% { transform: none; }
+  7.8125% { transform: translateY(calc(var(--c1) * -.144)); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+  12.5%, 20.3125% { transform: translateY(calc(var(--y1) * -.144)); }
+  22.1875% { transform: translateY(calc((var(--y1) + var(--c2)) * -.144)); animation-timing-function: cubic-bezier(.2, .6, .3, 1); }
+  27.5%, 95% { transform: translateY(calc(var(--y2) * -.144)); animation-timing-function: steps(1, end); }
+  95.1%, 100% { transform: none; }
+}
+@keyframes ap-widok {
+  0%, 38.125% { transform: none; border-radius: 0; animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  41.25%, 48.125% { transform: translateY(54px) scale(.918); border-radius: 13px; animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  50.625%, 100% { transform: none; border-radius: 0; }
+}
+@keyframes ap-mrok { 0%, 38.125% { opacity: 0; } 41.25%, 48.125% { opacity: 1; } 50.625%, 100% { opacity: 0; } }
+@keyframes ap-arkusz {
+  0%, 38.125% { transform: translateY(105%); animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  41.25%, 48.125% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .6, 1); }
+  50.625%, 100% { transform: translateY(105%); }
+}
+/* „Rezerwuję...” od 7,4 s (0,2 s po stuknięciu) do końca zjazdu arkusza */
+@keyframes ap-rezerwuje { 0%, 46.2% { opacity: 0; } 46.25%, 50.625% { opacity: 1; } 50.7%, 100% { opacity: 0; } }
+@keyframes ap-sb { 0%, 38.125% { color: #000; } 40%, 48.125% { color: #fff; } 50.625%, 100% { color: #000; } }
+@keyframes ap-zaslona { 0%, 49.375% { opacity: 0; } 51.875%, 95% { opacity: 1; } 95.1%, 100% { opacity: 0; } }
+/* kafelek wpada: 380 ms, przezroczystość 0→1 i skala .86→1 ze sprężystym dojściem */
+@keyframes ap-kafel {
+  0%, 51.875% { opacity: 0; transform: scale(.86); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+  54.25%, 95% { opacity: 1; transform: none; }
+  95.1%, 100% { opacity: 0; transform: scale(.86); }
+}
+/* plakietka NEW wskakuje 200 ms po kafelku, 300 ms */
+@keyframes ap-plakietka {
+  0%, 53.125% { transform: scale(0); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+  55%, 100% { transform: none; }
+}
+/* chip „✓ NEW” w pasku nad kalendarzem: 380 ms z prawej, skala .6→1 */
+@keyframes ap-chip {
+  0%, 51.875% { opacity: 0; transform: translateX(8px) scale(.6); animation-timing-function: cubic-bezier(.34, 1.56, .64, 1); }
+  54.25%, 95% { opacity: 1; transform: none; }
+  95.1%, 100% { opacity: 0; transform: translateX(8px) scale(.6); }
+}
+@keyframes ap-baner {
+  0%, 54.375% { transform: translateY(calc(-100% - 100px)); animation-timing-function: cubic-bezier(.2, .8, .2, 1); }
+  57.5%, 75% { transform: none; animation-timing-function: cubic-bezier(.5, 0, .8, .4); }
+  77.5%, 100% { transform: translateY(calc(-100% - 100px)); }
+}
+@keyframes ap-wsuw {
+  0%, 59.375% { grid-template-rows: 0fr; opacity: 0; animation-timing-function: cubic-bezier(.3, .7, .2, 1); }
+  63.125%, 95% { grid-template-rows: 1fr; opacity: 1; }
+  95.1%, 100% { grid-template-rows: 0fr; opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* bez ruchu: pokaz stoi na 11. sekundzie — wizyta umówiona, kafelek w kalendarzu, push i karta na liście */
+  .podglad { --t0: 11s; }
+  .podglad.gra .anim { animation-play-state: paused; }
+  .apka .stuk, .apka .palec { display: none; }
+}

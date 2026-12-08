@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { APP_STORE_URL, GOOGLE_PLAY_URL, WEB_APP_URL } from '../../components/StoreButtons';
 import { reducedMotion, ringArc, ringTab, splitLeft, useSceneProgress, useSecondsLeft } from './shared';
 
 /** Dni i zegar na tarczy; sam się odświeża co sekundę, reszta sceny nie re-renderuje. */
@@ -54,23 +53,19 @@ export default function HeroCountdown() {
       <div className="scena" ref={sceneRef}>
         <div className="tlo" />
         <div className="uklad">
-          {/* bez reklamy też ma być jasne: co to jest, dla kogo i ile kosztuje; klient salonu od razu trafia do apki */}
+          {/* bez reklamy też ma być jasne: co to jest, dla kogo i ile kosztuje; nadtytuł widać tylko na szerokim ekranie */}
           <div className="tresc">
             <p className="nadtytul">System rezerwacji dla salonów beauty</p>
             <h1>
               Pół roku Timelly <span className="zero">za&nbsp;0&nbsp;zł</span>
             </h1>
             <p className="lead">
-              Rezerwacje online, kalendarz i&nbsp;SMS-y dla Twojego salonu. Wystarczy umówić spotkanie do&nbsp;31&nbsp;grudnia:
+              Rezerwacje online, kalendarz i&nbsp;SMS-&#8288;y dla Twojego salonu beauty. Wystarczy umówić spotkanie do&nbsp;31&nbsp;grudnia:
               pół roku liczymy od startu systemu, potem 50&nbsp;zł miesięcznie za cały salon.
             </p>
             <a className="btn cta" href="#termin">
               Odbierz pół roku za 0 zł
             </a>
-            <p className="klienci">
-              Szukasz wizyty? <a href={WEB_APP_URL}>Otwórz Timelly</a> albo pobierz na <a href={APP_STORE_URL}>iPhone’a</a>{' '}
-              lub <a href={GOOGLE_PLAY_URL}>Androida</a>.
-            </p>
           </div>
           <div className="zegar" ref={dialRef} role="timer" aria-label="Czas do końca promocji">
             <div className="tarcza" />

@@ -1,9 +1,9 @@
 import { ArrowRight } from 'lucide-react';
 
-export const APP_STORE_URL = 'https://apps.apple.com/pl/app/usluginajuz/id6752734347?l=pl';
-export const GOOGLE_PLAY_URL =
+const APP_STORE_URL = 'https://apps.apple.com/pl/app/usluginajuz/id6752734347?l=pl';
+const GOOGLE_PLAY_URL =
   'https://play.google.com/store/apps/details?id=com.usluginajuzowner.usluginajuz';
-export const WEB_APP_URL = 'https://app.timelly.pl';
+const WEB_APP_URL = 'https://app.timelly.pl';
 
 function AppleLogo({ className }: { className?: string }) {
   return (

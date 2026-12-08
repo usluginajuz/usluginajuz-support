@@ -46,7 +46,10 @@ export default function Promo() {
           <HeroCountdown />
           <FirmsWall />
           <Receipt />
-          <AppPreview />
+          {/* „Tak to działa” staje dołem przy krawędzi ekranu, a „Przejście” wjeżdża na nie jak karta */}
+          <div className="podglad-wjazd">
+            <AppPreview />
+          </div>
           <Steps />
           <MeetingForm />
         </main>
