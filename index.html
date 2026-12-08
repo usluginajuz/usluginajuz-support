@@ -8,11 +8,27 @@
       Do 31.12.2026 tytuł i opis promocji dla salonów (PROMO_META w src/App.tsx). Podgląd linku w Messengerze
       i na Facebooku czyta ten plik, nie JS — od 1.01.2027 wrócić do DEFAULT_META: „Timelly — rezerwuj rozrywkę
       i usługi” / „Timelly — rezerwuj usługi i rozrywkę w sekundę. Znajdź firmę na mapie, wybierz termin i gotowe. Bez dzwonienia.”
+      Znaczniki og:* i twitter:card to karta linku promocji (obrazek public/promo/karta-linku.jpg) — 1.01.2027 usunąć je razem z plikiem.
+      Bez og:url: każdy adres (/bramka, /terms) zostaje sobą, zamiast wskazywać na stronę główną.
     -->
     <meta
       name="description"
       content="System rezerwacji dla salonów beauty. Umów spotkanie do 31 grudnia, a pół roku Timelly masz za 0 zł od startu systemu, potem 50 zł miesięcznie za cały salon. Dane przeniesiemy za Was."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Timelly" />
+    <meta property="og:locale" content="pl_PL" />
+    <meta property="og:title" content="Timelly dla salonów beauty — pół roku za 0 zł" />
+    <meta
+      property="og:description"
+      content="System rezerwacji dla salonów beauty. Umów spotkanie do 31 grudnia, a pół roku Timelly masz za 0 zł od startu systemu, potem 50 zł miesięcznie za cały salon. Dane przeniesiemy za Was."
+    />
+    <meta property="og:image" content="https://www.timelly.pl/promo/karta-linku.jpg" />
+    <meta property="og:image:type" content="image/jpeg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Pół roku Timelly za 0 zł — wystarczy umówić spotkanie do 31 grudnia" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="theme-color" content="#1b1b38" />
     <script type="application/ld+json">
 {
