@@ -3,9 +3,9 @@
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@300;400;500&family=Barlow:wght@400;500;600&display=swap">
 <style>
-  /* Układ: każda realizacja to dwie przyklejone chwile — scena „budowa → gotowy budynek” (linię prowadzi przewijanie)
-     i galeria z placu budowy, która przesuwa się w bok, dopóki nie pokaże wszystkich zdjęć. Potem karta z ręcznymi
-     suwakami „przed / po” i kontakt. Karty nasuwają się na siebie.
+  /* Układ: każda realizacja to dwie chwile — scena „budowa → gotowy budynek” (przejście gra samo, gdy scena wjedzie
+     w okno; przewijanie go nie prowadzi) i galeria z placu budowy jako karuzela, w której zdjęcia przesuwają się same,
+     a strona przewija się obok zwyczajnie. Potem karta z ręcznymi suwakami „przed / po” i kontakt. Karty nasuwają się na siebie.
      Kolory: granat i stal z logo BTM, mosiądz i ciepłe światło z lamp na nocnym zdjęciu remizy, jasna karta jak papier
      kreślarski z siatką. Kolor niosą zdjęcia gotowych budynków; budowa jest czarno-biała.
      Kroje: Barlow Condensed w lekkiej odmianie (pismo techniczne, jak na rysunkach) i Barlow do tekstu i etykiet. */
@@ -62,27 +62,29 @@
   .karta__cien { position:absolute; inset:0; box-shadow:0 -50px 100px -20px rgb(0 0 0 / .75); opacity:0; pointer-events:none; }
   .karta__mrok { position:absolute; inset:0; z-index:9; background:#000; opacity:0; pointer-events:none; }
 
-  /* SCENA REALIZACJI: --t rośnie z przewijaniem od 0 do (liczba stanów − 1); stan i odsłania się, gdy --t przechodzi od i−1 do i */
+  /* SCENA REALIZACJI: --t idzie od 0 do (liczba stanów − 1); stan i odsłania się, gdy --t przechodzi od i−1 do i.
+     --t prowadzi zegar w skrypcie, nie przewijanie: scena rusza, gdy wjedzie w okno, gra do końca i zostaje w stanie
+     końcowym (jak animacje na stronach Apple) — nie da się jej zostawić w połowie */
   .rz { --t:9; }          /* bez skryptu i bez ruchu widać stan końcowy */
   .rz--auto { --t:1; }    /* pierwszy ekran bez skryptu: gotowy budynek w dzień */
-  .rz__tor { height:calc(100svh + (var(--n) - 1) * 100svh); }
-  .rz--auto .rz__tor { height:calc(100svh + (var(--n) - 2) * 115svh); }   /* pierwsze przejście gra samo, przewijanie prowadzi dopiero kolejne */
+  .rz__tor { height:calc(100svh + (var(--n) - 1) * 50svh); }   /* scena stoi w oknie przez pół ekranu przewijania na każde przejście: film zdąży zagrać także wtedy, gdy ktoś przewija bez zatrzymywania */
+  .rz--auto .rz__tor { height:100svh; }                          /* pierwszy ekran gra zaraz po wczytaniu, postoju nie potrzebuje */
   .rz__scena { position:sticky; top:0; height:100svh; overflow:clip; background:var(--noc); }
   .rz__kadr { position:absolute; inset:0; overflow:clip; background:var(--granat); }
-  .rz__stan { position:absolute; inset:0; display:block; --p:clamp(0, (var(--t) - var(--i, 0) + .85) / .7, 1); }
+  .rz__stan { position:absolute; inset:0; display:block; --p:clamp(0, var(--t) - var(--i, 0) + 1, 1); }
   .rz__stan img { display:block; width:100%; height:100%; object-fit:cover; transform-origin:50% 62%; transform:scale(calc(1.06 - .06 * clamp(0, var(--t) / max(var(--n) - 1, 1), 1))); }   /* powolny odjazd kamery przez całą scenę */
   .rz__stan--suw img { transform:translateX(calc((1 - var(--p)) * 4.5%)) scale(1.1); }   /* gdy kadry pary nie leżą na sobie: nowe zdjęcie nasuwa się jak plansza */
   .niewypalone .rz__stan.cz img, .zd.cz img { filter:grayscale(1) contrast(1.08) brightness(.94); }   /* budowa jest czarno-biała, gotowy budynek w kolorze */
   .rz__stan--nast { clip-path:inset(0 calc((1 - var(--p)) * 100%) 0 0); }
   /* zdjęcia wczytują się z wyprzedzeniem (skrypt) i wchodzą łagodnie dopiero, gdy są gotowe; pod dużym kadrem leży rozmyty
      zalążek wpisany w znacznik, więc przy szybkim przewijaniu nie ma pustych pól ani nagłego wyskakiwania */
-  .stos--zdj .rz__stan img, .stos--zdj .gal__tlo, .stos--zdj .hist__f img { opacity:0; transition:opacity .6s ease; }
+  .stos--zdj .rz__stan img, .stos--zdj .gal__tlo, .stos--zdj .hist__f img, .stos--zdj .kon__foto img, .stos--zdj .kon__tlo { opacity:0; transition:opacity .6s ease; }
   .stos--zdj .zd img { opacity:0; transition:opacity .6s ease, filter .4s, transform .7s var(--lagodnie); }
   .stos--zdj img.jest { opacity:1; }
   /* wieczór: dzień najpierw gaśnie, potem z ciemności wychodzi zdjęcie nocne — dwa kadry nigdy nie leżą na sobie półprzezroczyście */
-  .rz__zmrok { position:absolute; inset:0; background:#04060a; --p:clamp(0, (var(--t) - var(--i, 0) + .85) / .7, 1); opacity:calc(min(var(--p) * 2.4, 1) * .92); pointer-events:none; }
+  .rz__zmrok { position:absolute; inset:0; background:#04060a; --p:clamp(0, var(--t) - var(--i, 0) + 1, 1); opacity:calc(min(var(--p) * 2.4, 1) * .92); pointer-events:none; }
   .rz__stan--noc { opacity:clamp(0, (var(--p) - .34) / .66, 1); }
-  .rz__linia { position:absolute; z-index:2; top:0; bottom:0; left:calc(var(--p) * 100%); width:1px; background:var(--swiatlo); box-shadow:0 0 0 1px rgb(10 15 19 / .22), 0 0 34px rgb(0 0 0 / .6); opacity:calc(min(var(--p), 1 - var(--p)) * 40); --p:clamp(0, (var(--t) - var(--i, 0) + .85) / .7, 1); pointer-events:none; }
+  .rz__linia { position:absolute; z-index:2; top:0; bottom:0; left:calc(var(--p) * 100%); width:1px; background:var(--swiatlo); box-shadow:0 0 0 1px rgb(10 15 19 / .22), 0 0 34px rgb(0 0 0 / .6); opacity:calc(min(var(--p), 1 - var(--p)) * 40); --p:clamp(0, var(--t) - var(--i, 0) + 1, 1); pointer-events:none; }
   .rz__kadr::before { content:""; position:absolute; z-index:3; inset:0 0 auto; height:26%; background:linear-gradient(to bottom, rgb(6 9 12 / .62), transparent); pointer-events:none; }
   .rz__kadr::after { content:""; position:absolute; z-index:3; inset:0; background:linear-gradient(to top, rgb(6 9 12 / .88), rgb(6 9 12 / .4) 24%, transparent 52%), linear-gradient(to right, rgb(6 9 12 / .3), transparent 46%), radial-gradient(85% 70% at 0% 100%, rgb(6 9 12 / .5), transparent 70%); pointer-events:none; }
   .rz__opis h1, .rz__opis h2 { text-shadow:0 2px 40px rgb(0 0 0 / .45); }
@@ -105,10 +107,10 @@
   .wej__akcje { display:flex; flex-wrap:wrap; align-items:center; gap:14px 28px; margin-top:30px; }
   .wej__co { max-width:32ch; text-align:right; font:400 15px/1.4 var(--txt); color:rgb(241 238 232 / .86); }
   .wej__co b { display:block; margin-bottom:7px; font:600 11px/1.3 var(--txt); letter-spacing:.24em; text-transform:uppercase; color:var(--mosiadz); }
-  .dalej { position:absolute; z-index:4; left:50%; bottom:22px; transform:translateX(-50%); display:grid; justify-items:center; gap:12px; font:600 12px/1 var(--txt); letter-spacing:.28em; text-transform:uppercase; color:rgb(241 238 232 / .9); text-shadow:0 1px 14px rgb(0 0 0 / .7); white-space:nowrap; opacity:calc(1 - (var(--t) - 1) * 8); pointer-events:none; }
+  .dalej { position:absolute; z-index:4; left:50%; bottom:22px; transform:translateX(-50%); display:grid; justify-items:center; gap:12px; font:600 12px/1 var(--txt); letter-spacing:.28em; text-transform:uppercase; color:rgb(241 238 232 / .9); text-shadow:0 1px 14px rgb(0 0 0 / .7); white-space:nowrap; transition:opacity .6s ease; pointer-events:none; }
   .dalej::after { content:""; width:1px; height:46px; background:linear-gradient(to bottom, var(--swiatlo), transparent); transform-origin:50% 0; animation:dalej 2.4s var(--lagodnie) infinite; }
   @keyframes dalej { 0% { transform:scaleY(0); opacity:1; } 55% { transform:scaleY(1); opacity:1; } 100% { transform:scaleY(1); opacity:0; } }
-  .zywy .rz:not(.w) .dalej { opacity:0; }
+  .zywy .rz:not(.w) .dalej, .rz--ruszona .dalej { opacity:0; }   /* napis czeka na koniec pierwszego przejścia i znika, gdy strona ruszy */
 
   /* O FIRMIE: karta, w której prowadzi tekst — kto buduje (wszystko z opisu firmy na jej obecnej stronie) */
   .historia .karta__w { background:radial-gradient(60% 70% at 100% 100%, rgb(201 172 128 / .13), transparent 62%), radial-gradient(70% 60% at 0% 0%, rgb(134 174 194 / .15), transparent 60%), var(--noc); }
@@ -123,16 +125,19 @@
   .hist__f img { display:block; width:100%; height:auto; aspect-ratio:4 / 5; object-fit:cover; border-radius:2px; filter:grayscale(1) contrast(1.08) brightness(.94); }
   .hist__f figcaption { margin-top:12px; color:var(--cichy); font-size:14px; }
 
-  /* GALERIA Z BUDOWY: przyklejona, dopóki przewijanie nie przesunie paska przez wszystkie zdjęcia (--dl ustawia skrypt) */
-  .gal { position:relative; height:calc(100svh + var(--dl, 0px)); background:var(--noc); }
-  .gal__scena { position:sticky; top:0; box-sizing:border-box; height:100svh; display:grid; grid-template-rows:auto auto auto; align-content:center; gap:clamp(18px, 3.4svh, 34px); padding:calc(var(--pasek) + 10px) 0 clamp(20px, 4.5svh, 44px); overflow:clip; isolation:isolate; }
+  /* GALERIA Z BUDOWY: karuzela jak „Get the highlights” na stronach Apple — zdjęcia przesuwają się same, gdy galeria jest
+     w oknie (obok paska postępu pauza i strzałki), a strona przewija się obok zwyczajnie: kto nie chce oglądać zdjęć
+     z każdej budowy, po prostu jedzie dalej. Wcześniej galeria przyklejała się i trzeba było przewinąć wszystkie zdjęcia. */
+  .gal { position:relative; background:var(--noc); }
+  .gal__scena { position:relative; box-sizing:border-box; min-height:100svh; display:grid; grid-template-columns:minmax(0, 1fr); grid-template-rows:auto auto auto; align-content:center; gap:clamp(18px, 3.4svh, 34px); padding:calc(var(--pasek) + 10px) 0 clamp(20px, 4.5svh, 44px); overflow:clip; isolation:isolate; }
   .gal__tlo { position:absolute; z-index:-2; inset:0; width:100%; height:100%; object-fit:cover; }   /* poświata: mocno rozmyte zdjęcie tej realizacji (rozmycie jest w pliku, nie w CSS) */
   .gal__scena::before { content:""; position:absolute; z-index:-1; inset:0; background:linear-gradient(to bottom, rgb(10 15 19 / .86), rgb(10 15 19 / .6) 46%, rgb(10 15 19 / .9)); }
   .gal__g { display:flex; align-items:flex-end; justify-content:space-between; gap:24px; padding:0 var(--marginesp) 0 var(--margines); }
   .gal__g .kap { margin-bottom:12px; color:var(--mosiadz); }
   .gal__opis { max-width:64ch; margin-top:12px; color:rgb(241 238 232 / .82); font-size:16px; line-height:1.5; }
   .gal__licz { flex:none; font:400 clamp(20px, 1.8vw, 26px)/1.1 var(--nagl); letter-spacing:.06em; color:var(--cichy); }
-  .pas__t { --wys:clamp(180px, calc(100svh - 430px), 580px); -webkit-user-select:none; user-select:none; display:flex; gap:14px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:0 var(--marginesp) 0 var(--margines); }
+  .pas__t { --wys:clamp(180px, calc(100svh - 470px), 580px); -webkit-user-select:none; user-select:none; display:flex; gap:14px; overflow-x:auto; overscroll-behavior-x:contain; scrollbar-width:none; padding:0 var(--marginesp) 0 var(--margines); }
+  :where(.gal:has(.gal__cta)) .pas__t { --wys:clamp(180px, calc(100svh - 545px), 580px); }   /* galeria z wierszem „Planujesz dom?” też ma się mieścić w oknie — inaczej jej nagłówek chowa się pod paskiem na cały postój karty. :where trzyma wagę reguły na poziomie .pas__t, żeby późniejsza reguła telefonu nadal wygrywała */
   .pas__t::-webkit-scrollbar, .kaf__z::-webkit-scrollbar { display:none; }
   .zd { flex:none; display:block; margin:0; padding:0; border:0; border-radius:2px; overflow:clip; background:var(--granat); cursor:zoom-in; }
   .pas__t .zd { height:var(--wys); }
@@ -142,10 +147,20 @@
   .zd img { display:block; height:100%; width:auto; transition:filter .4s, transform .7s var(--lagodnie); }
   .zd:hover img { transform:scale(1.03); }
   .zd.cz:hover img, .zd.cz:focus-visible img { filter:none; }
-  .gal__d { display:flex; align-items:center; gap:22px; padding:0 var(--marginesp) 0 var(--margines); }
-  .gal__postep { flex:1; height:1px; background:var(--linia); }
-  .gal__postep i { display:block; height:1px; background:var(--mosiadz); box-shadow:0 0 12px var(--mosiadz); transform-origin:0 50%; transform:scaleX(var(--s, 0)); }
-  .gal__wsk { flex:none; font:600 11px/1 var(--txt); letter-spacing:.24em; text-transform:uppercase; color:var(--cichy); }
+  .gal__d { display:flex; align-items:center; gap:12px; padding:0 var(--marginesp) 0 var(--margines); }
+  /* wskaźnik jak pod karuzelą na stronach Apple: kreska na każdy postój paska; bieżąca jest dłuższa i wypełnia się przez czas,
+     jaki został do następnej zmiany (--w ustawia skrypt), minione zostają przygaszonym mosiądzem */
+  .gal__postep { flex:1; display:flex; align-items:center; gap:8px; min-width:0; margin-inline:10px; }
+  .gal__postep i { flex:0 1 auto; min-width:2px; position:relative; width:22px; height:2px; border-radius:1px; background:rgb(241 238 232 / .26); transition:width .5s var(--lagodnie), background-color .4s; }
+  .gal__postep i.byl { background:rgb(201 172 128 / .5); }
+  .gal__postep i.akt { width:76px; flex-shrink:0; }   /* gdy kresek jest więcej, niż mieści rząd, ściskają się zwykłe, bieżąca zostaje: sztywne kreski rozpychały na wąskim telefonie całą galerię szerzej niż ekran */
+  .gal__postep i.akt::after { content:""; position:absolute; inset:0; border-radius:1px; background:var(--mosiadz); box-shadow:0 0 10px var(--mosiadz); transform-origin:0 50%; transform:scaleX(var(--w, 0)); }
+  .gal__gra, .gal__krok { flex:none; display:grid; place-items:center; box-sizing:border-box; width:44px; height:44px; padding:0; border:1px solid rgb(241 238 232 / .32); border-radius:50%; background:rgb(10 15 19 / .4); color:var(--tekst); cursor:pointer; transition:border-color .25s, color .25s; }
+  .gal__gra:hover, .gal__krok:hover { border-color:var(--swiatlo); color:var(--swiatlo); }
+  .gal__krok { font:300 28px/1 var(--nagl); padding-bottom:4px; }
+  .gal__gra::before { content:""; box-sizing:border-box; width:11px; height:13px; border-inline:3px solid currentColor; }   /* pokaz leci: znak pauzy */
+  .gal__gra[data-stan="stoi"]::before { width:0; height:0; margin-left:3px; border:7px solid transparent; border-left:11px solid currentColor; border-right:0; }   /* pokaz stoi: trójkąt */
+  .stos:not(.stos--zywy) .gal__gra, .stos:not(.stos--zywy) .gal__krok { display:none; }   /* bez skryptu pasek przesuwa się ręką, przyciski nic by nie robiły */
   .gal__cta { display:flex; flex-wrap:wrap; align-items:center; gap:8px 26px; padding:0 var(--marginesp) 0 var(--margines); }
   .gal__cta p { font:300 clamp(24px, 2.4vw, 36px)/1.1 var(--nagl); }
 
@@ -177,15 +192,27 @@
   .kaf__z .zd { width:96px; height:64px; background:#cfccc4; }
   .kaf__z .zd img { width:100%; object-fit:cover; }
 
-  /* KONTAKT */
-  .kontakt .karta__w { background:radial-gradient(70% 60% at 88% 8%, rgb(134 174 194 / .17), transparent 62%), radial-gradient(60% 55% at 0% 100%, rgb(201 172 128 / .14), transparent 60%), var(--noc); }
-  .kon { display:grid; grid-template-columns:minmax(0, 1.15fr) minmax(0, .85fr); gap:clamp(30px, 7vw, 110px); align-items:start; }
+  /* KONTAKT: po lewej pionowe zdjęcie gotowego domu na całą wysokość karty (prawa krawędź wtapia się w tło), pod kartą
+     jego rozmyta poświata; po prawej hasło, a pod nim telefon z danymi i formularz obok siebie */
+  .kontakt .karta__w { --kf:max(30vw, min(50svh, 37vw)); }
+  .kon__tlo { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
+  .kontakt .karta__w::after { content:""; position:absolute; inset:0; background:linear-gradient(90deg, rgb(10 15 19 / .4), rgb(10 15 19 / .9) 54%), linear-gradient(to top, rgb(10 15 19 / .85), transparent 45%); pointer-events:none; }
+  .kon__foto { position:absolute; z-index:1; inset:0 auto 0 0; width:var(--kf); margin:0; -webkit-mask-image:linear-gradient(90deg, #000 68%, transparent); mask-image:linear-gradient(90deg, #000 68%, transparent); }
+  .kon__foto img { display:block; width:100%; height:100%; object-fit:cover; object-position:50% 46%; }
+  .kon__foto::after { content:""; position:absolute; inset:auto 0 0; height:36%; background:linear-gradient(to top, rgb(6 9 12 / .78), transparent); }
+  .kon__foto figcaption { position:absolute; z-index:1; left:var(--margines); bottom:clamp(22px, 5svh, 48px); font:400 15px/1.4 var(--txt); color:rgb(241 238 232 / .92); text-shadow:0 1px 14px rgb(0 0 0 / .8); }
+  .kon__foto figcaption b { display:block; margin-bottom:6px; font:600 11px/1.3 var(--txt); letter-spacing:.24em; text-transform:uppercase; color:var(--swiatlo); }
+  .kontakt .tresc { position:relative; z-index:2; padding:calc(var(--pasek) + clamp(22px, 4svh, 52px)) var(--marginesp) clamp(26px, 4.5svh, 52px) calc(var(--kf) + clamp(24px, 3.4vw, 64px)); }   /* ciaśniej niż inne karty: całość ma się mieścić w oknie */
+  .kontakt .stopka { margin-top:clamp(22px, 4svh, 44px); }
+  .kontakt form { gap:16px; } .kontakt textarea { min-height:72px; }
+  .nw { white-space:nowrap; }
   .kon .kap { margin-bottom:18px; color:var(--mosiadz); }
-  .kon__tel { display:inline-block; margin-top:clamp(22px, 4svh, 44px); font:300 clamp(60px, 10vw, 168px)/.9 var(--nagl); color:var(--swiatlo); text-decoration:none; white-space:nowrap; }
+  .kon__kol { display:grid; grid-template-columns:minmax(0, 1fr) minmax(0, 1.05fr); gap:clamp(28px, 4.5vw, 72px); align-items:start; margin-top:clamp(20px, 3.6svh, 40px); }
+  .kon__tel { display:inline-block; font:300 clamp(52px, 5.6vw, 100px)/.9 var(--nagl); color:var(--swiatlo); text-decoration:none; white-space:nowrap; }
   .kon__dane { display:grid; gap:4px; margin-top:clamp(22px, 4svh, 40px); color:var(--cichy); }
   .kon__dane a { display:inline-block; padding-block:12px; margin-block:-12px; color:var(--tekst); }
   .kon__o { margin-top:clamp(22px, 4svh, 40px); max-width:42ch; color:var(--cichy); }
-  form { display:grid; gap:22px; padding:clamp(22px, 3vw, 40px); border:1px solid var(--linia); border-radius:2px; background:rgb(17 26 33 / .62); }
+  form { display:grid; gap:20px; }   /* bez ramki: pola stoją wprost na karcie, jak reszta treści */
   label { display:grid; gap:8px; font:600 11px/1.3 var(--txt); letter-spacing:.22em; text-transform:uppercase; color:var(--cichy); }
   input:not([type=range]), textarea { box-sizing:border-box; width:100%; padding:10px 0 12px; border:0; border-bottom:1px solid rgb(241 238 232 / .36); border-radius:0; background:none; color:var(--tekst); font:400 18px/1.4 var(--txt); letter-spacing:0; text-transform:none; }
   input:not([type=range]):focus-visible, textarea:focus-visible { outline:0; border-color:var(--swiatlo); box-shadow:0 1px 0 var(--swiatlo); }
@@ -216,18 +243,27 @@
     .wej__co, .wej__pod { display:none; }
     .wej__akcje { margin-top:20px; gap:10px 22px; }
     .dalej { bottom:12px; font-size:11px; } .dalej::after { display:none; }
-    .pas__t { --wys:min(44svh, 150vw); }   /* w pionie galeria ma wypełnić przyklejony ekran, nie zostawiać połowy pustej */
+    /* karuzela staje na każdym zdjęciu, więc poziome zdjęcie (3:2) musi mieścić się całe na szerokość ekranu — stąd wysokość paska liczona z szerokości okna */
+    .pas__t { --wys:min(44svh, calc((100vw - var(--bok) - var(--bokp)) / 1.5)); }
+    .kl { width:max(calc(var(--wys) * var(--ar, 1.5)), 236px); } .kl .zd { justify-self:start; }   /* pionowe zdjęcia są tu wąskie: podpis dostaje własne minimum szerokości, żeby nie ucinał się wielokropkiem */
     .hist { grid-template-columns:minmax(0, 1fr); } .hist__f img { aspect-ratio:3 / 2; }
     .gal__opis { font-size:15px; }
+    /* kontakt: zdjęcie jako pas u góry karty, dołem przechodzi w tło */
+    .kontakt .karta__w::after { background:linear-gradient(to bottom, rgb(10 15 19 / .5), rgb(10 15 19 / .93) 58%); }
+    .kon__foto { position:relative; inset:auto; width:auto; height:min(48svh, 112vw); -webkit-mask-image:linear-gradient(to bottom, #000 58%, transparent); mask-image:linear-gradient(to bottom, #000 58%, transparent); }
+    .kon__foto img { object-position:50% 38%; }
+    .kon__foto::after { display:none; }
+    .kon__foto figcaption { display:none; }   /* na wąskim pasie zdjęcia podpis wchodził w wtapiany dół kadru i był nieczytelny */
+    .kontakt .tresc { padding-left:var(--margines); padding-top:0; padding-bottom:clamp(44px, 10svh, 120px); }
   }
-  @media (max-width: 1100px) { .kon { grid-template-columns:minmax(0, 1fr); } }
+  @media (max-width: 1180px) { .kon__kol { grid-template-columns:minmax(0, 1fr); } }
   @media (max-width: 760px) {
     :root { --pasek:58px; }
     .pasek [data-nav] { display:none; } .pasek__logo img { height:21px; } .pasek__tel { padding:0 13px; font-size:17px; }
     .wej__akcje .numer { display:none; }   /* numer jest w pasku; bez niego napis „Przewiń” mieści się także na małym telefonie */
     .rz__etapy button { min-width:64px; padding-right:10px; }
     .pas__t { gap:10px; }
-    .gal__wsk { display:none; }
+    .gal__postep { gap:5px; margin-inline:4px; } .gal__postep i { width:8px; } .gal__postep i.akt { width:30px; }   /* dziesięć kresek ma się zmieścić między pauzą a strzałkami */
     .siatka { grid-template-columns:minmax(0, 1fr); }
     .lb[open] { grid-template-columns:minmax(0, 1fr); }
     .lb figure { grid-column:1; grid-template-rows:auto auto; align-content:center; padding-inline:0; }
@@ -240,11 +276,19 @@
     .rz__kadr { max-height:50svh; } h1 { font-size:46px; } h2 { font-size:44px; }
     .wej__akcje { margin-top:14px; } .rz__opis { gap:12px; padding-top:14px; } .dalej { bottom:8px; }
   }
+  /* niski telefon (np. iPhone w Safari z widocznym paskiem adresu, ok. 390×664): galeria ma się zmieścić w oknie — inaczej, gdy karta
+     stoi przyklejona, tytuł galerii chowa się pod górny pasek. Ciaśniejsze odstępy, drobniejszy opis, a wiersz „Planujesz dom?”
+     znika (numer telefonu i tak jest w pasku u góry) */
+  @media (max-width: 760px) and (max-height: 740px) {
+    .gal__scena { gap:12px; padding-bottom:16px; }
+    .gal__opis { margin-top:8px; font-size:14px; line-height:1.4; }
+    .gal__cta { display:none; }
+  }
   /* bez ruchu: karty leżą zwyczajnie jedna pod drugą, każda scena pokazuje stan końcowy, galerie są zwykłymi paskami; nic nie znika */
   @media (prefers-reduced-motion: reduce) {
     .stos--zywy .karta { position:relative; top:auto; }
     .rz__tor, .rz--auto .rz__tor { height:auto; } .rz__scena { position:relative; }
-    .gal { height:auto; } .gal__scena { position:relative; height:auto; }
+    .gal__scena { min-height:0; } .gal__gra { display:none; }   /* bez pokazu: pasek przesuwa się ręką albo strzałkami */
     .dalej { display:none; }
     .zd img, .stos--zdj .rz__stan img, .stos--zdj .zd img, .stos--zdj .gal__tlo { transition:none; }
   }
@@ -289,7 +333,7 @@
     <div class="gal">
       <div class="gal__scena">
         <img class="gal__tlo" src="/btm/assets/foto/s/osp-pogorzalki-b.jpg" width="480" height="300" alt="" loading="lazy" decoding="async">
-        <div class="gal__g"><div><p class="kap">OSP Pogorzałki · Gminne Centrum Bezpieczeństwa</p><h3>Z placu budowy</h3><p class="gal__opis">Przy remizie stanęło centrum zarządzania kryzysowego z garażami i wieżą, a stara remiza dostała nowe ocieplenie. Najpierw fundamenty i ściany z otworami na bramy, potem więźba nad halą garażową.</p></div><p class="gal__licz">9 zdjęć</p></div>
+        <div class="gal__g"><div><p class="kap">OSP Pogorzałki · Gminne Centrum Bezpieczeństwa</p><h3>Tak rosło centrum bezpieczeństwa.</h3><p class="gal__opis">Przy remizie stanęło centrum zarządzania kryzysowego z garażami i wieżą, a stara remiza dostała nowe ocieplenie. Najpierw fundamenty i ściany z otworami na bramy, potem więźba nad halą garażową.</p></div><p class="gal__licz">9 zdjęć</p></div>
         <div class="pas__t" tabindex="0" role="group" aria-label="OSP Pogorzałki — zdjęcia z budowy">
           <figure class="kl" style="--ar:0.8000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-131.jpg" data-opis="Betonowanie fundamentów pompą obok starej remizy" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-131.jpg" srcset="/btm/assets/foto/m/f-131.jpg 528w, /btm/assets/foto/p/f-131.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Betonowanie fundamentów pompą obok starej remizy" loading="lazy" decoding="async"></button><figcaption><b>01</b>Betonowanie fundamentów pompą obok starej remizy</figcaption></figure>
           <figure class="kl" style="--ar:1.5000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-132.jpg" data-opis="Płyta fundamentowa z zazbrojeniem i szalunkami" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-132.jpg" srcset="/btm/assets/foto/m/f-132.jpg 990w, /btm/assets/foto/p/f-132.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Płyta fundamentowa z zazbrojeniem i szalunkami" loading="lazy" decoding="async"></button><figcaption><b>02</b>Płyta fundamentowa z zazbrojeniem i szalunkami</figcaption></figure>
@@ -301,7 +345,7 @@
           <figure class="kl" style="--ar:1.5000"><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-125.jpg" data-opis="Elewacja z czerwonymi bramami w słońcu" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-125.jpg" srcset="/btm/assets/foto/m/f-125.jpg 990w, /btm/assets/foto/p/f-125.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Elewacja z czerwonymi bramami w słońcu" loading="lazy" decoding="async"></button><figcaption><b>08</b>Elewacja z czerwonymi bramami w słońcu</figcaption></figure>
           <figure class="kl" style="--ar:1.5000"><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-127.jpg" data-opis="Front remizy: trzy czerwone bramy i herb straży" data-nazwa="OSP Pogorzałki"><img src="/btm/assets/foto/m/f-127.jpg" srcset="/btm/assets/foto/m/f-127.jpg 990w, /btm/assets/foto/p/f-127.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Front remizy: trzy czerwone bramy i herb straży" loading="lazy" decoding="async"></button><figcaption><b>09</b>Front remizy: trzy czerwone bramy i herb straży</figcaption></figure>
         </div>
-        <div class="gal__d"><span class="gal__postep"><i></i></span><span class="gal__wsk">Przewijaj dalej</span></div>
+        <div class="gal__d"><button class="gal__gra" type="button" data-stan="leci" aria-label="Zatrzymaj pokaz zdjęć"></button><span class="gal__postep" aria-hidden="true"></span><button class="gal__krok" type="button" data-krok="-1" aria-label="Poprzednie zdjęcie">‹</button><button class="gal__krok" type="button" data-krok="1" aria-label="Następne zdjęcie">›</button></div>
       </div>
     </div>
   </div></section>
@@ -342,7 +386,7 @@
     <div class="gal">
       <div class="gal__scena">
         <img class="gal__tlo" src="/btm/assets/foto/s/dobrzyniewo-b.jpg" width="480" height="300" alt="" loading="lazy" decoding="async">
-        <div class="gal__g"><div><p class="kap">Urząd Gminy · Dobrzyniewo Duże</p><h3>Z placu budowy</h3><p class="gal__opis">Centrum Administracyjno-Społeczno-Kulturalne, czyli nowa siedziba urzędu gminy. Od wykopu i płyty fundamentowej, przez stropy lane z pompy, po elewację z pomarańczowych i grafitowych płyt.</p></div><p class="gal__licz">10 zdjęć</p></div>
+        <div class="gal__g"><div><p class="kap">Urząd Gminy · Dobrzyniewo Duże</p><h3>Tak rósł urząd.</h3><p class="gal__opis">Centrum Administracyjno-Społeczno-Kulturalne, czyli nowa siedziba urzędu gminy. Od wykopu i płyty fundamentowej, przez stropy lane z pompy, po elewację z pomarańczowych i grafitowych płyt.</p></div><p class="gal__licz">10 zdjęć</p></div>
         <div class="pas__t" tabindex="0" role="group" aria-label="Urząd Gminy — zdjęcia z budowy">
           <figure class="kl" style="--ar:1.5000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-022.jpg" data-opis="Wykop z wylanym chudym betonem i przepustami instalacji" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-022.jpg" srcset="/btm/assets/foto/m/f-022.jpg 990w, /btm/assets/foto/p/f-022.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Wykop z wylanym chudym betonem i przepustami instalacji" loading="lazy" decoding="async"></button><figcaption><b>01</b>Wykop z wylanym chudym betonem i przepustami instalacji</figcaption></figure>
           <figure class="kl" style="--ar:1.5000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-023.jpg" data-opis="Zbrojenie płyty fundamentowej w wykopie" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-023.jpg" srcset="/btm/assets/foto/m/f-023.jpg 990w, /btm/assets/foto/p/f-023.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Zbrojenie płyty fundamentowej w wykopie" loading="lazy" decoding="async"></button><figcaption><b>02</b>Zbrojenie płyty fundamentowej w wykopie</figcaption></figure>
@@ -355,7 +399,7 @@
           <figure class="kl" style="--ar:1.5000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-013.jpg" data-opis="Elewacja z płyt na rusztowaniu, narożnik budynku" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-013.jpg" srcset="/btm/assets/foto/m/f-013.jpg 990w, /btm/assets/foto/p/f-013.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Elewacja z płyt na rusztowaniu, narożnik budynku" loading="lazy" decoding="async"></button><figcaption><b>09</b>Elewacja z płyt na rusztowaniu, narożnik budynku</figcaption></figure>
           <figure class="kl" style="--ar:1.5000"><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-016.jpg" data-opis="Szczytowa ściana z pomarańczowo-grafitowych płyt elewacyjnych" data-nazwa="Urząd Gminy"><img src="/btm/assets/foto/m/f-016.jpg" srcset="/btm/assets/foto/m/f-016.jpg 990w, /btm/assets/foto/p/f-016.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Szczytowa ściana z pomarańczowo-grafitowych płyt elewacyjnych" loading="lazy" decoding="async"></button><figcaption><b>10</b>Szczytowa ściana z pomarańczowo-grafitowych płyt elewacyjnych</figcaption></figure>
         </div>
-        <div class="gal__d"><span class="gal__postep"><i></i></span><span class="gal__wsk">Przewijaj dalej</span></div>
+        <div class="gal__d"><button class="gal__gra" type="button" data-stan="leci" aria-label="Zatrzymaj pokaz zdjęć"></button><span class="gal__postep" aria-hidden="true"></span><button class="gal__krok" type="button" data-krok="-1" aria-label="Poprzednie zdjęcie">‹</button><button class="gal__krok" type="button" data-krok="1" aria-label="Następne zdjęcie">›</button></div>
       </div>
     </div>
   </div></section>
@@ -384,7 +428,7 @@
     <div class="gal">
       <div class="gal__scena">
         <img class="gal__tlo" src="/btm/assets/foto/s/olmonty-b.jpg" width="480" height="300" alt="" loading="lazy" decoding="async">
-        <div class="gal__g"><div><p class="kap">Dom w Olmontach · Olmonty</p><h3>Z placu budowy</h3><p class="gal__opis">Dom postawiony od zera: mury z bloczków, więźba, ocieplenie i tynk, a na końcu kostka przed wejściem.</p></div><p class="gal__licz">7 zdjęć</p></div>
+        <div class="gal__g"><div><p class="kap">Dom w Olmontach · Olmonty</p><h3>Tak rósł dom.</h3><p class="gal__opis">Dom postawiony od zera: mury z bloczków, więźba, ocieplenie i tynk, a na końcu kostka przed wejściem.</p></div><p class="gal__licz">7 zdjęć</p></div>
         <div class="pas__t" tabindex="0" role="group" aria-label="Dom w Olmontach — zdjęcia z budowy">
           <figure class="kl" style="--ar:1.5000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-093.jpg" data-opis="Szalunki słupów żelbetowych w murach parteru" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-093.jpg" srcset="/btm/assets/foto/m/f-093.jpg 990w, /btm/assets/foto/p/f-093.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Szalunki słupów żelbetowych w murach parteru" loading="lazy" decoding="async"></button><figcaption><b>01</b>Szalunki słupów żelbetowych w murach parteru</figcaption></figure>
           <figure class="kl" style="--ar:1.5000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-094.jpg" data-opis="Więźba dachowa nad parterową częścią budynku" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-094.jpg" srcset="/btm/assets/foto/m/f-094.jpg 990w, /btm/assets/foto/p/f-094.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Więźba dachowa nad parterową częścią budynku" loading="lazy" decoding="async"></button><figcaption><b>02</b>Więźba dachowa nad parterową częścią budynku</figcaption></figure>
@@ -394,7 +438,7 @@
           <figure class="kl" style="--ar:0.8000"><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-087.jpg" data-opis="Gotowy dom, ścieżka z kostki, trawnik i lampa ogrodowa" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-087.jpg" srcset="/btm/assets/foto/m/f-087.jpg 528w, /btm/assets/foto/p/f-087.jpg 800w" sizes="(max-width: 760px) 540px, 760px" width="528" height="660" alt="Gotowy dom, ścieżka z kostki, trawnik i lampa ogrodowa" loading="lazy" decoding="async"></button><figcaption><b>06</b>Gotowy dom, ścieżka z kostki, trawnik i lampa ogrodowa</figcaption></figure>
           <figure class="kl" style="--ar:1.5000"><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-059.jpg" data-opis="Gotowy dom jednorodzinny z garażem, widok od frontu" data-nazwa="Dom w Olmontach"><img src="/btm/assets/foto/m/f-059.jpg" srcset="/btm/assets/foto/m/f-059.jpg 990w, /btm/assets/foto/p/f-059.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Gotowy dom jednorodzinny z garażem, widok od frontu" loading="lazy" decoding="async"></button><figcaption><b>07</b>Gotowy dom jednorodzinny z garażem, widok od frontu</figcaption></figure>
         </div>
-        <div class="gal__d"><span class="gal__postep"><i></i></span><span class="gal__wsk">Przewijaj dalej</span></div>
+        <div class="gal__d"><button class="gal__gra" type="button" data-stan="leci" aria-label="Zatrzymaj pokaz zdjęć"></button><span class="gal__postep" aria-hidden="true"></span><button class="gal__krok" type="button" data-krok="-1" aria-label="Poprzednie zdjęcie">‹</button><button class="gal__krok" type="button" data-krok="1" aria-label="Następne zdjęcie">›</button></div>
         <div class="gal__cta"><p>Planujesz dom? Zadzwoń, porozmawiajmy o projekcie.</p><a class="numer" href="tel:+48504106771">504 106 771</a></div>
       </div>
     </div>
@@ -422,7 +466,7 @@
     <div class="gal">
       <div class="gal__scena">
         <img class="gal__tlo" src="/btm/assets/foto/s/osp-letniki-b.jpg" width="480" height="300" alt="" loading="lazy" decoding="async">
-        <div class="gal__g"><div><p class="kap">OSP Letniki · Remiza i świetlica</p><h3>Z placu budowy</h3><p class="gal__opis">Remiza i świetlica wiejska pod jednym dachem. Ławy fundamentowe, hala z drewnianą więźbą, a w środku jasna sala z antresolą.</p></div><p class="gal__licz">11 zdjęć</p></div>
+        <div class="gal__g"><div><p class="kap">OSP Letniki · Remiza i świetlica</p><h3>Tak rosła remiza.</h3><p class="gal__opis">Remiza i świetlica wiejska pod jednym dachem. Ławy fundamentowe, hala z drewnianą więźbą, a w środku jasna sala z antresolą.</p></div><p class="gal__licz">11 zdjęć</p></div>
         <div class="pas__t" tabindex="0" role="group" aria-label="OSP Letniki — zdjęcia z budowy">
           <figure class="kl" style="--ar:1.5000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-120.jpg" data-opis="Wykop pod fundamenty remizy" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-120.jpg" srcset="/btm/assets/foto/m/f-120.jpg 990w, /btm/assets/foto/p/f-120.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Wykop pod fundamenty remizy" loading="lazy" decoding="async"></button><figcaption><b>01</b>Wykop pod fundamenty remizy</figcaption></figure>
           <figure class="kl" style="--ar:1.5000"><button class="zd cz" type="button" data-lb="/btm/assets/foto/p/f-119.jpg" data-opis="Szalunki i zbrojenie ław fundamentowych" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-119.jpg" srcset="/btm/assets/foto/m/f-119.jpg 990w, /btm/assets/foto/p/f-119.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Szalunki i zbrojenie ław fundamentowych" loading="lazy" decoding="async"></button><figcaption><b>02</b>Szalunki i zbrojenie ław fundamentowych</figcaption></figure>
@@ -436,13 +480,13 @@
           <figure class="kl" style="--ar:1.5000"><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-109.jpg" data-opis="Widok z antresoli na salę i przeszklone wyjścia" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-109.jpg" srcset="/btm/assets/foto/m/f-109.jpg 990w, /btm/assets/foto/p/f-109.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Widok z antresoli na salę i przeszklone wyjścia" loading="lazy" decoding="async"></button><figcaption><b>10</b>Widok z antresoli na salę i przeszklone wyjścia</figcaption></figure>
           <figure class="kl" style="--ar:1.5000"><button class="zd" type="button" data-lb="/btm/assets/foto/p/f-117.jpg" data-opis="Jasna sala świetlicy z oknami na zieleń" data-nazwa="OSP Letniki"><img src="/btm/assets/foto/m/f-117.jpg" srcset="/btm/assets/foto/m/f-117.jpg 990w, /btm/assets/foto/p/f-117.jpg 1500w" sizes="(max-width: 760px) 540px, 760px" width="990" height="660" alt="Jasna sala świetlicy z oknami na zieleń" loading="lazy" decoding="async"></button><figcaption><b>11</b>Jasna sala świetlicy z oknami na zieleń</figcaption></figure>
         </div>
-        <div class="gal__d"><span class="gal__postep"><i></i></span><span class="gal__wsk">Przewijaj dalej</span></div>
+        <div class="gal__d"><button class="gal__gra" type="button" data-stan="leci" aria-label="Zatrzymaj pokaz zdjęć"></button><span class="gal__postep" aria-hidden="true"></span><button class="gal__krok" type="button" data-krok="-1" aria-label="Poprzednie zdjęcie">‹</button><button class="gal__krok" type="button" data-krok="1" aria-label="Następne zdjęcie">›</button></div>
       </div>
     </div>
   </div></section>
 
   <section class="karta jasna" aria-label="Więcej realizacji"><div class="karta__w"><div class="tresc"><div class="tresc__w">
-    <div class="wiecej__g"><div><p class="kap">Budynki publiczne · elewacje · remonty</p><h2>Więcej realizacji</h2></div><p class="wiecej__jak">Przesuń linię na zdjęciu i porównaj budowę z gotowym budynkiem.</p></div>
+    <div class="wiecej__g"><div><p class="kap">Więcej realizacji · budynki publiczne, elewacje, remonty</p><h2>Było. Jest.</h2></div><p class="wiecej__jak">Przesuń linię na zdjęciu i porównaj budowę z gotowym budynkiem.</p></div>
     <div class="siatka">
       <article class="kaf" data-grupa>
         <div class="kaf__kadr"><picture class="rz__stan cz" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAFwAAQEBAQAAAAAAAAAAAAAAAAUGBwQBAQAAAAAAAAAAAAAAAAAAAAAQAAICAQQDAAMBAAAAAAAAAAECABEDEjEhBEFxURMFMqERAQAAAAAAAAAAAAAAAAAAAAD/wAARCAAaACgDARIAAhIAAxIA/9oADAMBAAIRAxEAPwDK0wueaqowrMARV/YALdBgh1nxxORGKnQF4O8ANB/OjECjz6kWjvr01QGx8QA0YogC87/57kDm7eXrlSDdwA0MYvkjev8As7400PcAM6TOKk4IAWKZzvcGwwAoh2HsUYav9iACeUtmq/E6RvAAJHOrSYrQ1bCAH//Z) center / cover"><img src="/btm/assets/foto/s/dom-wedkarza-1-k.jpg" width="1280" height="800" alt="Dom Wędkarza w stanie surowym: ściany z bloczków i szalunki stropu" loading="lazy" decoding="async" draggable="false"></picture><picture class="rz__stan rz__stan--nast" style="background:url(data:image/jpeg;base64,/9j//gAPTGF2YzYzLjEuMTAyAP/bAEMACBISFRIVGBgYGBgYHRsdHh4eHR0dHR4eHiAgICYmJiAgIB4eICAkJCYmKSopJycmJyoqLS0tNjYzMz8/QU1NXf/EAGwAAAIDAQEAAAAAAAAAAAAAAAcEBgUCAQMBAAMBAQAAAAAAAAAAAAAAAAMFAgEEEAACAgEDBAMBAQAAAAAAAAACAQADESESMQRRE2GRcSIVUhEAAgMAAwEAAAAAAAAAAAAAAAECERIUEyED/8AAEQgAGgAoAwEiAAIRAAMRAP/aAAwDAQACEQMRAD8A09qb9czBGIc5meiISIzPUXLSzZYJCOONIw5DFnQqKQepB98d5UXWETyuJfKkhqWzbuzq/UYVT/eRF9oKc3Pywi+aiQDyPM9PI5KuuqAelItqRYXH3BXmL8I6QodPQY1JE2kTx9cxgqbKwwP6ynrCGhHatF8RhCuy+JF0dFAndF/hAdc511jI03iVud+qwuYT3ETbg1JlZRALabrKPHsJ6LmRf+Xd/iFpzk3TNyf/2Q==) center / cover"><img src="/btm/assets/foto/s/dom-wedkarza-2-k.jpg" width="1280" height="800" alt="Gotowy Dom Wędkarza przy ul. Traugutta: biała elewacja z niebieskim pasem i balkonem" loading="lazy" decoding="async" draggable="false"></picture><i class="rz__linia"></i><span class="kaf__et kaf__et--l">Gotowe</span><span class="kaf__et kaf__et--p">Budowa</span><input class="kaf__suwak" id="suwak-dom-wedkarza" type="range" min="0" max="100" value="50" aria-label="Dom Wędkarza: przesuń linię, żeby porównać — budowa i gotowe"></div>
@@ -484,25 +528,30 @@
   </div></div></div></section>
 
   <div class="kotwica" id="kontakt"></div>
-  <section class="karta kontakt" aria-label="Kontakt"><div class="karta__w"><div class="tresc"><div class="tresc__w">
+  <section class="karta kontakt" aria-label="Kontakt"><div class="karta__w">
+    <img class="kon__tlo" src="/btm/assets/foto/s/kontakt-b.jpg" width="480" height="720" alt="" loading="lazy" decoding="async">
+    <figure class="kon__foto"><img src="/btm/assets/foto/s/kontakt.jpg" width="1200" height="1800" alt="Gotowy dom w Olmontach: wejście, ścieżka z kostki i trawnik" loading="lazy" decoding="async"><figcaption><b>Na zdjęciu</b>Dom w Olmontach</figcaption></figure>
+    <div class="tresc"><div class="tresc__w">
     <div class="kon">
-      <div>
-        <p class="kap">Kontakt</p>
-        <h2>Masz projekt?<br>Zadzwoń.</h2>
-        <a class="kon__tel" href="tel:+48504106771">504 106 771</a>
-        <div class="kon__dane">
-          <p><a href="mailto:kontakt@btmbialystok.pl">kontakt@btmbialystok.pl</a></p>
-          <p>BTM · Aleja 1000-lecia Państwa Polskiego 10A/137 · 15-111 Białystok</p>
+      <p class="kap">Kontakt</p>
+      <h2>Masz projekt?<br>Mamy ekipę.</h2>
+      <div class="kon__kol">
+        <div>
+          <a class="kon__tel" href="tel:+48504106771">504 106 771</a>
+          <div class="kon__dane">
+            <p><a href="mailto:kontakt@btmbialystok.pl">kontakt@btmbialystok.pl</a></p>
+            <p>BTM · Aleja <span class="nw">1000-lecia</span> Państwa Polskiego 10A/137 · <span class="nw">15-111 Białystok</span></p>
+          </div>
+          <p class="kon__o">BTM buduje od 2009 roku: urzędy, remizy, domy i około 60 ocieplonych budynków w Białymstoku i okolicach.</p>
         </div>
-        <p class="kon__o">BTM buduje od 2009 roku: urzędy, remizy, domy i około 60 ocieplonych budynków w Białymstoku i okolicach.</p>
+        <form id="formularz" novalidate>
+          <label for="f-imie">Imię albo nazwa firmy<input id="f-imie" name="imie" autocomplete="name"></label>
+          <label for="f-kontakt">Telefon albo e-mail<input id="f-kontakt" name="kontakt" autocomplete="tel"></label>
+          <label for="f-co">Co chcesz zbudować?<textarea id="f-co" name="co" rows="3"></textarea></label>
+          <div><button class="btn" type="submit">Wyślij zapytanie</button></div>
+          <p class="dopisek" id="f-stan" role="status">To szkic strony. Formularz niczego jeszcze nie wysyła.</p>
+        </form>
       </div>
-      <form id="formularz" novalidate>
-        <label for="f-imie">Imię albo nazwa firmy<input id="f-imie" name="imie" autocomplete="name"></label>
-        <label for="f-kontakt">Telefon albo e-mail<input id="f-kontakt" name="kontakt" autocomplete="tel"></label>
-        <label for="f-co">Co chcesz zbudować?<textarea id="f-co" name="co" rows="3"></textarea></label>
-        <div><button class="btn" type="submit">Wyślij zapytanie</button></div>
-        <p class="dopisek" id="f-stan" role="status">To szkic strony. Formularz niczego jeszcze nie wysyła.</p>
-      </form>
     </div>
     <div class="stopka"><span>© BTM Białystok</span><span>Zdjęcia: archiwum BTM</span></div>
   </div></div></div></section>
@@ -528,26 +577,92 @@
   karty.slice(1).forEach(function (k) { k._cien = k.insertBefore(d.createElement('div'), k.firstChild); k._cien.className = 'karta__cien'; });
   var ro = new ResizeObserver(function (es) { es.forEach(function (e) { e.target.parentElement.style.setProperty('--h', e.target.offsetHeight + 'px'); }); klatka(); });
   karty.forEach(function (k) { ro.observe(k._w); });
-  sceny.forEach(function (s) { s._tor = s.querySelector('.rz__tor'); s._n = +s.style.getPropertyValue('--n'); s._et = [].slice.call(s.querySelectorAll('.rz__etapy button')); s._auto = s.classList.contains('rz--auto'); s._intro = s._auto && !redukcja ? 0 : 1; });
+  var wej = d.querySelector('.rz--auto');
+  sceny.forEach(function (s) { var noc = s.querySelector('.rz__stan--noc'); s._n = +s.style.getPropertyValue('--n'); s._noc = noc ? +noc.style.getPropertyValue('--i') : -1; s._et = [].slice.call(s.querySelectorAll('.rz__etapy button')); s._auto = s === wej; s._tok = 0; });
 
-  // galeria: przewijanie strony przesuwa pasek w bok; przesunięcie paska ręką (palec, Tab) przewija stronę — oba ruchy są jednym
+  // GALERIE: karuzela — gdy galeria jest w oknie, zdjęcia przesuwają się same: co 2 s o jedno, a kreska pod paskiem wypełnia
+  // się przez ten czas, więc widać, kiedy przyjdzie następne (jak pod karuzelą na stronach Apple). Strony to nie zatrzymuje:
+  // przewijanie w dół po prostu mija galerię. Pokaz staje, gdy gość naprawdę przesunie pasek (palec w bok, gładzik,
+  // klawiatura), kliknie strzałkę albo pauzę — i czeka na przycisk. Samo dotknięcie paska go nie zatrzymuje: palec położony
+  // na zdjęciu zwykle przewija stronę w pionie albo stuka, żeby zdjęcie powiększyć.
+  var KROK_CO = 2000, KROK_MS = 800;   // ms: postój na zdjęciu; przejazd do następnego
   gale.forEach(function (g) {
-    g._t = g.querySelector('.pas__t'); g._max = 0; g._nasz = 0;
-    g._t.addEventListener('scroll', function () {
-      if (redukcja || g._max <= 0 || Math.abs(g._t.scrollLeft - g._nasz) < 2) return;
-      var r = g.getBoundingClientRect(), dl = r.height - innerHeight;
-      if (dl <= 4 || r.top > 1 || r.bottom < innerHeight - 1) return;   // tylko gdy galeria jest przyklejona
-      g._nasz = g._t.scrollLeft;
-      scrollTo({ top: scrollY + r.top + g._nasz / g._max * dl, behavior: 'instant' });
+    var t = g.querySelector('.pas__t'), kl = [].slice.call(t.querySelectorAll('.kl')), gra = g.querySelector('.gal__gra'), wsk = g.querySelector('.gal__postep');
+    var nasz = 0, tok = 0, petla = 0, ostatnio = 0, postoj = 0, wOknie = false, reka = false, celX = null;   // reka: gość przejął pasek albo zatrzymał pokaz; celX: dokąd pasek właśnie jedzie; postoj: ile ms bieżące zdjęcie już stoi
+    var max = function () { return Math.max(0, t.scrollWidth - t.clientWidth); };
+    var miejsca = function () {   // kolejne postoje paska: zdjęcie przy lewej krawędzi; ostatnie zdjęcia, które mieszczą się w oknie razem, dają jeden wspólny postój na końcu
+      var m = max(), o = [];
+      kl.forEach(function (k) { var x = Math.min(m, Math.max(0, k.offsetLeft - kl[0].offsetLeft)); if (!o.length || x > o[o.length - 1] + 2) o.push(x); });
+      if (o.length > 2 && m - o[o.length - 2] < t.clientWidth / 10) o.splice(o.length - 2, 1);   // ostatni krok krótszy niż dziesiąta część paska nie pokazuje nic nowego (na ekranie 1920 px miał 11 px): bez własnego postoju i kreski
+      return o;
+    };
+    var dalej = function (x, kier) {   // najbliższy postój w prawo (kier > 0) albo w lewo; zdjęcie ucięte z lewej liczy się jako poprzednie
+      var o = miejsca(), i;
+      if (kier > 0) { for (i = 0; i < o.length; i++) if (o[i] > x + 2) return o[i]; return max(); }
+      for (i = o.length - 1; i >= 0; i--) if (o[i] < x - 2) return o[i];
+      return 0;
+    };
+    var koniec = function () { return dalej(t.scrollLeft, 1) - t.scrollLeft < 2; };   // w prawo nie ma już dokąd
+    function znacz() {   // wskaźnik: tyle kresek, ile postojów; bieżąca to ta, na której pasek stoi albo do której właśnie jedzie
+      var o = miejsca(), x = celX != null ? celX : t.scrollLeft, akt = 0, i;
+      for (i = 0; i < o.length; i++) if (o[i] <= x + 2) akt = i;
+      while (wsk.children.length < o.length) wsk.appendChild(d.createElement('i'));
+      while (wsk.children.length > o.length) wsk.removeChild(wsk.lastChild);
+      for (i = 0; i < o.length; i++) wsk.children[i].className = i === akt ? 'akt' : i < akt ? 'byl' : '';
+    }
+    function wypelnij() { g.style.setProperty('--w', Math.min(1, postoj / KROK_CO).toFixed(3)); }
+    function jedz(x, ms, potem) {
+      var id = ++tok, od = t.scrollLeft, t0 = 0;
+      if (redukcja || !ms) { nasz = x; t.scrollLeft = x; znacz(); if (potem) potem(); return; }
+      celX = x; znacz();
+      requestAnimationFrame(function krok(teraz) {
+        if (id !== tok) return;   // nowszy ruch albo ręka gościa przejęły pasek
+        t0 = t0 || teraz;
+        var p = clamp((teraz - t0) / ms), e = 1 - Math.pow(1 - Math.pow(p, 1.5), 3);
+        nasz = Math.round(od + (x - od) * e); t.scrollLeft = nasz;
+        if (p < 1) requestAnimationFrame(krok); else { celX = null; znacz(); if (potem) potem(); }
+      });
+    }
+    function stan() { var leci = !reka && !redukcja; gra.dataset.stan = leci ? 'leci' : 'stoi'; gra.setAttribute('aria-label', leci ? 'Zatrzymaj pokaz zdjęć' : 'Uruchom pokaz zdjęć'); }   // etykieta mówi, co przycisk zrobi; osobnego atrybutu „wciśnięty” nie ma, bo mówiłby to samo drugi raz
+    function tyk(teraz) {   // jedna klatka pokazu: dolicza postój tylko wtedy, gdy zdjęcie naprawdę stoi przed gościem
+      petla = 0;
+      if (reka || redukcja || !wOknie) { ostatnio = 0; return; }   // pokaz stoi: pętla gaśnie, wypełnienie kreski zostaje, gdzie było
+      if (!lb.open && celX == null) {   // przy powiększonym zdjęciu i w trakcie przejazdu czas postoju nie biegnie
+        if (ostatnio) postoj += Math.min(400, teraz - ostatnio);   // najwyżej 400 ms na klatkę: po powrocie z karty w tle pokaz nie „odrabia” zaległego czasu jednym skokiem, a przy wolnych klatkach postój nie wydłuża się kilkukrotnie
+        wypelnij();
+        if (postoj >= KROK_CO) {
+          if (koniec()) { reka = true; stan(); return; }   // koniec paska: pokaz staje z pełną kreską, przycisk puszcza go od początku
+          postoj = 0; wypelnij(); jedz(dalej(t.scrollLeft, 1), KROK_MS);   // kreska następnego zdjęcia zaczyna od zera i rusza, gdy pasek dojedzie
+        }
+      }
+      ostatnio = teraz; petla = requestAnimationFrame(tyk);
+    }
+    function planuj() { if (!petla && !reka && !redukcja && wOknie) { ostatnio = 0; petla = requestAnimationFrame(tyk); } }
+    function stop() { reka = true; tok++; celX = null; postoj = 0; wypelnij(); stan(); znacz(); }   // gość przejął pasek: nasz przejazd urywa się, kreska wraca do zera; wołane przy każdym jego ruchu, więc nie może mieć skutków ubocznych przy powtórce
+    t.addEventListener('scroll', function () {
+      if (Math.abs(t.scrollLeft - nasz) >= 2) stop();   // pasek ruszył nie z naszej ręki — także po pauzie albo po końcu pokazu: kreska wypełniona dla poprzedniego zdjęcia nie przechodzi na to, które gość sam ustawił
+      else if (celX == null) znacz();
     }, { passive: true });
+    addEventListener('resize', function () { nasz = t.scrollLeft; znacz(); });   // obrót telefonu albo zmiana okna sama przestawia pasek — to nie jest ręka gościa
+    gra.addEventListener('click', function () {
+      if (!reka) { reka = true; stan(); return; }   // pauza: trwający przejazd dojeżdża do końca, kreska zostaje wypełniona tyle, ile było
+      reka = false; stan();
+      if (koniec() && (!postoj || postoj >= KROK_CO)) { postoj = 0; wypelnij(); jedz(0, KROK_MS); }   // na początek wraca po pełnym postoju ostatniego zdjęcia albo gdy gość sam doszedł do końca; pauza w pół kreski liczy dalej
+      planuj();
+    });
+    g.addEventListener('click', function (e) {
+      var b = e.target.closest && e.target.closest('.gal__krok'); if (!b) return;
+      var od = celX != null ? celX : t.scrollLeft;   // szybkie kolejne kliknięcia liczą się od celu trwającego ruchu, nie od miejsca w pół drogi
+      stop(); jedz(dalej(od, +b.dataset.krok), 450);
+    });
+    g._k = karty.indexOf(g.closest('.karta'));
+    g._wOknie = function (tak) { if (tak === wOknie) return; wOknie = tak; if (tak) planuj(); };   // woła klatka(), przy każdej zmianie widoczności
+    stan(); znacz(); wypelnij();
   });
-  function mierz() {
-    gale.forEach(function (g) { var m = Math.max(0, g._t.scrollWidth - g._t.clientWidth); if (m !== g._max) { g._max = m; g.style.setProperty('--dl', redukcja ? '0px' : Math.round(m * 0.5) + 'px'); } });   // pasek jedzie dwa razy szybciej niż przewijanie — galeria trwa ok. 2–3 ekrany
-  }
 
   // ZDJĘCIA: wczytują się w tle z wyprzedzeniem — bieżąca karta i następna, a duże kadry scen o dwie karty naprzód;
   // każde zdjęcie wchodzi łagodnie dopiero, gdy jest gotowe (duże: po zdekodowaniu), więc nic nie wyskakuje nagle
-  var zdj = [].slice.call(stos.querySelectorAll('.rz__stan img, .zd img, .gal__tlo, .hist__f img')), aktK = 0, wToku = 0, oszcz = !!(navigator.connection && navigator.connection.saveData);
+  var zdj = [].slice.call(stos.querySelectorAll('.rz__stan img, .zd img, .gal__tlo, .hist__f img, .kon__foto img, .kon__tlo')), aktK = 0, wToku = 0, oszcz = !!(navigator.connection && navigator.connection.saveData);
   function gotowe(im) { if (im._jest) return; im._jest = true; var pok = function () { im.classList.add('jest'); }; if (im._duze && im.decode) im.decode().then(pok, pok); else pok(); }
   zdj.forEach(function (im) {
     im._k = karty.indexOf(im.closest('.karta')); im._duze = !!im.closest('.rz__stan');
@@ -581,34 +696,19 @@
     czeka = false;
     var vh = innerHeight;
     pasek.classList.toggle('pasek--tlo', scrollY > vh * 0.2);
+    if (wej) wej.classList.toggle('rz--ruszona', scrollY > vh * 0.08);   // napis „Przewiń, żeby oglądać” znika, gdy strona ruszy
     var akt = ''; kotwice.forEach(function (k) { var c = k.dataset.navCel || k.id; if (c && k.offsetTop <= scrollY + vh * 0.5) akt = c; });
     nav.forEach(function (a) { if (a.getAttribute('href') === '#' + akt) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
 
     // najpierw wszystkie odczyty położenia, potem zapisy stylów
     var tops = karty.map(function (k) { return k.getBoundingClientRect().top; });
-    var tory = sceny.map(function (s) { var r = s._tor.getBoundingClientRect(); return [r.top, r.height]; });
-    var gr = gale.map(function (g) { var r = g.getBoundingClientRect(); return [r.top, r.height]; });
+    var gr = gale.map(function (g) { var r = g.getBoundingClientRect(); return [r.top, r.bottom]; });
     var a = 0; tops.forEach(function (y, i) { if (y <= vh * 0.6) a = i; }); if (a !== aktK) { aktK = a; pompuj(); }
 
-    sceny.forEach(function (s, i) {
-      var dl = tory[i][1] - vh, sp = dl > 4 ? clamp(-tory[i][0] / dl) : 1, t = sp * (s._n - 1);
-      if (s._auto) {   // pierwsze przejście (budowa → gotowe) gra samo albo po kliknięciu w legendę; kolejne prowadzi przewijanie
-        t = s._intro + sp * (s._n - 2);
-        if (sp > 0.002 && s._intro < 1 && s._celIntro !== 1 && performance.now() > (s._blokada || 0)) animujIntro(1, 500);   // gość ruszył stronę, stojąc na „Budowa”
-      }
-      if (dl <= 4) t = s._auto ? 1 : s._n - 1;
-      if (s._reczny != null) t = s._reczny;   // bez ruchu: etap wybrany kliknięciem
-      t = +t.toFixed(3); if (s._t === t) return; s._t = t;
-      s.style.setProperty('--t', t);
-      var st = Math.round(t); s._et.forEach(function (b, k) { b.classList.toggle('jest', k === st); b.setAttribute('aria-pressed', k === st); });
-    });
     if (redukcja) return;
-    gale.forEach(function (g, i) {
-      var dl = gr[i][1] - vh; if (dl <= 4 || g._max <= 0) return;
-      var s = clamp(-gr[i][0] / dl);
-      if (g._s === s) return; g._s = s;
-      g._nasz = Math.round(s * g._max); g._t.scrollLeft = g._nasz;
-      g.style.setProperty('--s', s.toFixed(4));
+    gale.forEach(function (g, i) {   // pokaz zdjęć leci tylko, gdy naprawdę widać co najmniej pół ekranu galerii. Sam prostokąt nie wystarcza: karta zasłonięta przez następną nadal leży w oknie
+      var nast = tops[g._k + 1], dol = Math.min(vh, gr[i][1], nast == null ? vh : nast);
+      g._wOknie(dol - Math.max(0, gr[i][0]) >= vh * 0.5);
     });
     karty.forEach(function (k, i) {
       var q = +clamp(1 - tops[i] / vh).toFixed(3), p = i + 1 < karty.length ? +clamp(1 - tops[i + 1] / vh).toFixed(3) : 0;
@@ -623,49 +723,62 @@
     });
   }
   addEventListener('scroll', function () { if (!czeka) { czeka = true; requestAnimationFrame(klatka); } }, { passive: true });
-  addEventListener('resize', function () { mierz(); klatka(); });
-  addEventListener('load', function () { mierz(); klatka(); pompuj(); });
+  addEventListener('resize', klatka);
+  addEventListener('load', function () { klatka(); pompuj(); });
   setTimeout(pompuj, 1800);   // gdyby zdarzenie load się spóźniało
-  mierz(); klatka();
+  klatka();
 
-  // pierwszy ekran: budowa → gotowy budynek gra sama, raz, po wczytaniu zdjęć; ten sam ruch w obie strony uruchamia legenda
-  var wej = d.querySelector('.rz--auto'), tokIntro = 0;
-  function animujIntro(cel, ms, opoznienie) {
-    if (!wej) return;
-    var tok = ++tokIntro, od = wej._intro, t0 = performance.now() + (opoznienie || 0); wej._celIntro = cel;
-    if (redukcja || !ms) { wej._intro = cel; klatka(); return; }
-    (function krok(teraz) {
-      if (tok !== tokIntro) return;   // nowszy ruch przejął linię
-      var x = clamp((teraz - t0) / ms), e = x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-      wej._intro = od + (cel - od) * e; klatka();
-      if (x > .6) wej.classList.add('w');
-      if (x < 1) requestAnimationFrame(krok);
-    })(performance.now());
+  // SCENY „budowa → gotowy budynek”: przewijanie decyduje tylko o tym, KIEDY scena rusza (gdy wjedzie w okno; pierwszy ekran
+  // zaraz po wczytaniu zdjęć). Przebieg prowadzi zegar: stałe, łagodne tempo, zawsze do końca — potem scena zostaje w stanie
+  // końcowym, a przewijanie jej nie cofa ani nie zatrzymuje w połowie. Do wcześniejszych etapów wraca się legendą.
+  var PRZEJSCIE = 1400, ZMIERZCH = 2400;   // ms: odsłonięcie gotowego budynku; dzień → wieczór
+  function ustawT(s, t) {
+    s._t = t; s.style.setProperty('--t', t.toFixed(3));
+    var st = Math.round(t); if (st === s._st) return; s._st = st;
+    s._et.forEach(function (b, k) { b.classList.toggle('jest', k === st); b.setAttribute('aria-pressed', k === st); });
   }
-  if (wej && !redukcja) {
-    var poszlo = false, start = function () { if (poszlo) return; poszlo = true; animujIntro(1, 1900, 500); };
-    var obrazy = [].slice.call(wej.querySelectorAll('.rz__stan img')).slice(0, 2);
-    Promise.all(obrazy.map(function (im) { return im.decode ? im.decode().catch(function () {}) : 0; })).then(start);
-    setTimeout(start, 2500);                                  // zdjęcia się spóźniają: nie trzymaj pierwszego ekranu
-    setTimeout(function () { wej.classList.add('w'); }, 6000);   // napisy nigdy nie zostają ukryte
+  function przejdz(s, cel, ms, potem) {   // płynnie do etapu „cel”; nowsze wywołanie przejmuje ruch
+    var tok = ++s._tok, od = s._t, t0 = 0;
+    clearTimeout(s._czek);
+    if (redukcja || !ms || od === cel) { ustawT(s, cel); if (potem) potem(); return; }
+    requestAnimationFrame(function krok(teraz) {
+      if (tok !== s._tok) return;
+      t0 = t0 || teraz;
+      var x = clamp((teraz - t0) / ms), e = 1 - Math.pow(1 - Math.pow(x, 1.5), 3);   // szybki start, długie miękkie wyhamowanie — to samo tempo co reszta ruchu na stronie
+      ustawT(s, od + (cel - od) * e);
+      if (x < 1) requestAnimationFrame(krok); else if (potem) potem();
+    });
   }
-  // napisy kolejnych scen wjeżdżają, gdy scena stanie w oknie
-  if (!redukcja && 'IntersectionObserver' in window) {
-    var ioS = new IntersectionObserver(function (es) { es.forEach(function (e) { if (e.isIntersecting) { e.target.closest('.rz').classList.add('w'); ioS.unobserve(e.target); } }); }, { threshold: 0.55 });
+  function film(s, postoj) {   // budowa → gotowy budynek jednym ciągiem; wieczór (tylko pierwszy ekran) osobno, po postoju na dziennym zdjęciu. Kliknięcie w legendę kończy film
+    var jest = Math.round(s._t), noc = jest + 1 === s._noc, cel = noc ? s._noc : s._noc > 0 ? s._noc - 1 : s._n - 1;
+    if (s._reka || jest >= s._n - 1) return;
+    s._czek = setTimeout(function () { przejdz(s, cel, noc ? ZMIERZCH : PRZEJSCIE + (cel - jest - 1) * 900, function () { film(s); }); }, postoj != null ? postoj : 2400);
+  }
+  function ruszaj(s, postoj) {   // raz na scenę; czeka na zdekodowanie dwóch pierwszych zdjęć (najdłużej 2,5 s), żeby przejście nie odsłaniało pustego pola
+    if (s._ruszyla) return; s._ruszyla = true;
+    var raz = false, start = function () {
+      if (raz) return; raz = true; film(s, postoj);
+      if (s._auto) setTimeout(function () { s.classList.add('w'); }, postoj + PRZEJSCIE * .5);   // napisy pierwszego ekranu wjeżdżają pod koniec odsłonięcia
+    };
+    Promise.all([].slice.call(s.querySelectorAll('.rz__stan img')).slice(0, 2).map(function (im) { return im.decode ? im.decode().catch(function () {}) : 0; })).then(start);
+    setTimeout(start, 2500);
+  }
+  sceny.forEach(function (s) { ustawT(s, redukcja ? (s._auto ? 1 : s._n - 1) : 0); });   // z ruchem każda scena zaczyna od budowy
+  if (wej && !redukcja) { ruszaj(wej, 900); setTimeout(function () { wej.classList.add('w'); }, 6000); }   // napisy nigdy nie zostają ukryte
+  if (!redukcja && 'IntersectionObserver' in window) {   // kolejne sceny: start i wjazd napisów, gdy ponad pół sceny jest w oknie
+    var ioS = new IntersectionObserver(function (es) { es.forEach(function (e) {
+      if (!e.isIntersecting) return;
+      var s = e.target.closest('.rz'); ioS.unobserve(e.target); s.classList.add('w');
+      ruszaj(s, wSkoku ? 900 : 150);   // po kliknięciu w pasek scena czeka, aż zejdzie kurtyna — inaczej pół przejścia zagrałoby pod nią
+    }); }, { threshold: 0.55 });
     sceny.forEach(function (s) { if (!s._auto) ioS.observe(s.querySelector('.rz__scena')); });
-  } else sceny.forEach(function (s) { s.classList.add('w'); });
+  } else sceny.forEach(function (s) { s.classList.add('w'); if (!s._auto) ustawT(s, s._n - 1); });
 
-  // LEGENDA ETAPÓW: kliknięcie pokazuje wybrany etap. W scenach prowadzonych przewijaniem strona płynnie dojeżdża
-  // do miejsca tego etapu; na pierwszym ekranie „Budowa” i „Gotowe” przesuwają linię w miejscu, „Wieczór” przewija do końca sceny
+  // LEGENDA ETAPÓW: kliknięcie płynnie pokazuje wybrany etap (tak wraca się np. do „Budowa”) i kończy samoczynny film tej sceny
   d.addEventListener('click', function (e) {
     var b = e.target.closest && e.target.closest('.rz__etapy button'); if (!b) return;
-    var s = b.closest('.rz'), i = +b.dataset.etap, r = s._tor.getBoundingClientRect(), dl = r.height - innerHeight, gora = Math.round(r.top + scrollY);
-    if (redukcja || dl <= 4) { s._reczny = i; klatka(); return; }
-    var jedz = function (y) { if (Math.abs(y - scrollY) > 2) scrollTo({ top: y, behavior: 'smooth' }); };
-    if (!s._auto) { jedz(gora + Math.round(dl * i / (s._n - 1))); return; }
-    s._blokada = performance.now() + 1800;   // w tym czasie przewijanie wywołane kliknięciem nie cofa wyboru
-    if (i < 2) { jedz(gora); animujIntro(i, 1400); }
-    else { animujIntro(1, 600); jedz(gora + Math.round(dl * (i - 1) / (s._n - 2))); }
+    var s = b.closest('.rz'), i = +b.dataset.etap;
+    s._reka = true; przejdz(s, i, Math.min(2600, PRZEJSCIE * Math.abs(i - s._t)));
   });
 
   // kafle „więcej realizacji”: linię przed / po przesuwa się ręką (mysz, palec) albo strzałkami (ukryty suwak)
@@ -705,14 +818,18 @@
   var kurtyna = d.body.appendChild(d.createElement('div')), wSkoku = false; kurtyna.className = 'kurtyna'; kurtyna.setAttribute('aria-hidden', 'true');
   function skocz(cel, hasz) {
     var y = Math.round(cel.getBoundingClientRect().top + scrollY), k = cel.nextElementSibling, ki = karty.indexOf(k);
-    var dojedz = function () { try { history.replaceState(null, '', hasz); } catch (x) {} cel.setAttribute('tabindex', '-1'); cel.focus({ preventScroll: true }); };
-    if (redukcja) { scrollTo({ top: y, behavior: 'instant' }); dojedz(); return; }
-    if (Math.abs(y - scrollY) < innerHeight * 1.2) { scrollTo({ top: y, behavior: 'smooth' }); dojedz(); return; }
+    var dojedz = function (jak) {   // najpierw wpis w historii — przeglądarka zapamiętuje przy nim miejsce, z którego wychodzimy, i „Wstecz” tam wraca (zapisany po przewinięciu pamiętałby już cel) — potem przewinięcie
+      try { if (location.hash !== hasz) history.pushState(null, '', hasz); } catch (x) {}
+      scrollTo({ top: y, behavior: jak });
+      cel.setAttribute('tabindex', '-1'); cel.focus({ preventScroll: true });
+    };
+    if (redukcja) { dojedz('instant'); return; }
+    if (Math.abs(y - scrollY) < innerHeight * 1.2) { dojedz('smooth'); return; }
     if (wSkoku) return; wSkoku = true;
     if (ki >= 0) { aktK = ki; pompuj(); }   // zdjęcia celu zaczynają się wczytywać już podczas ściemniania
     kurtyna.classList.add('jest');
     setTimeout(function () {
-      scrollTo({ top: y, behavior: 'instant' }); dojedz();
+      dojedz('instant');
       var pierwsze = k && k.querySelector('.rz__stan img'), t0 = performance.now();
       (function czekaj() {   // odsłoń, gdy pierwsze zdjęcie celu jest gotowe (najdłużej 1,2 s)
         var ile = performance.now() - t0;
