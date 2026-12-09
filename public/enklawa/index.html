@@ -114,7 +114,7 @@ img { max-width: 100%; }
 
 /* „otwór”: zdjęcie w kole */
 .otwor { position: relative; display: block; border-radius: 50%; overflow: hidden; aspect-ratio: 1; padding: 0; border: 0; background: var(--bar); }
-.otwor img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ruch); }
+.otwor img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .6s var(--ruch), opacity .6s ease, scale 1.8s var(--ruch); }
 .ciemna .otwor { box-shadow: 0 0 0 1px var(--zar), 0 0 40px -8px rgb(var(--zar-rgb) / .5); }
 .scianka .otwor::after { content: ""; position: absolute; inset: 0; border-radius: 50%; box-shadow: inset 0 8px 22px rgb(var(--cien-rgb) / .45); }
 .plakietka { font: 600 10px/1 var(--k-etyk); letter-spacing: .18em; text-transform: uppercase; background: var(--tusz); color: var(--papier); padding: 4px 8px; white-space: nowrap; }
@@ -197,8 +197,29 @@ img { max-width: 100%; }
 }
 
 
+/* ———————————————— wejścia treści kart ————————————————
+   Gdy element karty wjedzie w okno, wchodzi sam, raz, na zegarze (przewijanie decyduje tylko, kiedy): napisy i wiersze
+   podjeżdżają, a okrągłe „otwory” otwierają się od środka jak okno pierwszego ekranu. Atrybut data-wej i klasę .wej-on
+   dodaje skrypt — bez skryptu i przy ograniczonym ruchu wszystko po prostu jest. Po wejściu skrypt zdejmuje atrybut,
+   więc elementom wracają ich własne przejścia (najechanie myszą itd.). */
+.wej-on [data-wej="tekst"], .wej-on [data-wej="zanik"] { transition: opacity .7s var(--ruch) var(--wej-o, 0ms), transform .9s var(--ruch) var(--wej-o, 0ms); }
+.wej-on [data-wej="tekst"]:not(.wej) { opacity: 0; transform: translateY(26px); }
+.wej-on [data-wej="zanik"]:not(.wej) { opacity: 0; }
+.wej-on [data-wej="otwor"] { clip-path: circle(100% at 50% 50%); transition: clip-path var(--wej-t, 1.2s) cubic-bezier(.45, 0, .15, 1) var(--wej-o, 0ms), opacity .3s ease var(--wej-o, 0ms); }   /* koło rośnie poza własną krawędź: po otwarciu rozchodzi się jeszcze poświata */
+.wej-on [data-wej="otwor"]:not(.wej) { clip-path: circle(1px at 50% 50%); opacity: 0; }   /* 1 px, nie zero: elementu przyciętego do zera przeglądarka nie zgłasza jako widocznego i koło nigdy by się nie otworzyło */
+.wej-on [data-wej="otwor"]:not(.wej) img { scale: 1.18; }   /* zdjęcie w otworze lekko odjeżdża, gdy koło się otwiera */
+.rez__otwor { --wej-t: 2s; }   /* duże koło rezerwacji otwiera się wolniej — to ono gra na tej karcie */
+.wej-on .rez .karta__w::before { opacity: 0; transition: opacity 1.6s ease .3s; }   /* otwory w ściance dochodzą po kole ze zdjęciem */
+.wej-on .rez.wej-k .karta__w::before { opacity: 1; }
+/* zdjęcia wczytują się z wyprzedzeniem (skrypt) i wchodzą łagodnie dopiero, gdy są gotowe — przy szybkim przewijaniu nic nie wyskakuje nagle */
+.zdj-on .karta__foto img { transition: opacity .6s ease; }
+.zdj-on img[data-zdj]:not(.jest) { opacity: 0; }   /* tylko zdjęcia oznaczone przez skrypt: te dokładane później (lista zamówień, panel dania) nigdy nie dostałyby klasy .jest i zostałyby niewidoczne */
+/* odnośnik w obrębie strony (pasek, przyciski kart): treść ściemnia się, strona przeskakuje i rozjaśnia w nowym miejscu; paski i „Koszyk” zostają na wierzchu */
+.kurtyna { position: fixed; z-index: 28; inset: 0; background: var(--noc); opacity: 0; pointer-events: none; transition: opacity .5s ease; }
+.kurtyna.jest { opacity: 1; pointer-events: auto; transition-duration: .26s; }
+
 /* ———————————————— 1. wejście ———————————————— */
-.wejscie .karta__w { min-height: 160svh; background: var(--noc); }
+.wejscie .karta__w { background: var(--noc); }   /* bez zapasu przewijania: okno otwiera się samo (zegar w skrypcie), a następna karta rusza po zwykłym postoju, jak wszędzie */
 /* koło i kadr ograniczone także szerokością okna — w oknie kwadratowym albo pionowym koło nie wchodzi na nagłówek; scena stoi pod górnym bezpiecznym obszarem, więc jej dół nie chowa się pod dolnym paskiem */
 .scena { position: sticky; top: env(safe-area-inset-top, 0px); height: calc(100svh - env(safe-area-inset-top, 0px)); overflow: clip; --iris: 0; --cx: calc(100% - max(22vw, min(33.3svh, 26vw))); --cy: 47%; --r0: min(32svh, 24vw); }
 .scena__poswiata, .scena__in { position: absolute; inset: 0; }
@@ -224,13 +245,25 @@ img { max-width: 100%; }
 .h1 .zew { opacity: calc(1 - 3 * var(--iris)); }
 .h1 .wew { opacity: calc(3 * var(--iris) - 1); }   /* zaczyna się tam, gdzie stare hasło gaśnie — bez chwili z pustą kolumną */
 .akapit { margin: 0; color: var(--piana); }
+/* podpowiedź na dole pierwszego ekranu (ta sama co na stronie timelly.pl): strona idzie dalej — także po otwarciu okna; gaśnie, gdy następna karta zaczyna wjeżdżać */
+.dalej { position: absolute; z-index: 4; left: 0; right: 0; bottom: 18px; display: flex; justify-content: center; pointer-events: none; transition: opacity .4s; }
+.dalej span { display: flex; align-items: center; gap: 8px; padding: 9px 16px 9px 12px; border-radius: 999px; background: rgb(var(--noc-rgb) / .55); box-shadow: inset 0 0 0 1px var(--linia-c); color: var(--piana);
+              font: 600 var(--f-etyk)/1 var(--k-etyk); letter-spacing: .16em; text-transform: uppercase; -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); animation: dalej-wejscie .6s 1.2s var(--ruch) both; }
+.dalej b { font-weight: inherit; }
+.dalej svg { flex: none; animation: dalej-strzalka 1.8s 1.8s ease-in-out infinite; }
+.dalej .mysz { display: none; }
+@media (hover: hover) and (pointer: fine) { .dalej .dotyk { display: none; } .dalej .mysz { display: inline; } }
+.scena--bez-dalej .dalej { opacity: 0; }
+@keyframes dalej-wejscie { from { opacity: 0; transform: translateY(12px); } }
+@keyframes dalej-strzalka { 50% { transform: translateY(4px); } }
 @media (max-width: 899px) {
   .scena { --cx: 50%; --cy: 33.5svh; --r0: min(38vw, 21svh); }
   .scena__poswiata, .scena__in .mini { display: none; }
   .scena__kadr { width: 100%; -webkit-mask-image: none; mask-image: none; }
   .scena__kadr img { transform: translateY(calc((var(--iris) - 1) * 9%)) scale(calc(1.1 - .1 * var(--iris))); }   /* w małym oknie widać półki i mural, nie sam sufit; szczelinę u dołu zakrywa dolny pasek */
   .scena__cien { background: linear-gradient(0deg, rgb(var(--noc-rgb) / .94) 0, rgb(var(--noc-rgb) / .86) 58%, transparent 82%); opacity: min(1, calc(var(--iris) * 4)); }   /* przyciemnienie sięga ponad definicję — nie leży na blacie baru; dochodzi do pełni, zanim okno odsłoni całe zdjęcie */
-  .scena__tekst { left: var(--bok); right: var(--bokp); max-width: none; bottom: calc(var(--dol) + 20px); }
+  .scena__tekst { left: var(--bok); right: var(--bokp); max-width: none; bottom: calc(var(--dol) + 46px); }   /* 26 px więcej niż odstęp: miejsce na podpowiedź „przesuń w dół” nad dolnym paskiem */
+  .dalej { bottom: calc(var(--dol) + 8px); } .dalej span { padding: 7px 12px 7px 9px; font-size: 10px; letter-spacing: .12em; }
   .h1 { line-height: .9; margin: 12px 0 14px; }
   .komp { display: none; }
 }
@@ -242,11 +275,13 @@ img { max-width: 100%; }
   .scena__tekst { right: 44%; }
   .h1 { font-size: clamp(40px, 15svh, 72px); }   /* dwa wiersze hasła, definicja i przyciski mieszczą się między paskami */
 }
+/* niski telefon (także w poziomie): bez podpowiedzi — 26 px zrobione dla niej pod blokiem tekstu zmniejszało okrągłe okno o kilkanaście procent, a w poziomie wpychało definicję pod górny pasek */
+@media (max-width: 899px) and (max-height: 660px) { .scena__tekst { bottom: calc(var(--dol) + 20px); } .dalej { display: none; } }
 @media (max-height: 480px) { .scena__tekst .stan { display: none; } }   /* bardzo niskie okno w układzie komputerowym (duży telefon w poziomie): blok tekstu zostaje pod górnym paskiem */
 @media (max-width: 360px) { .btn { padding: 0 11px; font-size: 11px; letter-spacing: .1em; } .dolny a { font-size: 11px; letter-spacing: .12em; } }
 @media (max-width: 384px) { .wejscie .cta .btn { padding: 0 11px; font-size: 11px; letter-spacing: .1em; } }   /* 361–384 px: oba przyciski pierwszego ekranu w jednym wierszu (drugi wiersz zabierał oknu 58 px) */
 /* ograniczony ruch: zwykłe przewijanie, karty jedna pod drugą (musi stać po regułach pierwszej karty) */
-@media (prefers-reduced-motion: reduce) { .stos--zywy .karta { position: relative; top: auto; } .wejscie .karta__w { min-height: 100svh; } }
+@media (prefers-reduced-motion: reduce) { .stos--zywy .karta { position: relative; top: auto; } }
 
 /* ———————————————— 2. pory dnia ———————————————— */
 .pory .h2 { font-size: clamp(48px, min(8vw, 15svh), 120px); line-height: .96; }   /* luźniej niż .h: ogonek „ą” stykał się z „k” w wierszu niżej */
@@ -755,6 +790,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
                                box-shadow: 0 -1px 0 rgb(var(--tusz-rgb) / .55), 0 -14px 22px -10px rgb(var(--cien-rgb) / .45); }   /* krawędź i cień: na pomarańczowej karcie Rezerwacja widać, gdzie pasek się zaczyna */
   /* pierwszy ekran z niepustym koszykiem: tekst staje nad paskiem „Koszyk”, linia stanu ustępuje (leżała pod paskiem) */
   body.ma-koszyk .scena__tekst { bottom: calc(var(--dol) + var(--kosz) + 14px); }
+  body.ma-koszyk .dalej { display: none; }   /* nad paskiem „Koszyk” nie ma już miejsca, a gość z koszykiem zna drogę */
   body.ma-koszyk .scena__tekst .stan { display: none; }
   body.ma-koszyk .kosz-pasek:focus-visible { outline-color: var(--tusz); outline-offset: -4px; }
   /* ikona koszyka + strzałka w kole: pasek ma wyglądać jak przycisk wejścia do koszyka, nie jak pasek stanu */
@@ -831,6 +867,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
         </div>
         <p class="stan" data-stan-kuchni></p>
       </div>
+      <div class="dalej" aria-hidden="true"><span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg><b class="dotyk">Przesuń w dół, by iść dalej</b><b class="mysz">Przewiń w dół, by iść dalej</b></span></div>
     </div>
     <div class="karta__mrok"></div>
   </div></section>
@@ -1127,7 +1164,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
      button[data-danie="<id>"]            pięć dań na karcie Kuchnia        → pokazDanie(id)
      button[data-karta="karta-4"]         kartka śniadań na karcie Pory dnia → otworzKarte('karta-4')
      button[data-karta-baru]              karta Bar                          → otworzBar()
-     a[data-zakladka="sniadania|obiady"]  odnośniki do #zamowienia           → ustawZakladke(...), NIE blokuj domyślnego przejścia
+     a[data-zakladka="sniadania|obiady"]  odnośniki do #zamowienia           → ustawZakladke(...); samo przejście do kotwicy wykonuje skocz() z części A
 
    window.ENKLAWA
      GODZINY, teraz(), stanKuchni(t)   godziny lokalu; teraz() → { dzien: 0–6 (0 = niedziela), min: minuty od północy, czas lokalu }
@@ -1257,16 +1294,132 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
     var ro = new ResizeObserver(function (es) { es.forEach(function (e) { e.target.parentElement.style.setProperty('--h', e.target.offsetHeight + 'px'); }); klatka(); });
     karty.forEach(function (k) { ro.observe(k._w); });
 
+    /* —— zdjęcia: wczytują się w tle z wyprzedzeniem (bieżąca karta i następna, duże kadry o dwie karty naprzód) i wchodzą
+          łagodnie dopiero, gdy są gotowe — przy szybkim przewijaniu nic nie wyskakuje nagle —— */
+    var aktK = 0, wToku = 0, oszcz = !!(navigator.connection && navigator.connection.saveData);
+    function gotowe(im) { if (im._jest) return; im._jest = true; var pok = function () { im.classList.add('jest'); }; if (im.closest('.karta__foto') && im.decode) im.decode().then(pok, pok); else pok(); }
+    [].forEach.call(stos.querySelectorAll('.karta__foto img, .otwor img'), function (im) {
+      im.setAttribute('data-zdj', '');
+      if (im.complete && im.naturalWidth) gotowe(im);
+      else { im.addEventListener('load', function () { gotowe(im); }); im.addEventListener('error', function () { im._jest = true; im.classList.add('jest'); }); }
+    });
+    stos.classList.add('zdj-on');
+    function pompuj() {
+      if (oszcz) return;   // gość prosi przeglądarkę o oszczędzanie danych: zostaje zwykłe leniwe wczytywanie
+      // bez zdjęć już wczytanych, takich, których ten układ nie pokazuje, i bez miniatur długiej listy zamówień
+      var lista = [].filter.call(stos.querySelectorAll('img[loading="lazy"]'), function (im) { return !im._brane && !(im.complete && im.naturalWidth) && im.offsetParent && !im.closest('#zamowienia-app'); });
+      while (wToku < 4) {
+        var naj = -1, najW = 1e9;
+        lista.forEach(function (im, i) {
+          var duze = !!im.closest('.karta__foto'), o = karty.indexOf(im.closest('.karta')) - aktK;
+          if (o < -1 || o > 2 || (o > 1 && !duze) || (o && im.closest('.rama__app'))) return;   // okno wyprzedzenia; kolejne strony karty menu dopiero na jej własnej karcie
+          var w = (o < 0 ? 40 : o * 10) + (duze ? 0 : 4);                                         // najpierw to, co najbliżej; duże kadry przed kołami
+          if (w < najW) { najW = w; naj = i; }
+        });
+        if (naj < 0) return;
+        bierz(lista.splice(naj, 1)[0]);
+      }
+    }
+    function bierz(im) {
+      var raz = false, koniec = function () { if (raz) return; raz = true; wToku--; pompuj(); };
+      im._brane = true; wToku++;
+      im.addEventListener('load', koniec); im.addEventListener('error', koniec);
+      im.loading = 'eager';
+      setTimeout(koniec, 15000);   // zawieszone pobieranie nie blokuje kolejki
+    }
+
+    /* —— wejścia treści kart: element wchodzi sam, gdy wjedzie w okno (przewijanie decyduje tylko, kiedy); raz, potem zostaje.
+          Po skoku z paska wejścia czekają, aż zejdzie kurtyna —— */
+    var WEJ = '.pory-uklad__lewa > *, .pora, .pory__przypis, .kartka-obiekt, .tresc--dol > :not(.dania-kola):not(.kontakt__kol):not(.bar__tekst):not(.rez__tekst):not(.rez__otwor), .dania-kola > li, ' +
+              '.rama__gora > div > *, .rama__gora > .lead, .rama__app, .rama__druk, .bar__tekst > :not(.bar__kola), .rez__tekst > *, .kontakt__kol > div';
+    var czekaja = [], wSkoku = false;
+    function wejdz(el, i) {
+      var k = el.closest('.karta'); if (k) k.classList.add('wej-k');
+      el.style.setProperty('--wej-o', Math.min(i, 6) * 70 + 'ms'); el.classList.add('wej');
+      setTimeout(function () { el.removeAttribute('data-wej'); el.classList.remove('wej'); el.style.removeProperty('--wej-o'); }, 2700 + Math.min(i, 6) * 70);   // element wraca do własnych przejść
+    }
+    function puscWejscia() { czekaja.splice(0).forEach(wejdz); }
+    if (!redukcja && 'IntersectionObserver' in window) {
+      var ioW = new IntersectionObserver(function (es) {
+        var nowe = es.filter(function (e) {
+          if (!e.isIntersecting) return false;
+          var r = e.boundingClientRect;
+          if (e.target.getAttribute('data-wej') === 'otwor') return r.top + r.height / 2 <= innerHeight + 2;   // koło: gdy jego środek jest w oknie (zamknięte koło to punkt w środku — innego sygnału nie będzie)
+          return e.intersectionRatio >= 0.12 || e.intersectionRect.height >= 100;                               // próg także w pikselach: bardzo wysoki element (lista zamówień) nigdy nie pokaże 12% siebie naraz
+        }).map(function (e) { ioW.unobserve(e.target); return e.target; });
+        nowe.sort(function (a, b) { return a.compareDocumentPosition(b) & 4 ? -1 : 1; });   // w kolejności czytania
+        if (wSkoku) czekaja = czekaja.concat(nowe); else nowe.forEach(wejdz);
+      }, { threshold: [0, 0.02, 0.12, 0.5], rootMargin: '0px 0px -6% 0px' });
+      karty.slice(1).forEach(function (k) {
+        [].forEach.call(k.querySelectorAll(WEJ), function (el) { el.setAttribute('data-wej', el.matches('.rama__app') || getComputedStyle(el).transform !== 'none' ? 'zanik' : 'tekst'); ioW.observe(el); });
+        [].forEach.call(k.querySelectorAll('.otwor'), function (el) { el.setAttribute('data-wej', 'otwor'); ioW.observe(el); });
+      });
+      stos.classList.add('wej-on');
+    }
+
+    /* —— odnośniki w obrębie strony (pasek, dolna nawigacja, przyciski kart): zamiast przelatywać przez wszystkie karty po drodze,
+          treść ściemnia się, strona przeskakuje i rozjaśnia w nowym miejscu; blisko celu wystarcza zwykłe płynne przewinięcie —— */
+    var kurtyna = d.body.appendChild(d.createElement('div')); kurtyna.className = 'kurtyna'; kurtyna.setAttribute('aria-hidden', 'true');
+    function skocz(cel, hasz) {
+      var y = cel.offsetTop, ki = kotwice.indexOf(cel);
+      var dojedz = function (jak) {   // najpierw wpis w historii — przeglądarka zapamiętuje przy nim miejsce, z którego wychodzimy, i „Wstecz” tam wraca (zapisany po przewinięciu pamiętałby już cel) — potem przewinięcie
+        try { if (location.hash !== hasz) history.pushState(null, '', hasz); } catch (x) {}
+        scrollTo({ top: y, behavior: jak });
+        cel.setAttribute('tabindex', '-1'); cel.focus({ preventScroll: true });
+      };
+      if (redukcja) { dojedz('instant'); return; }
+      if (Math.abs(y - scrollY) < innerHeight * 1.2) { dojedz('smooth'); return; }
+      if (wSkoku) return; wSkoku = true;
+      if (ki >= 0) { aktK = ki; pompuj(); }   // zdjęcia celu zaczynają się wczytywać już podczas ściemniania
+      kurtyna.classList.add('jest');
+      setTimeout(function () {
+        dojedz('instant');
+        var pierwsze = ki >= 0 && [].filter.call(karty[ki].querySelectorAll('.karta__foto img'), function (im) { return im.offsetParent; })[0], t0 = performance.now();
+        (function czekaj() {   // odsłoń, gdy duże zdjęcie celu jest gotowe (najdłużej 1,2 s)
+          var ile = performance.now() - t0;
+          if (ile > 1200 || (ile > 90 && (!pierwsze || pierwsze._jest))) { kurtyna.classList.remove('jest'); wSkoku = false; setTimeout(puscWejscia, 180); return; }
+          requestAnimationFrame(czekaj);
+        })();
+      }, 300);
+    }
+    d.addEventListener('click', function (e) {
+      var a = e.target.closest && e.target.closest('a[href^="#"]');
+      if (!a || e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || !a.closest('.stos, .pasek, .dolny, .pomin')) return;   // warstwy i „O nas” zostają po staremu
+      var cel = d.getElementById(a.getAttribute('href').slice(1)); if (!cel || !cel.classList.contains('kotwica')) return;                        // „#o-nas” otwiera widok, nie kartę
+      e.preventDefault(); skocz(cel, a.getAttribute('href'));
+    });
+
+    // Okno pierwszego ekranu: przewijanie decyduje tylko o tym, KIEDY okno się otwiera (strona ruszyła z góry) i zamyka
+    // (wróciła na samą górę). Sam ruch prowadzi zegar — stałe, łagodne tempo, zawsze do końca. Wcześniej promień okna
+    // szedł za przewijaniem i scenę dało się zostawić w połowie (koło na pół ekranu, bez hasła).
+    var irysCel = null, irysJest = 0, irysTok = 0;
+    function irys(cel, odRazu) {
+      var tok = ++irysTok, od = irysJest, t0 = 0;
+      var ustaw = function (v) { irysJest = v; scena.style.setProperty('--iris', v.toFixed(4)); };
+      irysCel = cel;
+      if (odRazu) { ustaw(cel); return; }
+      requestAnimationFrame(function krok(teraz) {
+        if (tok !== irysTok) return;   // nowszy ruch przejął okno
+        t0 = t0 || teraz;
+        var x = clamp((teraz - t0) / 1300), e = 1 - Math.pow(1 - Math.pow(x, 1.5), 3);   // szybki start, długie miękkie wyhamowanie (jak --ruch): koło jest na całym ekranie po ok. 0,45 s, potem zdjęcie spokojnie się układa
+        ustaw(od + (cel - od) * e);
+        if (x < 1) requestAnimationFrame(krok);
+      });
+    }
+
     function klatka() {
       czeka = false;
       var vh = innerHeight;
-      pasek.classList.toggle('pasek--tlo', scrollY > vh * 0.15);   // zanim rosnące okno wejdzie pod logo i nawigację
-      var akt = ''; kotwice.forEach(function (k) { if (k.offsetTop <= scrollY + vh * 0.5) akt = k.id; });
+      var ruszyla = scrollY > (irysCel ? 6 : 24);   // z zapasem w obie strony: drgnięcie przy samej górze nie przełącza okna tam i z powrotem
+      pasek.classList.toggle('pasek--tlo', ruszyla);   // tło paska razem z otwarciem okna — rosnące zdjęcie nie wchodzi pod logo i nawigację
+      var akt = '', ak = 0; kotwice.forEach(function (k, i) { if (k.offsetTop <= scrollY + vh * 0.5) { akt = k.id; ak = i; } });
       nav.forEach(function (a) { if (a.getAttribute('href') === '#' + akt) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+      scena.classList.toggle('scena--bez-dalej', scrollY > vh * 0.28);   // podpowiedź „przewiń” gaśnie, gdy następna karta zaczyna wjeżdżać
+      if (ak !== aktK) { aktK = ak; pompuj(); }
       if (redukcja) return;
 
       var tops = karty.map(function (k) { return k.getBoundingClientRect().top; });   // najpierw wszystkie odczyty, potem zapisy
-      var ir = clamp(scrollY / (0.6 * vh)); scena.style.setProperty('--iris', (ir * ir).toFixed(4));
+      if (+ruszyla !== irysCel) irys(+ruszyla, irysCel === null);   // po wczytaniu w środku strony okno jest otwarte od razu
       karty.forEach(function (k, i) {
         var q = +clamp(1 - tops[i] / vh).toFixed(3);                                       // ile karty już wjechało
         var p = i + 1 < karty.length ? +clamp(1 - tops[i + 1] / vh).toFixed(3) : 0;       // ile przykryła ją następna
@@ -1312,7 +1465,8 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(okno);
     new ResizeObserver(okno).observe(tekst);   // blok tekstu zmienia wysokość z każdym krojem dochodzącym z sieci (przyciski i hasło łamią się inaczej) — okno dopasowuje się od razu, nie dopiero po ostatnim kroju
     window.ENKLAWA.okno = okno;   // część B woła po zmianie koszyka: pasek „Koszyk” przesuwa blok tekstu pierwszego ekranu
-    okno(); klatka();
+    okno(); klatka(); pompuj();
+    addEventListener('load', pompuj); setTimeout(pompuj, 1800);   // gdyby zdarzenie load się spóźniało
   })();
 
   /* —— widok „O nas”: otwarcie i zamknięcie wynikają wyłącznie z adresu (#o-nas) —— */
