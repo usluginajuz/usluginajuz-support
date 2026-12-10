@@ -14,6 +14,7 @@ const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
 const ResetPassword = lazy(() => import('./pages/ResetPassword'));
 const Terms = lazy(() => import('./pages/Terms'));
 const Verify = lazy(() => import('./pages/Verify'));
+const Widget = lazy(() => import('./pages/Widget'));
 
 function ScrollToTop() {
   const { pathname } = useLocation();
@@ -42,6 +43,10 @@ const ROUTE_META: Record<string, { title: string; description: string }> = {
     description:
       'Aplikacja pomocnicza na firmowy telefon z Androidem dla firm korzystających z Timelly. Instalacja i parowanie z kontem firmowym.',
   },
+  '/widget': {
+    title: 'Rezerwacja na Twojej stronie — Timelly',
+    description: 'Jak wstawić rezerwację Timelly na stronę firmy: gotowy kod do wklejenia i dobór kolorów.',
+  },
   '/contact': {
     title: 'Kontakt — Timelly',
     description: 'Masz pytanie, sugestię lub potrzebujesz pomocy z Timelly? Napisz do nas.',
@@ -69,8 +74,9 @@ function RouteMeta() {
     document.title = meta.title;
     document.querySelector('meta[name="description"]')?.setAttribute('content', meta.description);
     // /bramka: strona tylko do dystrybucji APK dla wdrożonych firm — poza indeksem Google
+    // /widget: instrukcja wysyłana firmom linkiem — też poza indeksem
     let robots = document.querySelector('meta[name="robots"]');
-    if (pathname === '/bramka') {
+    if (pathname === '/bramka' || pathname === '/widget') {
       if (!robots) {
         robots = document.createElement('meta');
         robots.setAttribute('name', 'robots');
@@ -110,6 +116,7 @@ export default function App() {
           <Route path="/verify" element={<Verify />} />
           <Route path="/delete-account" element={<DeleteAccount />} />
           <Route path="/bramka" element={<Bramka />} />
+          <Route path="/widget" element={<Widget />} />
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/contact" element={<Contact />} />
