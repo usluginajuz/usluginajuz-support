@@ -605,6 +605,24 @@ img { max-width: 100%; }
        padding: 0 max(24px, env(safe-area-inset-right, 0px)) calc(18px + env(safe-area-inset-bottom, 0px)) max(24px, env(safe-area-inset-left, 0px));
        border-radius: var(--r-arkusz) var(--r-arkusz) 0 0; box-shadow: 0 -20px 60px -10px rgb(var(--cien-rgb) / .5); animation: ark-wjazd .28s var(--ruch); }
 .ark--szeroki { max-width: 880px; }
+/* —— rezerwacja w warstwie: ramka Timelly w kolorach lokalu; tło arkusza = tło ramki, więc ramki nie widać jako osobnego okna —— */
+.ark--rez { max-width: min(1180px, 100%); height: min(880px, calc(100svh - env(safe-area-inset-top, 0px) - 28px)); max-height: none; background: var(--noc); color: var(--piana); color-scheme: dark; }
+.ark--rez .ark__h { margin-top: 22px; margin-bottom: 12px; color: var(--piana); }
+.ark--rez .lacze { color: var(--zloto); }
+.ark--rez .ark__x { background: var(--bar); }
+.ark--rez :focus-visible { outline-color: var(--piana); }
+.rez-ramka { flex: 1 1 auto; min-height: 0; margin-inline: -8px; }
+.rez-ramka iframe { display: block; width: 100%; height: 100%; border: 0; background: var(--noc); }
+.rez-ramka__dol { margin: 10px 0 0; color: var(--piana-72); }
+.rez-ramka__dol .lacze { padding: 13px 8px; margin: -13px -8px; }   /* cel dotyku 45 px (wiersz 19 px + 2 × 13); wzór jak w stopce */
+/* zapowiedź nowej karty (strzałka na przyciskach, dopisek na karcie) znika tam, gdzie przycisk otwiera warstwę: skrypt nadał .rez-on i okno ma co najmniej 540 px — ten sam próg co w skrypcie */
+@media (min-height: 540px) { .rez-on .rez-strz, .rez-on .rez__druk p:first-child { display: none; } }
+/* okno zmalało przy otwartej warstwie (obrót telefonu): arkusz oddaje ramce, co może */
+@media (max-height: 539px) {
+  .ark--rez { height: calc(100svh - env(safe-area-inset-top, 0px) - 8px); }
+  .ark--rez .ark__h { margin-top: 12px; margin-bottom: 6px; }
+  .rez-ramka__dol { display: none; }
+}
 .ark-tlo.zamyka { animation: tlo-wyjscie .2s ease-in forwards; }
 .ark-tlo.zamyka .ark { animation: ark-wyjazd .2s ease-in forwards; }
 @keyframes ark-wjazd { from { transform: translateY(100%); } }
@@ -1482,7 +1500,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
         otwartoKliknieciem = true; zrodlo = a;
       } else if (e.target.closest('[data-onas-zamknij]')) zamknij();
     });
-    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && otwarty) zamknij(); });
+    d.addEventListener('keydown', function (e) { if (e.key === 'Escape' && otwarty && !widok.inert) zamknij(); });   // widok nieczynny = nad nim stoi warstwa rezerwacji i Escape zamyka tylko ją
 
     function zamknij() {
       if (!otwartoKliknieciem) { location.hash = '#start'; return; }
@@ -1677,13 +1695,13 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
     var gora = stos[stos.length - 1]; if (!gora) return;
     if (e.key === 'Escape') { e.preventDefault(); zamknijWarstwe(gora); } else if (gora.klawisz) gora.klawisz(e);
   });
-  function arkusz(o) {   // o: { klasa, tytulId, html, wraca }
+  function arkusz(o) {   // o: { klasa, tytulId, html, wraca, trzyma } — trzyma: nie zamyka go kliknięcie w tło ani drugie kliknięcie podwójnego kliknięcia
     var tlo = d.createElement('div'), naTle = false;
     tlo.className = 'warstwa ark-tlo'; tlo.setAttribute('role', 'dialog'); tlo.setAttribute('aria-modal', 'true'); tlo.setAttribute('aria-labelledby', o.tytulId);
     tlo.innerHTML = '<div class="ark papier ' + (o.klasa || '') + '"><button type="button" class="kolo-btn ark__x" data-zamknij aria-label="Zamknij">×</button>' + o.html + '</div>';
     var wst = otworzWarstwe(tlo, 'arkusz', o.wraca);
     tlo.addEventListener('pointerdown', function (e) { naTle = e.target === tlo; });   // przeciągnięcie zaznaczenia z arkusza na tło nie zamyka
-    tlo.addEventListener('click', function (e) { if ((e.target === tlo && naTle) || e.target.closest('[data-zamknij]')) zamknijWarstwe(wst); });
+    tlo.addEventListener('click', function (e) { if ((e.target === tlo && naTle && !o.trzyma) || (e.target.closest('[data-zamknij]') && !(o.trzyma && e.detail > 1))) zamknijWarstwe(wst); });   // e.detail > 1: drugie kliknięcie podwójnego kliknięcia w przycisk, pod którym stanął krzyżyk
     wst.ark = tlo.firstChild;
     return wst;
   }
@@ -2056,6 +2074,31 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
   }
 
   /* —— karta baru: tylko do czytania —— */
+  /* —— rezerwacja: ramka Timelly w warstwie zamiast nowej karty ——
+     Bez skryptu i poza adresami z listy niżej przyciski zostają zwykłymi odnośnikami do nowej karty — tak, jak zatwierdzili właściciele.
+     Okno podglądu na claude.ai nie osadza innych witryn, więc tam warstwa stałaby pusta.
+     shortcut: adresy z ramką wpisane na sztywno (timelly.pl, localhost, plik z dysku); gdy strona stanie pod własną domeną lokalu, dopisz ją tutaj. */
+  var REZ_LINK = 'https://app.timelly.pl/Dokx8nYR',
+      REZ_RAMKA = 'https://app.timelly.pl/company/ada7e2ee-249d-45a3-b3cf-74048c58691b?embed=1&menu=0&bg=15100B&accent=E8A04E&text=F4ECDF',
+      rezWolno = location.protocol === 'file:' || /(^|\.)timelly\.pl$|^localhost$|^127\.0\.0\.1$/.test(location.hostname),
+      rezWysoko = matchMedia('(min-height: 540px)');   // niżej (telefon poziomo) ramka miałaby ok. 380 px albo mniej — przycisk zostaje odnośnikiem; ten sam próg mają style
+  if (rezWolno) {
+    d.documentElement.classList.add('rez-on');
+    [].forEach.call(d.querySelectorAll('a[href="' + REZ_LINK + '"]'), function (a) {
+      a.setAttribute('data-rezerwacja', '');
+      var m = /\s*↗\s*$/.exec(a.textContent), strz;   // strzałka zapowiada nową kartę: zostaje w kodzie, a chowają ją style
+      if (m) { strz = d.createElement('span'); strz.className = 'rez-strz'; strz.textContent = m[0]; a.textContent = a.textContent.slice(0, m.index); a.appendChild(strz); }
+    });
+  }
+  function otworzRezerwacje(zrodlo) {
+    kom.classList.remove('widac');   // dymek „Dodano…” nie zasłania ramki
+    var wst = arkusz({ klasa: 'ark--rez', tytulId: 'rez-tytul', wraca: zrodlo, trzyma: true /* rezerwacja w toku nie ginie od kliknięcia obok */, html: '<h3 class="h ark__h" id="rez-tytul">' + w('rezerwacja stolika') + '</h3><div class="rez-ramka"></div>' +
+      '<p class="maly rez-ramka__dol">Rezerwację prowadzi Timelly. <a class="lacze" href="' + REZ_LINK + '" target="_blank" rel="noopener">Otwórz w nowej karcie ↗</a></p>' });
+    var r = d.createElement('iframe'); r.src = REZ_RAMKA; r.title = 'Rezerwacja online'; r.setAttribute('allow', 'otp-credentials; clipboard-write');
+    wst.ark.querySelector('.rez-ramka').appendChild(r);
+    var onas = d.getElementById('widok-o-nas');   // rezerwacja otwarta z „O nas”: widok pod warstwą nie przyjmuje Tab ani Escape
+    onas.inert = true; wst.poZamknieciu = function () { onas.inert = false; };
+  }
   function otworzBar(zrodlo) {
     arkusz({ klasa: 'ark--szeroki', tytulId: 'bar-tytul', wraca: zrodlo, html: '<div class="ark__przewin"><h3 class="h ark__h" id="bar-tytul">' + w('karta baru') + '</h3><div class="barkarta">' + dzialy('bar').map(function (k) {
       var wiersze = wDziale[k.id].map(function (p) {
@@ -2077,6 +2120,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
     else if ((t = e.target.closest('[data-karta]'))) otworzKarte(t.getAttribute('data-karta'), t);
     else if ((t = e.target.closest('[data-powieksz]'))) otworzKarte(mk.nr, t);
     else if ((t = e.target.closest('[data-karta-baru]'))) otworzBar(t);
+    else if ((t = e.target.closest('a[data-rezerwacja]')) && rezWysoko.matches && !e.button && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); otworzRezerwacje(t); }   // z klawiszem, środkowym przyciskiem albo w niskim oknie dalej otwiera nową kartę
     else if ((t = e.target.closest('a[data-zakladka]'))) ustawZakladke(t.getAttribute('data-zakladka'));   // przejście do #zamowienia zostaje przeglądarce
     else if ((t = e.target.closest('[data-akcja]'))) {
       var akcja = t.getAttribute('data-akcja');
