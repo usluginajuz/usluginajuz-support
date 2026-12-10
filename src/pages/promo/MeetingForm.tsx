@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
+import { CONTACT_PHONE } from '../../lib/constants';
+import { isHoliday } from './AppScreens';
 import { Countdown, pad, PROMO_END } from './shared';
 
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
@@ -22,16 +24,34 @@ const longDate = (day: string) => {
   return `${wd[0].toUpperCase()}${wd.slice(1)}, ${d.getDate()} ${MONTHS_GEN[d.getMonth()]}`;
 };
 
-/** Komórki miesiąca w siatce pon–nd; null = pole przed pierwszym dniem. */
-function monthCells(year: number, month: number): (string | null)[] {
+/** Pełne tygodnie pon–nd miesiąca razem z dniami sąsiednich miesięcy, jak w kalendarzu apki. */
+function monthCells(year: number, month: number): string[] {
   const d = new Date(year, month, 1, 12);
-  const cells: (string | null)[] = Array((d.getDay() + 6) % 7).fill(null);
-  for (; d.getMonth() === month; d.setDate(d.getDate() + 1)) cells.push(isoDay(d));
+  d.setDate(1 - ((d.getDay() + 6) % 7));
+  const cells: string[] = [];
+  do {
+    for (let i = 0; i < 7; i++, d.setDate(d.getDate() + 1)) cells.push(isoDay(d));
+  } while (d.getMonth() === month);
   return cells;
 }
 
 /** dzień → wolne pełne godziny */
 type Slots = Map<string, number[]>;
+
+/** Kropka słownie dla czytnika ekranu: kolor nie może być jedynym nośnikiem. */
+const DOTS = { wolne: 'wolne terminy', malo: 'mało wolnych terminów' };
+
+/**
+ * Kropka dnia jak computeDotColor w apce: ponad połowa wolnych godzin → zielona, połowa i mniej → pomarańczowa.
+ * Dzień bez wolnych godzin dostaje null: w danych nie różni się od nieczynnego, więc nie zgadujemy czerwonej.
+ * shortcut: baza zwraca same wolne godziny bez grafiku, więc pojemność dnia to najwięcej wolnych godzin w jednym
+ * wczytanym dniu (dzień w całości wolny); gdy get_landing_free_slots zacznie zwracać godziny pracy, liczyć z nich.
+ */
+function dayDot(free: Slots, day: string): keyof typeof DOTS | null {
+  const n = free.get(day)?.length ?? 0;
+  if (!n) return null;
+  return n / Math.max(...[...free.values()].map((h) => h.length)) > 0.5 ? 'wolne' : 'malo';
+}
 
 /**
  * Wolne terminy liczy baza z grafiku ukrytej firmy w Timelly: admin ustawia tam godziny pracy i wolne jak w każdej
@@ -49,15 +69,30 @@ async function loadSlots(): Promise<Slots> {
   return slots;
 }
 
+/**
+ * Numer bez prefiksu kraju. Prefiks (+48, 48, 0048) odpada dopiero z pełnego numeru: z wklejki, z podpowiedzi
+ * przeglądarki albo po wpisaniu ostatniej cyfry. Wpisywany z prefiksem mieści się w polu cały, bo ucięty do 9 cyfr
+ * („485775549”) przeszedłby jako numer; 9 cyfr numeru z Radomia (48…) zostaje nietknięte.
+ */
+const phoneDigits = (v: string) => {
+  const d = v.replace(/\D/g, '');
+  if (/^(00)?48\d{9}$/.test(d)) return d.slice(-9);
+  const prefix = /^(00)?48/.exec(d)?.[0].length ?? 0;
+  return d.slice(0, prefix ? prefix + 8 : 9);
+};
+
+const PHONE_SHOWN = CONTACT_PHONE.replace(/^\+48(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
+
 type Status = 'idle' | 'sending' | 'done' | 'taken' | 'error';
 
 /**
- * Zapis na pokaz Timelly u salonu: dzień, godzina, nazwa i adres salonu, telefon opcjonalnie.
+ * Zapis na pokaz Timelly u salonu: dzień, godzina, nazwa i adres salonu, telefon.
  * Bez konta: book_landing_meeting zapisuje wizytę w kalendarzu ukrytej firmy i zgłoszenie w firm_leads
  * („Numery firm z landingu” u admina).
  */
 export default function MeetingForm() {
   const [slots, setSlots] = useState<Slots | 'error' | null>(null);
+  const [near, setNear] = useState(false);
   const [monthIdx, setMonthIdx] = useState(0);
   const [day, setDay] = useState<string | null>(null);
   const [hour, setHour] = useState<number | null>(null);
@@ -77,6 +112,7 @@ export default function MeetingForm() {
       ([entry]) => {
         if (!entry.isIntersecting) return;
         io.disconnect();
+        setNear(true);
         loadSlots().then(
           (s) => alive && setSlots(s),
           () => alive && setSlots('error'),
@@ -101,11 +137,12 @@ export default function MeetingForm() {
   const mi = Math.min(monthIdx, months.length - 1);
   const [year, month] = months[mi].split('-').map(Number);
   const hours = day ? (free.get(day) ?? []) : [];
+  const today = isoDay(new Date());
   const ended = Date.now() >= PROMO_END;
 
   const nameOk = name.trim().length >= 2;
   const addressOk = address.trim().length >= 5;
-  const phoneOk = digits.length === 0 || digits.length === 9;
+  const phoneOk = digits.length === 9;
   const ready = day !== null && hour !== null && nameOk && addressOk && phoneOk;
 
   function pickDay(d: string) {
@@ -124,7 +161,7 @@ export default function MeetingForm() {
         p_at: `${day}T${pad(hour)}:00:00`,
         p_salon_name: name.trim(),
         p_address: address.trim(),
-        p_phone: digits || null,
+        p_phone: digits,
       });
       const res = data as { success?: boolean; error_code?: string } | null;
       if (!error && res?.success) {
@@ -150,7 +187,11 @@ export default function MeetingForm() {
         : !nameOk || !addressOk
           ? 'Wpiszcie nazwę i adres salonu'
           : !phoneOk
-            ? 'Dokończcie numer albo go usuńcie'
+            ? digits.length > 9
+              ? 'Sprawdźcie numer telefonu'
+              : digits
+                ? 'Dokończcie numer telefonu'
+                : 'Wpiszcie numer telefonu'
             : `Umawiam: ${shortDate(day)}, ${hour}:00`;
 
   return (
@@ -166,6 +207,9 @@ export default function MeetingForm() {
           <span className="chip jasny">
             Zapisy kończą się za <Countdown />
           </span>
+          <p className="zadzwon">
+            Wolicie zadzwonić? <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>
+          </p>
         </div>
 
         <div className="karta" ref={cardRef}>
@@ -185,7 +229,8 @@ export default function MeetingForm() {
               <p>
                 Spotkanie umówione przed końcem roku, więc pół roku za 0 zł od startu systemu jest Wasze. Gdyby coś się
                 zmieniło, napiszcie na{' '}
-                <a href="mailto:support@timelly.pl">support@timelly.pl</a>.
+                <a href="mailto:support@timelly.pl">support@timelly.pl</a> albo zadzwońcie:{' '}
+                <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>.
               </p>
             </div>
           ) : ended ? (
@@ -199,52 +244,64 @@ export default function MeetingForm() {
             <form className="formularz" onSubmit={submit} noValidate>
               <fieldset>
                 <legend>Dzień</legend>
-                <div className="kal-glowa">
-                  <button
-                    type="button"
-                    className="kal-strzalka"
-                    onClick={() => setMonthIdx(mi - 1)}
-                    disabled={mi === 0}
-                    aria-label="Poprzedni miesiąc"
-                  >
-                    ‹
-                  </button>
-                  <b>
-                    {MONTHS[month - 1]} {year}
-                  </b>
-                  <button
-                    type="button"
-                    className="kal-strzalka"
-                    onClick={() => setMonthIdx(mi + 1)}
-                    disabled={mi >= months.length - 1}
-                    aria-label="Następny miesiąc"
-                  >
-                    ›
-                  </button>
-                </div>
-                <div className="kal-siatka">
-                  {['pon', 'wt', 'śr', 'czw', 'pt', 'sob', 'nd'].map((d) => (
-                    <span className="dt" key={d}>
-                      {d}
-                    </span>
-                  ))}
-                  {monthCells(year, month - 1).map((d, i) =>
-                    d ? (
-                      <button
-                        type="button"
-                        key={d}
-                        className="dzien"
-                        disabled={!free.has(d)}
-                        aria-pressed={day === d}
-                        aria-label={longDate(d)}
-                        onClick={() => pickDay(d)}
-                      >
-                        {parseDay(d).getDate()}
-                      </button>
-                    ) : (
-                      <span key={`pusty-${i}`} />
-                    ),
-                  )}
+                {/* kalendarz z apki (AppointmentCalendar): kółka, kropki dostępności, w trakcie wczytywania pulsują
+                    (dopiero blisko ekranu: 22 animacje daleko pod ekranem podwajały pracę strony w spoczynku) */}
+                <div className={slots === null && near ? 'kal laduje' : 'kal'}>
+                  <div className="kal-gl">
+                    <button
+                      type="button"
+                      className="kal-str"
+                      onClick={() => setMonthIdx(mi - 1)}
+                      disabled={mi === 0}
+                      aria-label="Poprzedni miesiąc"
+                    >
+                      <i className="kal-prev" />
+                    </button>
+                    <b className="kal-mies" aria-live="polite">
+                      {MONTHS[month - 1]} {year}
+                    </b>
+                    <button
+                      type="button"
+                      className="kal-str"
+                      onClick={() => setMonthIdx(mi + 1)}
+                      disabled={mi >= months.length - 1}
+                      aria-label="Następny miesiąc"
+                    >
+                      <i className="kal-next" />
+                    </button>
+                  </div>
+                  <div className="kal-siatka">
+                    {['Pn', 'Wt', 'Śr', 'Cz', 'Pt', 'So', 'Nd'].map((d) => (
+                      <span className="kal-dt" key={d}>
+                        {d}
+                      </span>
+                    ))}
+                    {monthCells(year, month - 1).map((d) => {
+                      // miniony albo z sąsiedniego miesiąca: szary, bez kropki
+                      const off = d < today || d.slice(0, 7) !== months[mi];
+                      const dot = off ? null : dayDot(free, d);
+                      const holiday = !off && isHoliday(parseDay(d));
+                      // po wczytaniu dzień bez wolnej godziny wygląda jak nieczynny w apce: szara liczba i szara kropka
+                      const closed = !off && slots !== null && !dot;
+                      const cls = ['kal-dzien', off && 'wyl', !off && d === today && 'dzis', holiday && 'swieto', closed && 'niedost'];
+                      const label = [longDate(d), holiday && 'święto', dot ? DOTS[dot] : closed && slots instanceof Map && 'brak wolnych terminów'];
+                      return (
+                        <button
+                          type="button"
+                          key={d}
+                          className={cls.filter(Boolean).join(' ')}
+                          disabled={!dot}
+                          aria-pressed={day === d}
+                          aria-current={d === today ? 'date' : undefined}
+                          aria-label={label.filter(Boolean).join(', ')}
+                          onClick={() => pickDay(d)}
+                        >
+                          <span className="kal-kolo">{parseDay(d).getDate()}</span>
+                          {off ? null : <i className={dot ? `kal-kropka ${dot}` : 'kal-kropka'} />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
                 {slots === 'error' ? (
                   <p className="blad" role="alert">
@@ -294,7 +351,7 @@ export default function MeetingForm() {
                 <legend>Salon</legend>
                 <label>
                   Nazwa salonu
-                  <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" maxLength={120} />
+                  <input value={name} onChange={(e) => setName(e.target.value)} autoComplete="organization" maxLength={120} required />
                 </label>
                 <label>
                   Adres
@@ -304,12 +361,11 @@ export default function MeetingForm() {
                     autoComplete="street-address"
                     placeholder="ul. Lipowa 1, Białystok"
                     maxLength={200}
+                    required
                   />
                 </label>
                 <label>
-                  <span>
-                    Telefon <small>(jeśli chcecie)</small>
-                  </span>
+                  Telefon
                   <span className="tel">
                     <span>+48</span>
                     <input
@@ -318,7 +374,8 @@ export default function MeetingForm() {
                       autoComplete="tel-national"
                       placeholder="123 456 789"
                       value={digits}
-                      onChange={(e) => setDigits(e.target.value.replace(/\D/g, '').slice(0, 9))}
+                      onChange={(e) => setDigits(phoneDigits(e.target.value))}
+                      required
                     />
                   </span>
                 </label>

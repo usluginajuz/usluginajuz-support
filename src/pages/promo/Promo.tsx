@@ -6,7 +6,7 @@ import FirmsWall from './FirmsWall';
 import HeroCountdown from './HeroCountdown';
 import MeetingForm from './MeetingForm';
 import Receipt from './Receipt';
-import { LogoMark } from './shared';
+import { LogoMark, useSceneStops } from './shared';
 import Steps from './Steps';
 import './promo.css';
 
@@ -17,11 +17,15 @@ import './promo.css';
  */
 export default function Promo() {
   const [scrolled, setScrolled] = useState(false);
+  // stoper → „10 minut” → ściana firm → „Twój salon” → początek rachunku; dalej strona przewija się swobodnie
+  useSceneStops(4);
 
   useEffect(() => {
     const onScroll = () => setScrolled(scrollY > 8);
     onScroll();
     addEventListener('scroll', onScroll, { passive: true });
+    // adres z kotwicą (timelly.pl/#aplikacja): przeglądarka szuka jej, zanim strona się wyrenderuje, więc zostawała na górze
+    if (location.hash.length > 1) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
     // tło płótna pod ciemnym pierwszym ekranem: bez białego paska przy przeciąganiu strony na iPhonie
     document.documentElement.style.backgroundColor = '#0f1022';
     return () => {
@@ -36,7 +40,12 @@ export default function Promo() {
         <header className={scrolled ? 'pasek z-tlem' : 'pasek'}>
           <a className="marka" href="#">
             <LogoMark />
-            Timelly
+            <span>Timelly</span>
+          </a>
+          {/* wejście dla klientów i firm, które już są w Timelly: cichy link do dolnej sekcji, żeby salon z reklamy nie wziął go za krok oferty */}
+          <a className="pasek-apka" href="#aplikacja">
+            <span>Otwórz aplikację</span>
+            <span>Aplikacja</span>
           </a>
           <a className="btn" href="#termin">
             Umów spotkanie
@@ -54,7 +63,7 @@ export default function Promo() {
           <MeetingForm />
         </main>
       </div>
-      <section className="bg-white px-5 py-16 text-center dark:bg-[#0a0a14]">
+      <section id="aplikacja" className="bg-white px-5 py-16 text-center dark:bg-[#0a0a14]">
         <h2 className="text-2xl font-bold tracking-tight text-ink dark:text-white">Szukasz wizyty, a nie programu dla salonu?</h2>
         <p className="mx-auto mt-3 max-w-md text-[15px] text-neutral-600 dark:text-neutral-400">
           Timelly dla klientów: znajdź salon w Białymstoku, wybierz termin i gotowe. Bez dzwonienia.
@@ -62,6 +71,8 @@ export default function Promo() {
         <div className="mt-8">
           <StoreButtons />
         </div>
+        {/* podpis wymagany przez zasady użycia zdjęć JPL (galaktyka na pierwszym ekranie, galaktyka/ZRODLO.md) */}
+        <p className="mt-12 text-xs text-neutral-500 dark:text-neutral-400">Zdjęcie galaktyki: Courtesy NASA/JPL-Caltech</p>
       </section>
       <Footer />
     </>

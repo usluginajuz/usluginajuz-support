@@ -1,17 +1,24 @@
 import Reveal from '../../components/Reveal';
+import MigrationScene from './MigrationScene';
 import { Countdown } from './shared';
 
-/** Jak przejść do Timelly: spotkanie umówione do końca roku, dane przenosimy my, start w styczniu albo lutym. */
+/**
+ * Jak przejść do Timelly: spotkanie umówione do końca roku, dane przenosimy my, start w styczniu albo lutym.
+ * Obok tekstu telefon: wizyty z poprzedniego systemu wskakują do kalendarza.
+ */
 export default function Steps() {
   return (
     <section className="przejscie">
-      <div className="przejscie-glowa">
-        <p className="nadtytul">Przejście z innego systemu</p>
-        <h2>Przeniesiemy Wasze dane.</h2>
-        <p>
-          Klienci z numerami telefonów, usługi z cenami i wizyty, także te umówione na przyszłość, przejdą do Timelly
-          z Waszego obecnego systemu. Nic nie przepisujecie.
-        </p>
+      <div className="przejscie-gora">
+        <div className="przejscie-glowa">
+          <p className="nadtytul">Przejście z innego systemu</p>
+          <h2>Przeniesiemy Wasze dane.</h2>
+          <p>
+            Klienci z numerami telefonów, usługi z cenami i wizyty, także te umówione na przyszłość, przejdą do Timelly
+            z Waszego obecnego systemu. Nic nie przepisujecie.
+          </p>
+        </div>
+        <MigrationScene />
       </div>
       <ol className="kroki">
         <li>

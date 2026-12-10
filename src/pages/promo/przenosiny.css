@@ -1,0 +1,93 @@
+/* Scenka „29 grudnia → 1 stycznia” w „Przeniesiemy Wasze dane” (MigrationScene.tsx). Ruch z filmu do reklamy
+   (salony-promocja/wideo-1-stycznia/scena.css), czasy i krzywe z apki (timelineMotion.ts, timelineTileMotion.ts).
+   --tap: palec dotyka „Pt. 1”, --T: apka reaguje 0,2 s później. Film czeka 1,4 s; tu telefon jest już w kadrze, więc krócej.
+   Styl bez klatek to stan końcowy (pełny 1 stycznia), klatki grają od stanu „29 grudnia” z wypełnieniem „backwards”. */
+.przenosiny { --tap: 800ms; --T: calc(var(--tap) + 200ms); justify-self: center; }
+
+/* ramka i ekran jak .podglad .tel / .podglad .ekran w promo.css (to samo urządzenie), cień pod jasne tło */
+.przenosiny .tel { --s: .6; padding: 10px; border-radius: calc(47px * var(--s) + 10px); background: #05060f; box-shadow: 0 0 0 1px #1b1c381f, 0 30px 70px #1b1c3833; }
+.przenosiny .ekran { position: relative; width: calc(393px * var(--s)); height: calc(852px * var(--s)); border-radius: calc(47px * var(--s)); overflow: hidden; background: #f5f6fa; }
+/* skala z wysokości okna: telefon z przyciskiem pod nim mieści się pod paskiem strony (180 px = pasek 64 + ramka 20 + przycisk
+   z odstępem 64 + zapas); tan(atan2()) dzieli dwie długości, bez tych funkcji zostaje stałe .6 */
+@supports (width: calc(1px * tan(atan2(100svh - 180px, 852px)))) {
+  .przenosiny .tel { --s: clamp(.5, tan(atan2(100svh - 180px, 852px)), .66); }
+}
+
+/* salon ze scenki ma święta wyłączone: „1” bez czerwieni (CalendarScreen daje ją stylem w linii przez --err) */
+.przenosiny .apka .pd-pig.wybr .pd-num { --err: #fff; }
+/* bez nowej rezerwacji z pokazu: zwykły kafelek, bez plakietki i chipa NEW */
+.przenosiny .apka :is(.kafel-new, .chip-new) { display: none; }
+.przenosiny .apka .kafel.nowa { opacity: 1; }
+.przenosiny .apka .kafel.nowa .kafel-tresc { border: 0; border-left: 3px solid var(--c); }
+
+/* pasek dni: zaznaczenie to osobna warstwa pod napisami (jak w apce), w pigułce „Pt. 1”; przed stuknięciem stoi o --dx w lewo, na „Wt. 29” */
+.przenosiny .apka .pd-pig.wybr { position: relative; background: none; box-shadow: none; }
+.przenosiny .apka :is(.pd-nazwa, .pd-num, .pd-kropka) { position: relative; z-index: 1; }
+.przenosiny .apka .zazn { position: absolute; z-index: 0; inset: -1.5px; border-radius: 16px; background: var(--navy); box-shadow: var(--cien-sm); }
+
+/* data nad osią: stara pigułka do zmiany dnia, potem nowa z częściami przewijanymi jak licznik */
+.przenosiny .apka .tl-data > .data-pig { display: none; }
+.przenosiny .apka .data-stos { display: inline-grid; justify-items: center; }
+.przenosiny .apka .data-stos > * { grid-area: 1 / 1; }
+.przenosiny .apka .data-pig.stara { visibility: hidden; }
+.przenosiny .apka .data-pig.nowa { display: flex; }
+.przenosiny .apka .cz { position: relative; overflow: hidden; }
+.przenosiny .apka .cz > span { display: block; }
+.przenosiny .apka .cz > .wy { position: absolute; left: 0; top: 0; opacity: 0; }
+
+/* pigułki nad siatką: „Brak wizyt tego dnia” na 29 (EmptyDayPill), „Wróć do dzisiaj” na 1 */
+.przenosiny .apka .pill-dzis.pusty { visibility: hidden; }
+.przenosiny .apka .pill-dzis.pusty span { font-weight: 600; color: rgba(17, 24, 39, .8); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* do startu wszystko stoi na pierwszej klatce; !important, bo skrót animation niżej ustawia też stan odtwarzania */
+  .przenosiny.stoi .ekran * { animation-play-state: paused !important; }
+
+  /* wizyty wskakują po kolei: „pop” z apki (sprężyna 380 ms), co 110 ms, żeby było widać każdą */
+  .przenosiny .apka .kafel, .przenosiny .apka .kafel.nowa { animation: pr-wskok 380ms cubic-bezier(.34, 1.56, .64, 1) calc(var(--T) + 150ms + var(--r) * 110ms) backwards; }
+
+  /* zaznaczenie przejeżdża 280 ms, napisy zmieniają kolor w 160 ms */
+  .przenosiny .apka .zazn { animation: pr-zazn 280ms cubic-bezier(.3, 1.25, .5, 1) var(--T) backwards; }
+  .przenosiny .apka .pd-pig.dzis :is(.pd-nazwa, .pd-num) { animation: pr-z-bialego 160ms linear var(--T) backwards; }
+  .przenosiny .apka .pd-pig.wybr .pd-nazwa { animation: pr-nazwa-na-bialo 160ms linear var(--T) backwards; }
+  .przenosiny .apka .pd-pig.wybr .pd-num { animation: pr-num-na-bialo 160ms linear var(--T) backwards; }
+
+  /* ślad palca na „Pt. 1” */
+  .przenosiny .apka .zazn + .stuk { animation: pr-stuk 700ms linear var(--tap) backwards; }
+
+  /* data: części przewijają się 260 ms co 40 ms, stare do góry, nowe od dołu (18 px) */
+  .przenosiny .apka .data-pig.stara { animation: pr-widac 1ms steps(1, end) var(--T) backwards; }
+  .przenosiny .apka .data-pig.nowa { animation: pr-ukryte 1ms steps(1, end) var(--T) backwards; }
+  .przenosiny .apka .cz > span { animation: 260ms cubic-bezier(.2, .8, .2, 1) calc(var(--T) + var(--i) * 40ms) backwards; }
+  .przenosiny .apka .cz > .we { animation-name: pr-wjazd; }
+  .przenosiny .apka .cz > .wy { animation-name: pr-wyjazd; }
+
+  /* pigułki nad siatką */
+  .przenosiny .apka .pill-dzis.pusty { animation: pr-widac 1ms steps(1, end) var(--T) backwards; }
+  .przenosiny .apka .pill-dzis:not(.pusty) { animation: pr-pigulka 220ms cubic-bezier(.2, .8, .2, 1) var(--T) backwards; }
+}
+@keyframes pr-wskok { from { opacity: 0; transform: scale(.8); } }
+@keyframes pr-zazn { from { transform: translateX(var(--dx)); } }
+@keyframes pr-z-bialego { from { color: #fff; } }
+@keyframes pr-nazwa-na-bialo { from { color: var(--t2); } }
+@keyframes pr-num-na-bialo { from { color: var(--t1); } }
+@keyframes pr-stuk { 0% { opacity: 0; transform: scale(1.5); } 27% { opacity: 1; transform: scale(1); } 59% { opacity: 1; transform: scale(.78); } 100% { opacity: 0; transform: scale(1.1); } }
+@keyframes pr-widac { from { visibility: visible; } }
+@keyframes pr-ukryte { from { visibility: hidden; } }
+@keyframes pr-wjazd { from { opacity: 0; transform: translateY(18px); } }
+@keyframes pr-wyjazd { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateY(-18px); } }
+@keyframes pr-pigulka { from { opacity: 0; transform: translateY(-6px); } }
+
+/* „Odtwórz jeszcze raz” jak w „Tak to działa” (apka.css), w kolorach jasnej karty; miejsce zajęte od początku */
+.przenosiny .od-nowa {
+  display: flex; align-items: center; gap: 8px; width: max-content; min-height: 40px; margin: 24px auto 0; padding: 0 18px;
+  border: 1px solid #1b1c3824; border-radius: 999px; background: #fff; color: var(--granat); font: inherit; font-size: 15px; font-weight: 700;
+  cursor: pointer; visibility: hidden; opacity: 0; transition: opacity .4s, visibility 0s .4s, background-color .2s;
+}
+/* naciśnięty z klawiatury zostaje widoczny, żeby fokus nie zniknął razem z nim */
+.przenosiny.koniec .od-nowa, .przenosiny .od-nowa:focus-visible { visibility: visible; opacity: 1; transition: opacity .4s, background-color .2s; }
+.przenosiny .od-nowa:hover { background-color: #e9f0f9; }
+/* bez ruchu scenka od razu stoi na końcu i nie ma czego powtarzać (jak pokaz) */
+@media (prefers-reduced-motion: reduce) {
+  .przenosiny .od-nowa { display: none; }
+}

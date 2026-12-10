@@ -1,27 +1,30 @@
-/** Wszystkie widoczne firmy w Timelly (grudzień 2026). Logo: public/promo/l/<slug>.webp. */
+/**
+ * Wszystkie widoczne firmy w Timelly (grudzień 2026). Logo: public/promo/l/<slug>.webp.
+ * Branżę i miasto (z bazy, 9.12.2026) pokazuje karta firmy w galaktyce na pierwszym ekranie.
+ */
 export const FIRMS = [
-  { slug: 'mona-lisa', name: 'Mona Lisa Barbershop' },
-  { slug: 'em-studio', name: 'Barber Shop eM sTudio' },
-  { slug: 'laura', name: 'Laura Salon Fryzjerski' },
-  { slug: 'ape', name: 'APE barbershop' },
-  { slug: 'czekolada', name: 'Czekolada Solarium' },
-  { slug: 'fuszerka', name: 'Fuszerka Barbershop' },
-  { slug: 'beauty-concept', name: 'Beauty Concept' },
-  { slug: 'podologika', name: 'Podologika' },
-  { slug: 'komnata-fryzur', name: 'Komnata Fryzur' },
-  { slug: 'bilard-house', name: 'Bilard House' },
-  { slug: 'formoza', name: 'Formoza Bilard Club' },
-  { slug: 'massey', name: 'Massey Bilard Club' },
-  { slug: 'enklawa', name: 'Enklawa' },
-  { slug: 'soodi', name: 'Soodi Pierogarnia' },
-  { slug: 'szklanki-i-talerze', name: 'Szklanki i Talerze' },
-  { slug: 'farina', name: 'Farina' },
-  { slug: 'bella-vita', name: 'Bella Vita' },
-  { slug: 'geba-w-niebie', name: 'Gęba w niebie' },
-  { slug: 'ziemniaczek', name: 'Ziemniaczek' },
-  { slug: 'kjm', name: 'KJM Rent a Car' },
-  { slug: 'rent-moto', name: 'Rent Moto Białystok' },
-  { slug: 'autostach', name: 'Autostach' },
+  { slug: 'mona-lisa', name: 'Mona Lisa Barbershop', kind: 'Barber', city: 'Białystok' },
+  { slug: 'em-studio', name: 'Barber Shop eM sTudio', kind: 'Barber', city: 'Białystok' },
+  { slug: 'laura', name: 'Laura Salon Fryzjerski', kind: 'Fryzjer', city: 'Białystok' },
+  { slug: 'ape', name: 'APE barbershop', kind: 'Barber', city: 'Białystok' },
+  { slug: 'czekolada', name: 'Czekolada Solarium', kind: 'Solarium', city: 'Białystok' },
+  { slug: 'fuszerka', name: 'Fuszerka Barbershop', kind: 'Barber', city: 'Choroszcz' },
+  { slug: 'beauty-concept', name: 'Beauty Concept', kind: 'Studio urody', city: 'Białystok' },
+  { slug: 'podologika', name: 'Podologika', kind: 'Podologia', city: 'Białystok' },
+  { slug: 'komnata-fryzur', name: 'Komnata Fryzur', kind: 'Fryzjer', city: 'Białystok' },
+  { slug: 'bilard-house', name: 'Bilard House', kind: 'Bilard', city: 'Białystok' },
+  { slug: 'formoza', name: 'Formoza Bilard Club', kind: 'Bilard', city: 'Białystok' },
+  { slug: 'massey', name: 'Massey Bilard Club', kind: 'Bilard', city: 'Białystok' },
+  { slug: 'enklawa', name: 'Enklawa', kind: 'Restauracja', city: 'Białystok' },
+  { slug: 'soodi', name: 'Soodi Pierogarnia', kind: 'Pierogarnia', city: 'Białystok' },
+  { slug: 'szklanki-i-talerze', name: 'Szklanki i Talerze', kind: 'Restauracja', city: 'Białystok' },
+  { slug: 'farina', name: 'Farina', kind: 'Restauracja', city: 'Białystok' },
+  { slug: 'bella-vita', name: 'Bella Vita', kind: 'Restauracja', city: 'Białystok' },
+  { slug: 'geba-w-niebie', name: 'Gęba w niebie', kind: 'Restauracja', city: 'Białystok' },
+  { slug: 'ziemniaczek', name: 'Ziemniaczek', kind: 'Restauracja', city: 'Białystok' },
+  { slug: 'kjm', name: 'KJM Rent a Car', kind: 'Wypożyczalnia aut', city: 'Zaścianki' },
+  { slug: 'rent-moto', name: 'Rent Moto Białystok', kind: 'Wypożyczalnia motocykli', city: 'Białystok' },
+  { slug: 'autostach', name: 'Autostach', kind: 'Warsztat samochodowy', city: 'Białystok' },
 ];
 
 /**

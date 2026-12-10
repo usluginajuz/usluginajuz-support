@@ -68,8 +68,8 @@
 .apka .kal-gl { display: flex; justify-content: space-between; align-items: center; padding: 0 10px; margin-top: 6px; }
 .apka .kal-str { padding: 10px; }
 .apka .kal-str i { width: 8px; height: 13.5px; background: var(--navy); -webkit-mask: var(--m) center / 8px 13.5px no-repeat; mask: var(--m) center / 8px 13.5px no-repeat; }
-.apka .kal-prev { --m: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAbCAYAAAB1NA+iAAABkUlEQVQ4jZXVPUhXURjH8c9NCwQhoQaHBGtxqEloaCp6kSKQloZeBh2EdGiQoKHNQcIlgghEBHMQ+kMEjUYQNbUUNDQ0hAgiQVHgVCI1nHPjcLx2733gwr2/8/y+57nntdDZ1jJG8Rj7MdXd0nwTS+iK3wv7Wpgn8CQxw9emgNuYR5r/HTeaAO7iIYq0Z5zF+zrADO5n2gbO4CPsNYgF5nAn09dwDl9KoQpQ4BGmMv0zLmA9FXNAFxYwnumfcB6beW/d2fsyrmU5HzCCbxXV/gMcwFNcydrf4RJ+VJlLQA+excQ03uIytvYyExbGYoX5JS7WmaHQ2d5Cb6L9xLH/lZ1X8DzT+qLWuzu9GjCBF5l+GqsRVgv4havoZG2n8AqH6gDwG9eFdZDGMF6jvw4AOxgTtm0aJyLkSB0A/mASDzJ9CG8wWAcoIdOYzfSjETJUByjjXnzSGBB+53gTgFjFdKyqjP4IGW4CIIzHZAY5LEzxyaaH6rwwQzuJ1oeVNsf6srBW0pvoYNuLpSPs0PJmuvUX5j5KhiKhnUEAAAAASUVORK5CYII="); }
-.apka .kal-next { --m: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAbCAYAAAB1NA+iAAABlUlEQVQ4jZXST4hOURjH8c81hlLKNCQbaRaShWJjRVPKSpIaCzGpSSNZmMWUZisLJQsL1CzGwp/wLqakKVLMxkJZsZgNCqWJopS3GWMszn3reLrm3vfUXdzvPb/vee7znEKrfQg3sYizmNHFKrTa89hUvi/iBB40FazCj+y9F3cx3I3gOL5nrAe3MNpU8AoH8DXjBW5grIkAXmMQX4LkKiaaCOBtKfkY9lwqn1oBzGE/3gc+UVZT1AngQymZC3xM6ss/kioBfJJ+503go9KEeuoEpIYOSg3O17B0V9bUCeCbNOKXgR/DQ6ytE5Au2UG8CPwwJgutdgMH6MM7bMjYzyYVwDrcD2F4tLpBeD0eY1/gMxipq6APTyvC0ziCXysJNuIZ9gZ+D0NY4P9j3CJ1fXfgUziJ3x1QJdiK59gZ+HWMYCmHUTBQnrw98Cs4h+V4Wi7YgVlsC3suYrwqDJ0x7sITbA7fL+ByVTAX7CnD/RlfxnlcWyncEdwJ4T84g8m6cEeQl72EU7jdJExq4mnM4zOOdhOGv0IqTtlmyiRwAAAAAElFTkSuQmCC"); }
+.apka .kal-prev, .spotkanie .kal-prev { --m: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAbCAYAAAB1NA+iAAABkUlEQVQ4jZXVPUhXURjH8c9NCwQhoQaHBGtxqEloaCp6kSKQloZeBh2EdGiQoKHNQcIlgghEBHMQ+kMEjUYQNbUUNDQ0hAgiQVHgVCI1nHPjcLx2733gwr2/8/y+57nntdDZ1jJG8Rj7MdXd0nwTS+iK3wv7Wpgn8CQxw9emgNuYR5r/HTeaAO7iIYq0Z5zF+zrADO5n2gbO4CPsNYgF5nAn09dwDl9KoQpQ4BGmMv0zLmA9FXNAFxYwnumfcB6beW/d2fsyrmU5HzCCbxXV/gMcwFNcydrf4RJ+VJlLQA+excQ03uIytvYyExbGYoX5JS7WmaHQ2d5Cb6L9xLH/lZ1X8DzT+qLWuzu9GjCBF5l+GqsRVgv4havoZG2n8AqH6gDwG9eFdZDGMF6jvw4AOxgTtm0aJyLkSB0A/mASDzJ9CG8wWAcoIdOYzfSjETJUByjjXnzSGBB+53gTgFjFdKyqjP4IGW4CIIzHZAY5LEzxyaaH6rwwQzuJ1oeVNsf6srBW0pvoYNuLpSPs0PJmuvUX5j5KhiKhnUEAAAAASUVORK5CYII="); }
+.apka .kal-next, .spotkanie .kal-next { --m: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABAAAAAbCAYAAAB1NA+iAAABlUlEQVQ4jZXST4hOURjH8c81hlLKNCQbaRaShWJjRVPKSpIaCzGpSSNZmMWUZisLJQsL1CzGwp/wLqakKVLMxkJZsZgNCqWJopS3GWMszn3reLrm3vfUXdzvPb/vee7znEKrfQg3sYizmNHFKrTa89hUvi/iBB40FazCj+y9F3cx3I3gOL5nrAe3MNpU8AoH8DXjBW5grIkAXmMQX4LkKiaaCOBtKfkY9lwqn1oBzGE/3gc+UVZT1AngQymZC3xM6ss/kioBfJJ+503go9KEeuoEpIYOSg3O17B0V9bUCeCbNOKXgR/DQ6ytE5Au2UG8CPwwJgutdgMH6MM7bMjYzyYVwDrcD2F4tLpBeD0eY1/gMxipq6APTyvC0ziCXysJNuIZ9gZ+D0NY4P9j3CJ1fXfgUziJ3x1QJdiK59gZ+HWMYCmHUTBQnrw98Cs4h+V4Wi7YgVlsC3suYrwqDJ0x7sITbA7fL+ByVTAX7CnD/RlfxnlcWyncEdwJ4T84g8m6cEeQl72EU7jdJExq4mnM4zOOdhOGv0IqTtlmyiRwAAAAAElFTkSuQmCC"); }
 .apka .kal-mies { font-size: 20px; line-height: 28px; font-weight: 600; color: var(--navy); text-align: center; padding: 8px 0; }
 .apka .kal-dni-tyg { display: flex; justify-content: space-around; margin-top: 7px; }
 .apka .kal-dni-tyg span { width: 32px; margin: 2px 0 7px; text-align: center; font-size: 13px; color: var(--t2); }
@@ -250,7 +250,7 @@
 .apka .kafel.nowa .kafel-tresc { border: 2px solid var(--err); }
 .apka .kafel-new { position: absolute; top: 3px; right: 6px; padding: 1px 3px; border-bottom-left-radius: 8px; background: var(--err); color: #fff; font-size: 8px; font-weight: 800; letter-spacing: .3px; transform-origin: right top; }
 .apka .pill-dzis { position: absolute; top: 12px; left: 0; right: 0; z-index: 5; display: flex; justify-content: center; pointer-events: none; }
-.apka .pill-dzis span { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--br); background: var(--bg2); box-shadow: var(--cien-md); color: var(--navy); font-size: 12px; line-height: 16px; font-weight: 700; }
+.apka .pill-dzis span, .apka .pill-wroc { display: flex; align-items: center; gap: 6px; padding: 6px 14px; border-radius: 9999px; border: 1px solid var(--br); background: var(--bg2); box-shadow: var(--cien-md); color: var(--navy); font-size: 12px; line-height: 16px; font-weight: 700; }
 .apka .legenda { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; column-gap: 16px; row-gap: 2px; padding: 4px 8px; background: var(--bg); border-top: var(--hair) solid rgba(229, 231, 235, .19); flex-shrink: 0; }
 .apka .leg { display: flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; color: var(--t2); }
 .apka .leg-k { width: 8px; height: 8px; border-radius: 4px; }
@@ -276,8 +276,7 @@
 .apka .zakladki { display: flex; border-bottom: 1px solid var(--br); }
 .apka .zakl { flex: 1; padding: 16px 0; display: flex; align-items: center; justify-content: center; font-size: 16px; line-height: 24px; color: var(--t2); }
 .apka .zakl.akt { color: var(--navy); font-weight: 600; border-bottom: 2px solid var(--navy); }
-.apka .wroc { padding: 4px 8px 0; }
-.apka .btn-wroc { height: 42px; border-radius: 12px; border: 1px solid var(--navy); display: flex; align-items: center; justify-content: center; gap: 8px; color: var(--navy); font-size: 14px; line-height: 24px; font-weight: 600; }
+.apka .pill-wroc { position: absolute; left: 8px; top: calc(100% + 2px); }
 .apka .nieznani { position: absolute; right: 8px; top: calc(100% + 4px); height: 26px; min-width: 120px; display: flex; align-items: center; justify-content: center; gap: 4px; padding: 0 4px; border-radius: 9999px; border: var(--hair) solid var(--navy); background: rgba(27, 28, 56, .094); color: var(--navy); font-size: 12.5px; font-weight: 600; }
 .apka .lista-okno { flex: 1; min-height: 0; overflow: clip; }
 .apka .lista-kart { padding: 38px 24px 64px; }
@@ -303,7 +302,7 @@
 .apka .baner-czas { font-size: 13px; color: rgba(60, 60, 67, .6); flex-shrink: 0; }
 .apka .baner-cialo { font-size: 15px; line-height: 20px; }
 
-/* ══ Animacja: jedna rezerwacja na trzech telefonach, cykl 16 s (1 s = 6,25%) ══
+/* ══ Animacja: jedna rezerwacja, wspólna oś 16 s (1 s = 6,25%) ══
    Chwile dotknięć (AppScreens.tsx: DRAG i TAP), po każdym stuknięciu reakcja po 0,2 s:
      0,8 s  palec ciągnie ekran do kalendarza (ciągnie 0,95–1,25 s, ekran dojeżdża sam do 2,0 s)
      2,5 s  stuknięcie dnia                      3,1 s  palec ciągnie do godzin (3,25–3,55 s, dojazd do 4,4 s)
@@ -311,16 +310,15 @@
      7,2 s  „Potwierdź wizytę” → 7,4 s przycisk „Rezerwuję...” (czekanie na serwer) → arkusz zjeżdża 7,7–8,1 s, okno „Wizyta umówiona” 7,9–8,3 s
      8,3 s  kafelek i chip NEW w kalendarzu (czasy i krzywe z timelineMotion.ts w apce)
      8,7 s  push (znika 12,0–12,4 s)            9,5 s  karta na liście
-     14,6–15,8 s  wygaszenie i powrót do początku
-   --d przesuwa start (palec), --t0 zatrzymuje cały pokaz na wybranej sekundzie (bez animacji: 11 s). */
+   Pokaz gra raz i staje (sterownik w AppPreview.tsx ustawia wszystkim klatkom ten sam currentTime): trzy telefony na 11 s,
+   jeden na 15,2 s; bez ruchu od razu stoi na końcu. Zaraz po 15,2 s (95%) klatki wracają do początku, więc dalej pokaz nie gra.
+   --d przesuwa start elementu: palec i ekrany salonu na jednym telefonie. */
 .podglad .anim {
   animation-duration: 16s; animation-timing-function: linear; animation-iteration-count: infinite;
-  animation-play-state: paused; animation-delay: calc(var(--d, 0s) - var(--t0, 0s));
+  animation-play-state: paused; animation-delay: var(--d, 0s);
 }
 .podglad.gra .anim { animation-play-state: running; }
 
-/* koniec cyklu: treść rozpływa się w tło, pasek stanu telefonu (kopia w kurtynie) zostaje */
-.apka .kurtyna { position: absolute; inset: 0; z-index: 70; background: var(--bg); opacity: 0; pointer-events: none; animation-name: ap-kurtyna; }
 .apka .do-dzien { animation-name: ap-do-dzien; }
 .apka .od-dzien { opacity: 0; animation-name: ap-od-dzien; }
 .apka .od-slot { opacity: 0; animation-name: ap-od-slot; }
@@ -360,7 +358,6 @@
   2.8125% { opacity: 1; transform: translateY(var(--dy)); }
   3.75%, 100% { opacity: 0; transform: translateY(var(--dy)) scale(1.15); }
 }
-@keyframes ap-kurtyna { 0%, 91.25% { opacity: 0; } 93.75%, 96.25% { opacity: 1; } 98.75%, 100% { opacity: 0; } }
 @keyframes ap-do-dzien { 0%, 16.8% { opacity: 1; } 16.875%, 95% { opacity: 0; } 95.1%, 100% { opacity: 1; } }
 @keyframes ap-od-dzien { 0%, 16.8% { opacity: 0; } 16.875%, 95% { opacity: 1; } 95.1%, 100% { opacity: 0; } }
 @keyframes ap-od-slot { 0%, 31.8% { opacity: 0; } 31.875%, 95% { opacity: 1; } 95.1%, 100% { opacity: 0; } }
@@ -427,9 +424,62 @@
   95.1%, 100% { grid-template-rows: 0fr; opacity: 0; }
 }
 
+/* ── Jeden telefon (do 1000 px, układ w promo.css): trzy ekrany leżą w jednej ramce, historia idzie po kolei ──
+     0–9,4 s      klient jak wyżej, od 8,3 s okno „Wizyta umówiona”
+     9,4–9,9 s    przenikanie do kalendarza salonu; jego oś przesunięta o 2,1 s, więc kafelek wskakuje o 10,4 s, gdy ekran już stoi
+     12,3–12,8 s  przenikanie do Rezerwacji; oś przesunięta o 4,6 s: push 13,3 s, karta 14,1–14,7 s, koniec 15,2 s
+   Etykieta „Klient / Salon” i kroki pod telefonem przełączają się razem z ekranem. */
+@media (max-width: 1000px) {
+  .podglad li:nth-child(2) .ekran { --d: 2.1s; }
+  .podglad li:nth-child(3) .ekran { --d: 4.6s; }
+  .podglad li:nth-child(2) .tel { animation-name: ap-na-kalendarz; }
+  .podglad li:nth-child(3) .tel { animation-name: ap-na-rezerwacje; }
+  .podglad .czyj-tlo { animation-name: ap-czyj; }
+  .podglad .czyj button:nth-of-type(1) { animation-name: ap-czyj-klient; }
+  .podglad .czyj button:nth-of-type(2) { animation-name: ap-czyj-salon; }
+  .podglad li:nth-child(1) .podpis { animation-name: ap-krok-1; }
+  .podglad li:nth-child(2) .podpis { animation-name: ap-krok-2; }
+  .podglad li:nth-child(3) .podpis { animation-name: ap-krok-3; }
+}
+@keyframes ap-na-kalendarz { 0%, 58.75% { opacity: 0; } 61.875%, 100% { opacity: 1; } }
+@keyframes ap-na-rezerwacje { 0%, 76.875% { opacity: 0; } 80%, 100% { opacity: 1; } }
+@keyframes ap-czyj { 0%, 58.75% { transform: none; animation-timing-function: cubic-bezier(.4, 0, .2, 1); } 61.875%, 100% { transform: translateX(100%); } }
+@keyframes ap-czyj-klient { 0%, 58.75% { color: var(--granat); } 61.875%, 100% { color: #b9bdd9; } }
+@keyframes ap-czyj-salon { 0%, 58.75% { color: #b9bdd9; } 61.875%, 100% { color: var(--granat); } }
+@keyframes ap-krok-1 { 0%, 58.75% { opacity: 1; } 61.875%, 100% { opacity: .4; } }
+@keyframes ap-krok-2 { 0%, 58.75% { opacity: .4; } 61.875%, 76.875% { opacity: 1; } 80%, 100% { opacity: .4; } }
+@keyframes ap-krok-3 { 0%, 76.875% { opacity: .4; } 80%, 100% { opacity: 1; } }
+
+/* ── Sterowanie pokazem: etykieta „Klient / Salon” i kroki (tylko jeden telefon), „Odtwórz jeszcze raz” po końcu ── */
+.podglad .czyj { display: none; }
+/* miejsce na przycisk jest zawsze zajęte, więc jego pojawienie się nie przesuwa strony */
+.podglad .od-nowa {
+  display: flex; align-items: center; gap: 8px; width: max-content; min-height: 40px; margin: 32px auto 0; padding: 0 18px;
+  border: 1px solid #ffffff2e; border-radius: 999px; background: #ffffff12; color: #fff; font: inherit; font-size: 15px; font-weight: 700;
+  cursor: pointer; visibility: hidden; opacity: 0; transition: opacity .4s, visibility 0s .4s, background-color .2s;
+}
+/* naciśnięty z klawiatury zostaje widoczny, żeby fokus nie zniknął razem z nim */
+.podglad.koniec .od-nowa, .podglad .od-nowa:focus-visible { visibility: visible; opacity: 1; transition: opacity .4s, background-color .2s; }
+.podglad .od-nowa:hover { background-color: #ffffff1f; }
+@media (max-width: 1000px) {
+  .podglad .czyj {
+    position: relative; display: grid; grid-template-columns: 1fr 1fr; width: max-content; margin: 28px auto 0; padding: 3px;
+    border-radius: 999px; background: #ffffff12; box-shadow: inset 0 0 0 1px #ffffff26;
+  }
+  .podglad .czyj button {
+    position: relative; min-width: 92px; height: 34px; padding: 0 18px; border: 0; border-radius: 999px; background: none;
+    color: #b9bdd9; font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+  }
+  .podglad .czyj-tlo { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc(50% - 3px); border-radius: 999px; background: linear-gradient(135deg, #a9d3f6, #73a8dc); }
+  /* align-self: przycisk nie rozciąga się do najwyższego kroku, bo wtedy centruje treść i paski stoją na różnych wysokościach */
+  .podglad button.podpis { display: block; align-self: start; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .podglad button.podpis::before { content: ""; display: block; height: 3px; margin-bottom: 12px; border-radius: 2px; background: #73a8dc; }
+  /* „powiadomienie” musi się zmieścić w jednej trzeciej najwęższego telefonu */
+  .podglad button.podpis b { font-size: min(15px, 3.5vw); line-height: 1.25; }
+  .podglad button.podpis span { display: block; margin-top: 4px; color: #b9bdd9; font-size: 13px; line-height: 1.4; }
+}
+
 @media (prefers-reduced-motion: reduce) {
-  /* bez ruchu: pokaz stoi na 11. sekundzie — wizyta umówiona, kafelek w kalendarzu, push i karta na liście */
-  .podglad { --t0: 11s; }
-  .podglad.gra .anim { animation-play-state: paused; }
-  .apka .stuk, .apka .palec { display: none; }
+  /* bez ruchu pokaz nie gra: sterownik od razu stawia stan końcowy, a kroki na jednym telefonie przełączają ekrany bez animacji */
+  .apka .stuk, .apka .palec, .podglad .od-nowa { display: none; }
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { FIRMS, PHOTOS } from './firms';
-import { asset, Countdown, useSceneProgress } from './shared';
+import { asset, Countdown, stopsMode, useSceneProgress } from './shared';
 
 const firmOfPhoto = (photo: string) => photo.replace(/-\d+$/, '');
 const nameOf = (slug: string) => FIRMS.find((f) => f.slug === slug)?.name ?? '';
@@ -56,19 +56,22 @@ export default function FirmsWall() {
       scene.style.setProperty('--mw', `${w}px`);
       scene.style.setProperty('--mx', `${cx}px`);
       scene.style.setProperty('--my', `${cy}px`);
-      // skala, przy której karta zakrywa cały ekran, licząc od swojego środka
-      maxScale.current = 2.1 * Math.max(Math.max(cx, W - cx) / w, Math.max(cy, H - cy) / ((w * 4) / 3));
+      // skala, przy której karta zakrywa cały ekran, licząc od swojego środka (2 = od środka do krawędzi, reszta to zapas).
+      // Z przystankami przejście gra we własnym tempie i widać jego koniec: przy zapasie 2,1 ciemny pas tła pod kartą
+      // zostawał u dołu ekranu do ~0,97 postępu, gdy napis już stał; przy 4 karta zakrywa ekran przy ~0,7, zanim napis wejdzie
+      maxScale.current = (stopsMode() ? 4 : 2.1) * Math.max(Math.max(cx, W - cx) / w, Math.max(cy, H - cy) / ((w * 4) / 3));
     };
     measure();
     addEventListener('resize', measure);
     return () => removeEventListener('resize', measure);
   }, []);
 
-  useSceneProgress(sectionRef, 1.1, (p) => {
+  // span 1: powiększenie kończy się równo na przystanku, zanim od dołu wjedzie rachunek
+  useSceneProgress(sectionRef, 1, (p) => {
     sceneRef.current?.style.setProperty('--p', p.toFixed(4));
     slotRef.current?.style.setProperty('--s', (1 + (maxScale.current - 1) * p ** 2.4).toFixed(3));
     innerRef.current?.classList.toggle('aktywny', p > 0.8);
-  });
+  }, 1200);
 
   return (
     <section className="wejscie sasiedzi" ref={sectionRef}>

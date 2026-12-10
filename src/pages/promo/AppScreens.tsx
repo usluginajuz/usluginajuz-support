@@ -4,7 +4,8 @@ import { asset } from './shared';
 
 /**
  * Trzy ekrany aplikacji w „Tak to działa” — kopia wyglądu apki 1:1 (układ, kolory, rozmiary i ikony z kodu
- * React Native; 1 px = 1 dp, ramka telefonu skaluje całość). Zmiana wyglądu w apce = poprawka tutaj i w apka.css.
+ * React Native; 1 px = 1 dp, ramka telefonu skaluje całość). Zmiana wyglądu w apce = poprawka tutaj i w apka.css;
+ * kalendarz miesiąca ma też drugą kopię w formularzu spotkania (MeetingForm.tsx i `.spotkanie .kal*` w promo.css).
  * Źródła: CompanyScreen (CompanyProfileCard, ServiceSelector, AppointmentCalendar, EmployeeCompareSlotPicker,
  * AppointmentSummary, BookingResultModal), ColumnedTimelineView + AppointmentBlock, DayNavigationHeader,
  * AppointmentsListScreen + AppointmentCard, FancyTabs.
@@ -86,7 +87,7 @@ const MONTH_SHORT = ['sty', 'lut', 'mar', 'kwi', 'maj', 'cze', 'lip', 'sie', 'wr
 
 // shortcut: tylko święta o stałej dacie (utils/polishHolidays.ts w apce liczy też ruchome); promocja kończy się 31.12
 const HOLIDAYS = new Set(['1-1', '1-6', '5-1', '5-3', '8-15', '11-1', '11-11', '12-24', '12-25', '12-26']);
-const isHoliday = (d: Date) => HOLIDAYS.has(`${d.getMonth() + 1}-${d.getDate()}`);
+export const isHoliday = (d: Date) => HOLIDAYS.has(`${d.getMonth() + 1}-${d.getDate()}`);
 const addDays = (d: Date, n: number) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const sameDay = (a: Date, b: Date) => a.getTime() === b.getTime();
 // Salon z pokazu przyjmuje pn–sob, także w święta (domyślny holiday_mode 'show': święto ma tylko czerwoną datę).
@@ -443,14 +444,6 @@ const PROFILE_ACTIONS: [NazwaIkony, string][] = [
   ['Ionicons:share-social-outline', '#06B6D4'],
 ];
 
-/** Koniec cyklu: treść ekranu rozpływa się w tło i pokaz wraca do początku; pasek stanu i wskaźnik na dole (system, nie apka) zostają. */
-const Curtain = () => (
-  <div className="kurtyna anim">
-    <StatusBar />
-    <i className="home-ind" />
-  </div>
-);
-
 export function ClientScreen({ d }: { d: DemoDates }) {
   const picked = SERVICES[NEW_VISIT.service];
   // --y1 / --y2: przewinięcie do kalendarza i do godzin; --c1 / --c2: ile z tego ciągnie palec.
@@ -644,7 +637,6 @@ export function ClientScreen({ d }: { d: DemoDates }) {
 
       {/* godzina i ikony systemu są nad aplikacją: nie maleją z ekranem, pod arkuszem robią się białe */}
       <StatusBar className="sb-nad anim" />
-      <Curtain />
     </div>
   );
 }
@@ -662,7 +654,7 @@ function tileText(hex: string) {
   return (r * 299 + g * 587 + b * 114) / 1000 > 150 ? T1 : '#F5F6FA';
 }
 
-function Tile({ v }: { v: Visit }) {
+export function Tile({ v }: { v: Visit }) {
   const len = minutes(v.end) - minutes(v.start);
   const color = SERVICES[v.service].color;
   const style = {
@@ -808,7 +800,6 @@ export function CalendarScreen({ d }: { d: DemoDates }) {
         <Ic n="Ionicons:add" s={30} c="#FFFFFF" />
       </span>
       <TabBar active={0} />
-      <Curtain />
     </div>
   );
 }
@@ -895,12 +886,11 @@ export function BookingsScreen({ d }: { d: DemoDates }) {
           <EmployeeDropdown />
         </div>
         <WeekStrip d={d} counts={count} />
-        <div className="wroc">
-          <div className="btn-wroc">
-            <Ic n="Ionicons:today-outline" s={16} c={NAVY} />
-            <span>Wróć do dzisiaj</span>
-          </div>
-        </div>
+        {/* ta sama pigułka co nad osią kalendarza: pływa nad listą z lewej, „Nieznani” z prawej */}
+        <span className="pill-wroc">
+          <Ic n="Ionicons:today-outline" s={15} c={NAVY} />
+          Wróć do dzisiaj
+        </span>
         <span className="nieznani">
           <Ic n="MaterialCommunityIcons:account-off-outline" s={14} c={NAVY} />
           <span>Nieznani</span>
@@ -936,7 +926,6 @@ export function BookingsScreen({ d }: { d: DemoDates }) {
           </div>
         </div>
       </div>
-      <Curtain />
     </div>
   );
 }

@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
-import { reducedMotion, ringArc, ringTab, splitLeft, useSceneProgress, useSecondsLeft } from './shared';
+import { FIRMS } from './firms';
+import { mountGalaxy } from './galaktyka/galaktyka.js';
+import { asset, reducedMotion, ringArc, ringTab, splitLeft, useSceneProgress, useSecondsLeft } from './shared';
+import './galaktyka/galaktyka.css';
 
 /** Dni i zegar na tarczy; sam się odświeża co sekundę, reszta sceny nie re-renderuje. */
 function DialCounter() {
@@ -16,42 +19,57 @@ function DialCounter() {
 /**
  * Pierwszy ekran: logo Timelly jako stoper odlicza czas do końca roku, klawisz chodzi
  * jak sekundnik. Przewinięcie wciąga do środka tarczy: „Wystarczy nam nawet 10 minut”.
+ * W tle galaktyka z gwiazdami firm, które już są w Timelly (galaktyka/galaktyka.js).
  */
 export default function HeroCountdown() {
   const sectionRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
+  const skyRef = useRef<HTMLDivElement>(null);
   const dialRef = useRef<HTMLDivElement>(null);
   const arcRef = useRef<SVGPathElement>(null);
   const tabRef = useRef<SVGRectElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
+  const wake = useRef(() => {});
 
   useSceneProgress(sectionRef, 1, (p) => {
     progress.current = p;
+    if (p <= 0.01) wake.current();
     sceneRef.current?.style.setProperty('--p', p.toFixed(4));
     innerRef.current?.classList.toggle('aktywny', p > 0.8);
-  });
+  }, 1200);
+
+  // galaktyka rysuje się sama w tle sceny, postęp sceny czyta z jej stylu (--p), a ograniczenie ruchu obsługuje u siebie
+  useEffect(() => {
+    const galaxy = mountGalaxy(skyRef.current!, { firms: FIRMS, logo: (slug) => asset(`l/${slug}.webp`), photo: (file) => asset(`m31/${file}`) });
+    return () => galaxy.destroy();
+  }, []);
 
   useEffect(() => {
     if (reducedMotion()) return;
     let raf = 0;
     const tick = () => {
-      raf = requestAnimationFrame(tick);
-      // przy wlatywaniu w tarczę wskazówka stoi: nie przerysowujemy powiększonej warstwy co klatkę
-      if (progress.current > 0.01) return;
+      // przy wlatywaniu w tarczę i dalej wskazówka stoi, a pętla staje (nie przerysowujemy powiększonej warstwy
+      // i strona w spoczynku nie budzi się co klatkę); powrót sceny do zera budzi ją przez wake
+      raf = progress.current > 0.01 ? 0 : requestAnimationFrame(tick);
+      if (!raf) return;
       const th = ((Date.now() / 1000) % 60) * 6;
       arcRef.current?.setAttribute('d', ringArc(th));
       tabRef.current?.setAttribute('transform', ringTab(th));
       dialRef.current?.style.setProperty('--a', th.toFixed(2));
     };
+    wake.current = () => (raf ||= requestAnimationFrame(tick));
     raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
+    return () => {
+      cancelAnimationFrame(raf);
+      wake.current = () => {};
+    };
   }, []);
 
   return (
     <section className="wejscie stoper" ref={sectionRef}>
       <div className="scena" ref={sceneRef}>
-        <div className="tlo" />
+        <div className="tlo" ref={skyRef} />
         <div className="uklad">
           {/* bez reklamy też ma być jasne: co to jest, dla kogo i ile kosztuje; nadtytuł widać tylko na szerokim ekranie */}
           <div className="tresc">

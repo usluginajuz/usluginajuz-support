@@ -11,9 +11,7 @@ import {
 import type { LucideIcon } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { Card, CardHeader, PageHero, PageShell } from '../components/legal';
-import { CONTACT_EMAIL } from '../lib/constants';
-
-const CONTACT_PHONE = '+48577554977';
+import { CONTACT_EMAIL, CONTACT_PHONE } from '../lib/constants';
 
 function ContactCard({
   icon: Icon,
