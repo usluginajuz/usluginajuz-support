@@ -1,8 +1,13 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState, type MouseEvent } from 'react';
+import { CONTACT_PHONE } from '../../lib/constants';
 import { FIRMS } from './firms';
 import { mountGalaxy } from './galaktyka/galaktyka.js';
 import { asset, reducedMotion, ringArc, ringTab, splitLeft, useSceneProgress, useSecondsLeft } from './shared';
 import './galaktyka/galaktyka.css';
+
+// ten sam próg co układ telefonu w promo.css i galaktyce
+const PHONE = '(max-width: 820px)';
+const PHONE_SHOWN = CONTACT_PHONE.replace(/^\+48(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
 
 /** Dni i zegar na tarczy; sam się odświeża co sekundę, reszta sceny nie re-renderuje. */
 function DialCounter() {
@@ -29,21 +34,48 @@ export default function HeroCountdown() {
   const arcRef = useRef<SVGPathElement>(null);
   const tabRef = useRef<SVGRectElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
+  const appRef = useRef<HTMLAnchorElement>(null);
+  const backRef = useRef<HTMLButtonElement>(null);
+  const galaxyRef = useRef<ReturnType<typeof mountGalaxy> | null>(null);
+  // tryb samej galaktyki (telefon): tekst i tarcza gasną, gwiazdy firm da się zbadać palcem
+  const [solo, setSolo] = useState(false);
+  const soloRef = useRef(false);
+  soloRef.current = solo;
   const progress = useRef(0);
   const wake = useRef(() => {});
 
   useSceneProgress(sectionRef, 1, (p) => {
     progress.current = p;
     if (p <= 0.01) wake.current();
+    // przewinięcie w dół wychodzi z trybu galaktyki: strona idzie dalej jak zwykle
+    else if (soloRef.current) setSolo(false);
     sceneRef.current?.style.setProperty('--p', p.toFixed(4));
     innerRef.current?.classList.toggle('aktywny', p > 0.8);
   }, 1200);
 
   // galaktyka rysuje się sama w tle sceny, postęp sceny czyta z jej stylu (--p), a ograniczenie ruchu obsługuje u siebie
   useEffect(() => {
-    const galaxy = mountGalaxy(skyRef.current!, { firms: FIRMS, logo: (slug) => asset(`l/${slug}.webp`), photo: (file) => asset(`m31/${file}`) });
+    const avoid = () => [(soloRef.current ? backRef : appRef).current?.getBoundingClientRect()].filter((r) => r !== undefined);
+    const galaxy = mountGalaxy(skyRef.current!, { firms: FIRMS, logo: (slug) => asset(`l/${slug}.webp`), photo: (file) => asset(`m31/${file}`), avoid });
+    galaxyRef.current = galaxy;
     return () => galaxy.destroy();
   }, []);
+
+  // po renderze: przycisk „Wróć” już stoi, więc galaktyka rozstawia gwiazdy z dala od niego
+  useEffect(() => {
+    galaxyRef.current?.setSolo(solo);
+    if (solo) backRef.current?.focus({ preventScroll: true });
+  }, [solo]);
+
+  // stuknięcie w puste niebo pierwszego ekranu na telefonie (nie w tekst, tarczę, link ani przycisk) włącza tryb galaktyki
+  const onSky = (e: MouseEvent) => {
+    if (solo || progress.current > 0.01 || reducedMotion() || !matchMedia(PHONE).matches) return;
+    if ((e.target as Element).closest('a, button, h1, .lead, .akcja, .przypis')) return;
+    // poświata tarczy sięga prawie do krawędzi ekranu: liczy się tylko sama tarcza z pierścieniem
+    const d = dialRef.current!.getBoundingClientRect();
+    if (Math.hypot(e.clientX - d.left - d.width / 2, e.clientY - d.top - d.height / 2) < d.width / 2) return;
+    setSolo(true);
+  };
 
   useEffect(() => {
     if (reducedMotion()) return;
@@ -68,22 +100,28 @@ export default function HeroCountdown() {
 
   return (
     <section className="wejscie stoper" ref={sectionRef}>
-      <div className="scena" ref={sceneRef}>
+      <div className={solo ? 'scena gx-solo' : 'scena'} ref={sceneRef} onClick={onSky}>
         <div className="tlo" ref={skyRef} />
         <div className="uklad">
           {/* bez reklamy też ma być jasne: co to jest, dla kogo i ile kosztuje; nadtytuł widać tylko na szerokim ekranie */}
           <div className="tresc">
             <p className="nadtytul">System rezerwacji dla salonów beauty</p>
             <h1>
-              Pół roku Timelly <span className="zero">za&nbsp;0&nbsp;zł</span>
+              Pół roku Timelly <span className="zero">za&nbsp;0&nbsp;zł<sup>*</sup></span>
             </h1>
             <p className="lead">
-              Rezerwacje online, kalendarz i&nbsp;SMS-&#8288;y dla Twojego salonu beauty. Wystarczy umówić spotkanie do&nbsp;31&nbsp;grudnia:
-              pół roku liczymy od startu systemu, potem 50&nbsp;zł miesięcznie za cały salon.
+              Rezerwacje online, kalendarz i&nbsp;SMS-&#8288;y dla Twojego salonu. Umów spotkanie do&nbsp;31&nbsp;grudnia, a&nbsp;pierwsze pół roku
+              od startu masz za darmo. Potem 50&nbsp;zł miesięcznie za cały salon.
             </p>
-            <a className="btn cta" href="#termin">
-              Odbierz pół roku za 0 zł
-            </a>
+            <div className="akcja">
+              <a className="btn cta" href="#termin">
+                Odbierz pół roku za 0 zł
+              </a>
+              <p className="zadzwon">
+                albo zadzwoń: <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>
+              </p>
+            </div>
+            <p className="przypis">* Promocja obejmuje jedynie salony beauty.</p>
           </div>
           <div className="zegar" ref={dialRef} role="timer" aria-label="Czas do końca promocji">
             <div className="tarcza" />
@@ -99,6 +137,10 @@ export default function HeroCountdown() {
             </svg>
             <DialCounter />
           </div>
+          {/* pisanka: ledwo widoczne zaproszenie do zbadania galaktyki (tylko telefon; na komputerze uczy legenda przy myszy) */}
+          <button type="button" className="zbadaj" onClick={() => setSolo(true)} aria-label={`Zbadaj galaktykę: ${FIRMS.length} firmy w Timelly`}>
+            <span>✦</span> {FIRMS.length} / ZBADAJ
+          </button>
         </div>
         <div className="srodek" ref={innerRef}>
           <h2>
@@ -114,6 +156,18 @@ export default function HeroCountdown() {
             Wybierz termin
           </a>
         </div>
+        {/* wejście dla klientów: mówi wprost, że to dla szukających wizyty, więc salon z reklamy nie bierze go za krok oferty */}
+        <a className="dla-klienta" href="#aplikacja" ref={appRef}>
+          Szukasz wizyty jako klient? <b>Otwórz aplikację</b>
+        </a>
+        {solo ? (
+          <button type="button" className="gx-wroc" ref={backRef} onClick={() => setSolo(false)}>
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">
+              <path d="M18 6 6 18M6 6l12 12" />
+            </svg>
+            Wróć do strony
+          </button>
+        ) : null}
         {/* znika przy pierwszym ruchu strony (--p) */}
         <div className="dalej" aria-hidden="true">
           <span>

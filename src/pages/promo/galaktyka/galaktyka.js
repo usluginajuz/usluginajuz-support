@@ -6,6 +6,8 @@
 // z odnośnikiem do formularza). Stan tylko w pamięci: odświeżenie strony zaczyna od zera.
 // opts: firms = [{ name, slug, kind, city }], logo(slug) → adres logo, photo(plik) → adres zdjęcia (public/promo/m31/),
 // avoid() → prostokąty do ominięcia (nieobowiązkowe). Montuje ją HeroCountdown.tsx; typy w galaktyka.d.ts.
+// setSolo(true): tryb samej galaktyki na telefonie (strona chowa tekst i tarczę): każda firma dostaje swoją gwiazdę,
+// stuknięcie pokazuje kartę jak najechanie myszą, a podpisy i karty nie omijają już tekstu ani tarczy.
 
 const PHONE_QUERY = '(max-width: 820px)';
 const MOUSE_QUERY = '(hover: hover) and (pointer: fine)';
@@ -27,6 +29,7 @@ const WAVES = {
   calm: [[1, 1], [2, 1], [1, 1], [2, 2], [2, 1]],
 };
 const HIT = 11; // promień pola trafienia myszą: sama kropka ma 3 px
+const HIT_TOUCH = 24; // palcem w trybie samej galaktyki
 const MOVED = 0.02; // od tego --p scena już jedzie: karta i nasłuchy myszy znikają
 const LINE = 44; // od gwiazdy do karty obok niej: celownik (13 px), przerwa i nitka
 // największa karta firmy (najdłuższa branża z miastem) z zaokrągleniem w górę, bez linijki „ZBADANO” (karta z nią ma
@@ -204,7 +207,8 @@ export function mountGalaxy(host, opts = {}) {
 
   let el = {};
   let cls = null;
-  let explore = false; // komputer z myszą: badanie gwiazd, legenda i fale do czterech gwiazd
+  let explore = false; // komputer z myszą albo tryb samej galaktyki: badanie gwiazd, legenda i fale do czterech gwiazd
+  let solo = false; // tryb samej galaktyki (telefon): tekst i tarcza schowane
   let geo = null;
   let widths = []; // per firma: { w, two: { w, text } | null }
   let stars = []; // { x, y, firm, spots: Map(firma → { side, box, text }), spot, dim, until, el, label }
@@ -273,8 +277,9 @@ export function mountGalaxy(host, opts = {}) {
       cx: d.x + d.w / 2,
       cy: d.y + d.h / 2,
       D: dial.offsetWidth,
-      texts,
-      hint: hint && hint.offsetWidth ? offRect(hint) : null,
+      texts: solo ? [] : texts,
+      hint: !solo && hint && hint.offsetWidth ? offRect(hint) : null,
+      solo,
       avoid: (opts.avoid?.() || []).map((r) => ({ x: r.left - hb.left, y: r.top - hb.top, w: r.width, h: r.height })),
       uklad: box,
       top: bar ? bar.offsetHeight : 64,
@@ -326,7 +331,7 @@ export function mountGalaxy(host, opts = {}) {
     if (g.legend && hits(g.legend, 12)) return false;
     const nx = Math.max(x0, Math.min(g.cx, x1));
     const ny = Math.max(y0, Math.min(g.cy, y1));
-    return Math.hypot(nx - g.cx, ny - g.cy) >= g.D * RING + cls.ring;
+    return g.solo || Math.hypot(nx - g.cx, ny - g.cy) >= g.D * RING + cls.ring;
   }
 
   // Podpis po prawej stronie gwiazdy, a gdy tam nie ma miejsca, po lewej; pudełko obejmuje też kropkę gwiazdy.
@@ -396,11 +401,14 @@ export function mountGalaxy(host, opts = {}) {
     };
     const sky = () => [rand() * g.w, rand() * g.h];
     const reserved = [];
+    // w trybie samej galaktyki gwiazdy firm trzymają się pasa galaktyki: niebo dopiero, gdy na pasie zabraknie miejsca
+    const pools = g.solo ? [[disk], [sky]] : [[disk, sky]];
     const find = (test) => {
-      for (const gap of [cls.gap, cls.gap * 0.75, cls.gap * 0.5]) {
-        for (const sample of [disk, sky]) {
+      for (const pool of pools) for (const gap of [cls.gap, cls.gap * 0.75, cls.gap * 0.5]) {
+        for (const sample of pool) {
           let best = null;
-          for (let i = 0, found = 0; i < 800 && found < 16; i++) {
+          // najdalsze z 16 miejsc (rozrzut); w trybie samej galaktyki pierwsze wolne, bo najdalsze uciekały na końce pasa
+          for (let i = 0, found = 0; i < 800 && found < (g.solo ? 1 : 16); i++) {
             const [x, y] = sample();
             const dist = Math.min(Infinity, ...stars.map((s) => Math.hypot(s.x - x, s.y - y)));
             if (dist < gap || reserved.some((b) => x > b.x0 - 4 && x < b.x1 + 4 && y > b.y0 - 4 && y < b.y1 + 4)) continue;
@@ -417,7 +425,8 @@ export function mountGalaxy(host, opts = {}) {
     // z myszą gwiazda stoi tam, gdzie największa karta zmieści się obok niej w każdym położeniu dryfu warstwy. Gdy w ciasnym
     // oknie (900×600) takiego miejsca brak, gwiazda staje bez tej pewności: nazwa dalej świeci w falach, a karta schodzi
     // w aim() do wersji nad/pod gwiazdą, mniejszej, samej nazwy albo do samego celownika
-    const roomy = (x, y) => !explore || cardBox(x, y, CARD[0], CARD[1], cls.drift);
+    // w trybie samej galaktyki (telefon) karta obok gwiazdy mieści się tylko przy krawędzi ekranu: tam staje nad albo pod nią
+    const roomy = (x, y) => !explore || g.solo || cardBox(x, y, CARD[0], CARD[1], cls.drift);
     const dot = (x, y) => isFree({ x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5 }) && {};
     const dotOnly = (x, y) => roomy(x, y) && dot(x, y);
     const add = (best, firm) => {
@@ -433,7 +442,7 @@ export function mountGalaxy(host, opts = {}) {
       if (best) add(best, i);
       else left.push(i);
     }
-    if (phoneMq.matches) {
+    if (phoneMq.matches && !explore) {
       while (stars.length < cls.cap) {
         const best = find(dotOnly);
         if (!best) break;
@@ -576,7 +585,7 @@ export function mountGalaxy(host, opts = {}) {
   function starAt(cx, cy) {
     const r = el.near.getBoundingClientRect();
     let best = null;
-    let bd = HIT;
+    let bd = solo ? HIT_TOUCH : HIT;
     for (const s of stars) {
       const d = Math.hypot(r.left + s.x - cx, r.top + s.y - cy);
       if (d <= bd) [best, bd] = [s, d];
@@ -593,9 +602,9 @@ export function mountGalaxy(host, opts = {}) {
     const g = geo;
     const fromDial = (b) => Math.hypot(Math.max(b.x0, Math.min(g.cx, b.x1)) - g.cx, Math.max(b.y0, Math.min(g.cy, b.y1)) - g.cy);
     const must = (b) =>
-      b.x0 >= cls.edge && b.x1 <= g.w - cls.edge && b.y0 >= g.top + 8 && b.y1 <= g.h - cls.edge && fromDial(b) >= g.D * 0.3 &&
+      b.x0 >= cls.edge && b.x1 <= g.w - cls.edge && b.y0 >= g.top + 8 && b.y1 <= g.h - cls.edge && (g.solo || fromDial(b) >= g.D * 0.3) &&
       ![...g.texts, ...(g.hint ? [g.hint] : []), ...g.avoid].some((r) => overlap(b, toBox(r), 12));
-    const calm = (b) => fromDial(b) >= g.D * RING + 8;
+    const calm = (b) => g.solo || fromDial(b) >= g.D * RING + 8;
     const list = [];
     for (const side of X < g.w / 2 ? ['r', 'l'] : ['l', 'r']) {
       // obok gwiazdy na jej wysokości, a gdy tam ciasno, pod nią albo nad nią (nitka idzie wtedy ukośnie)
@@ -778,6 +787,12 @@ export function mountGalaxy(host, opts = {}) {
   }
 
   const endText = () => `M31 · ANDROMEDA — ${firms.length}/${firms.length} zbadane. Jest miejsce na ${firms.length + 1}.`;
+  const legendText = () => {
+    const n = firms.length;
+    const word = n === 1 ? 'firma' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'firmy' : 'firm';
+    // na telefonie krócej: pełna legenda (~370 px) nie mieści się w żadnym rogu
+    return solo ? `M31 · ${n} ${word} w Timelly. Dotknij gwiazdy.` : `M31 · ANDROMEDA — ${n} ${word} w Timelly. Najedź na gwiazdę.`;
+  };
 
   // legenda po finale: nowy tekst i miejsce, także gdy pierwsza zgasła przy przewinięciu; już nie gaśnie przy ruchu
   // strony, ale ustępuje gwieździe 23, gdy obu nie starcza miejsca (place23 zaraz po niej)
@@ -1081,14 +1096,14 @@ export function mountGalaxy(host, opts = {}) {
     root.className = '';
     delete root.dataset.ms;
     cls = CLASSES[phoneMq.matches ? 'phone' : 'desktop'];
-    explore = !phoneMq.matches && mouseMq.matches;
+    explore = (!phoneMq.matches && mouseMq.matches) || solo;
     // bez myszy (telefon, dotyk) niespodzianki nie ma; stan zostaje na powrót myszy
     if (!explore) {
       n23?.remove();
       n23 = box23 = null;
     }
     const n = firms.length;
-    const legend = `M31 · ANDROMEDA — ${n} ${n === 1 ? 'firma' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'firmy' : 'firm'} w Timelly. Najedź na gwiazdę.`;
+    const legend = legendText();
     root.innerHTML =
       `<div class="gx-fly">` +
       `<div class="gx-depth gx-disk" style="--k:6;--tilt:${cls.tilt}deg;--a:${cls.photoA}">` +
@@ -1174,6 +1189,28 @@ export function mountGalaxy(host, opts = {}) {
   });
 
   return {
+    // bez przebudowy płócien (na telefonie trwałaby i mignęła czernią): nowe rozstawienie gwiazd na tym samym niebie
+    setSolo(on) {
+      if (on === solo) return;
+      solo = on;
+      explore = (!phoneMq.matches && mouseMq.matches) || solo;
+      if (!el.firms) return; // galaktyka jeszcze się buduje: build() weźmie tryb z solo
+      if (!explore) {
+        n23?.remove();
+        n23 = box23 = null;
+      }
+      el.legend?.remove();
+      el.legend = null;
+      // w trybie samej galaktyki legenda jest instrukcją, więc wraca, choć na stronie zgasła przy pierwszym ruchu
+      if (explore && (solo || !legendGone || finale)) {
+        el.legend = root.appendChild(Object.assign(document.createElement('p'), { className: 'gx-legenda', hidden: true }));
+        el.legend.textContent = finale ? endText() : legendText();
+      }
+      if (!geo) return;
+      layout();
+      place();
+      updateRunning();
+    },
     destroy() {
       token++;
       cancelAnimationFrame(raf);

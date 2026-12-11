@@ -394,6 +394,61 @@ export function useSceneStops(count: number) {
   }, [count]);
 }
 
+/**
+ * Skok do kotwicy z kurtyną (jak na /btm i /enklawa): ekran ściemnia się, strona przeskakuje bez przelatywania przez sceny
+ * i rozjaśnia się już na miejscu. Bliżej niż 1,2 ekranu zostaje zwykłe płynne przewijanie, przy ograniczonym ruchu
+ * skok od razu (bez kurtyny). Przystanki i sceny same rozpoznają kliknięcie w kotwicę (nasłuch w fazie capture),
+ * więc tu tylko przewinięcie; scena idzie wtedy 1:1 za stroną, a skok do #termin ląduje za przystankami.
+ */
+export function useCurtainJump(curtain: RefObject<HTMLElement | null>) {
+  useEffect(() => {
+    let busy = false;
+    const timers: number[] = [];
+    const onClick = (e: MouseEvent) => {
+      // nowa karta, zaznaczanie, środkowy przycisk: przeglądarka robi swoje
+      if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const href = (e.target as Element).closest?.('a[href^="#"]')?.getAttribute('href');
+      if (href == null) return;
+      const target = href.length > 1 ? document.getElementById(href.slice(1)) : null;
+      if (href.length > 1 && !target) return;
+      const top = target ? target.getBoundingClientRect().top + scrollY : 0;
+      const far = Math.abs(top - scrollY) >= 1.2 * innerHeight;
+      if (!far && !reducedMotion()) return; // blisko: zwykłe płynne przewijanie
+      e.preventDefault();
+      if (busy) return;
+      const go = () => {
+        // adres przed przewinięciem: przeglądarka, widząc nową kotwicę, sama przewinęłaby jeszcze raz
+        if (location.hash !== href && !(href === '#' && !location.hash)) history.pushState(null, '', href === '#' ? location.pathname + location.search : href);
+        scrollTo({ top, behavior: 'instant' });
+        if (target) {
+          if (!target.hasAttribute('tabindex')) target.setAttribute('tabindex', '-1');
+          target.focus({ preventScroll: true });
+        }
+      };
+      if (!far || reducedMotion() || !curtain.current) return go();
+      busy = true;
+      const el = curtain.current;
+      el.classList.add('jest');
+      timers.push(
+        window.setTimeout(() => {
+          go();
+          // dwie klatki po skoku: nowe miejsce zdążyło się narysować, zanim kurtyna zejdzie
+          requestAnimationFrame(() => requestAnimationFrame(() => {
+            el.classList.remove('jest');
+            busy = false;
+          }));
+        }, 300),
+      );
+    };
+    addEventListener('click', onClick);
+    return () => {
+      removeEventListener('click', onClick);
+      timers.forEach(clearTimeout);
+      curtain.current?.classList.remove('jest');
+    };
+  }, [curtain]);
+}
+
 // Logo Timelly to stoper: pierścień z przerwą i klawiszem. Kąt klawisza w stopniach od godziny 12, zgodnie z zegarem.
 const R = 140;
 const GAP = 18;

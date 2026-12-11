@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Footer from '../../components/Footer';
 import StoreButtons from '../../components/StoreButtons';
 import AppPreview from './AppPreview';
@@ -6,7 +6,7 @@ import FirmsWall from './FirmsWall';
 import HeroCountdown from './HeroCountdown';
 import MeetingForm from './MeetingForm';
 import Receipt from './Receipt';
-import { LogoMark, useSceneStops } from './shared';
+import { LogoMark, useCurtainJump, useSceneStops } from './shared';
 import Steps from './Steps';
 import './promo.css';
 
@@ -19,6 +19,8 @@ export default function Promo() {
   const [scrolled, setScrolled] = useState(false);
   // stoper → „10 minut” → ściana firm → „Twój salon” → początek rachunku; dalej strona przewija się swobodnie
   useSceneStops(4);
+  const curtainRef = useRef<HTMLDivElement>(null);
+  useCurtainJump(curtainRef);
 
   useEffect(() => {
     const onScroll = () => setScrolled(scrollY > 8);
@@ -44,6 +46,10 @@ export default function Promo() {
           </a>
           {/* wejście dla klientów i firm, które już są w Timelly: cichy link do dolnej sekcji, żeby salon z reklamy nie wziął go za krok oferty */}
           <a className="pasek-apka" href="#aplikacja">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <rect x="6" y="2.5" width="12" height="19" rx="2.5" />
+              <path d="M11 18.5h2" />
+            </svg>
             <span>Otwórz aplikację</span>
             <span>Aplikacja</span>
           </a>
@@ -51,6 +57,8 @@ export default function Promo() {
             Umów spotkanie
           </a>
         </header>
+        {/* zasłania skok do odległej kotwicy (useCurtainJump); pasek zostaje nad nią */}
+        <div className="kurtyna" ref={curtainRef} aria-hidden="true" />
         <main>
           <HeroCountdown />
           <FirmsWall />
