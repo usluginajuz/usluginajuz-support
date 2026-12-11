@@ -286,6 +286,16 @@ html.przystanki { scroll-snap-type: y mandatory; }
   mask: conic-gradient(from 135deg at 50% 9px, #000 90deg, #0000 0) 50% 0 / 14px 100%;
 }
 .rachunek .papier::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(#0000, #1b1c3a33); }
+/* Wydruk liczy przeglądarka z przewinięcia, w wątku przewijania (Safari 26.4+, Chrome 115+): na iPhonie przy ciągnięciu palcem
+   skrypt nie nadążał co drugą klatkę i kartka szarpała. Ten sam postęp co --p z useSceneProgress (1,8 wysokości sceny od chwili,
+   gdy sekcja dotknie góry okna); gdzie przeglądarka tego nie umie, zostaje transform z --p */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .promo .rachunek { view-timeline: --rachunek block; }
+    .rachunek .papier { animation: papier-druk linear both; animation-timeline: --rachunek; animation-range: contain 0% contain 180svh; }
+  }
+}
+@keyframes papier-druk { from { transform: translateY(var(--ukryte, 0px)); } to { transform: none; } }
 .rachunek .glowa { display: grid; justify-items: center; gap: 2px; margin-bottom: 6px; text-align: center; }
 .rachunek .glowa svg { width: 34px; height: 34px; color: var(--granat); }
 .rachunek .glowa b { font-weight: 700; font-size: 17px; letter-spacing: .08em; }
