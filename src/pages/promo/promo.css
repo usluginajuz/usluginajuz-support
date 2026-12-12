@@ -571,6 +571,8 @@ html.przystanki { scroll-snap-type: y mandatory; }
 /* najniższe telefony (360×640): mniejsza tarcza, żeby dopisek pod numerem nie wchodził pod podpowiedź „przesuń” */
 @media (max-width: 820px) and (max-height: 700px) {
   .promo .stoper { --D: min(64vw, 24svh, 340px); }
+}
+@media (max-width: 820px) {
   .rachunek .tekst { left: 20px; right: 20px; top: 72px; translate: none; width: auto; z-index: 1; }
   .rachunek .tekst .a { opacity: calc(1 - 4 * var(--p)); }
   .rachunek .tekst .b { display: none; }
