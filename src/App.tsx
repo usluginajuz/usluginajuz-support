@@ -5,9 +5,11 @@ import Header from './components/Header';
 import Bramka from './pages/Bramka';
 import Contact from './pages/Contact';
 import DeleteAccount from './pages/DeleteAccount';
+import Firmy from './pages/Firmy';
 import Landing from './pages/Landing';
 import Promo from './pages/promo/Promo';
 import { PROMO_ACTIVE } from './pages/promo/shared';
+import { FIRMY_META } from './lib/firmy';
 
 // Lazy chunks: auth pages pull in supabase-js, legal pages are text-heavy
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -38,6 +40,7 @@ const PROMO_META = {
 
 // Tytuł i opis per trasa — Google widzi każdą podstronę jako osobną, a nie kopię strony głównej
 const ROUTE_META: Record<string, { title: string; description: string }> = {
+  '/firmy': FIRMY_META,
   '/bramka': {
     title: 'Timelly Bramka — aplikacja pomocnicza dla firm',
     description:
@@ -120,6 +123,7 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/privacy-policy" element={<PrivacyPolicy />} />
           <Route path="/contact" element={<Contact />} />
+          <Route path="/firmy" element={<Firmy />} />
           {!PROMO_ACTIVE && <Route path="*" element={<Landing />} />}
         </Route>
         {/* Do końca promocji strona główna (i każdy nieznany adres) to oferta dla salonów, z własnym paskiem */}

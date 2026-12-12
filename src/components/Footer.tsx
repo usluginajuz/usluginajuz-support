@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 
 const links = [
+  { to: '/firmy', label: 'Firmy w Timelly' },
   { to: '/contact', label: 'Kontakt' },
   { to: '/terms', label: 'Regulamin' },
   { to: '/privacy-policy', label: 'Polityka Prywatności' },
