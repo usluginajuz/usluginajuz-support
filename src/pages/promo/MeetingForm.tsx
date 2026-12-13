@@ -114,7 +114,12 @@ export default function MeetingForm() {
         io.disconnect();
         setNear(true);
         loadSlots().then(
-          (s) => alive && setSlots(s),
+          (s) => {
+            if (!alive) return;
+            setSlots(s);
+            // od razu najbliższy dzień z wolnym terminem: zostaje wybrać godzinę, bez szukania dnia w kalendarzu
+            setDay((d) => d ?? [...s.keys()].sort()[0] ?? null);
+          },
           () => alive && setSlots('error'),
         );
       },
