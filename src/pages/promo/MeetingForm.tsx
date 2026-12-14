@@ -54,6 +54,20 @@ function dayDot(free: Slots, day: string): keyof typeof DOTS | null {
 }
 
 /**
+ * Dzień w grafiku bez wolnej godziny, czyli zajęty: czerwona kropka jak w apce. Bez świąt (mają czerwoną datę i szarą
+ * kropkę) i bez dni, w które grafik nie pracuje.
+ * shortcut: baza nie zwraca grafiku, więc dzień „w grafiku” to dzień tygodnia, w który choć raz jest wolna godzina, nie
+ * później niż ostatni wczytany termin; wolne admina w taki dzień też wyjdzie jako zajęty. Gdy get_landing_free_slots
+ * zacznie zwracać godziny pracy, liczyć z nich.
+ */
+function dayFull(free: Slots, day: string) {
+  if (free.has(day) || isHoliday(parseDay(day))) return false;
+  const days = [...free.keys()].sort();
+  if (!days.length || day > days[days.length - 1]) return false;
+  return days.some((d) => parseDay(d).getDay() === parseDay(day).getDay());
+}
+
+/**
  * Wolne terminy liczy baza z grafiku ukrytej firmy w Timelly: admin ustawia tam godziny pracy i wolne jak w każdej
  * firmie (migracja 20261207a). supabase-js (~200 KB) dociągamy dopiero tutaj.
  */
@@ -288,6 +302,8 @@ export default function MeetingForm() {
                       const holiday = !off && isHoliday(parseDay(d));
                       // po wczytaniu dzień bez wolnej godziny wygląda jak nieczynny w apce: szara liczba i szara kropka
                       const closed = !off && slots !== null && !dot;
+                      // dziś nie da się umówić (terminy od jutra), więc dzisiejszy dzień nie jest „zajęty”
+                      const full = closed && d !== today && dayFull(free, d);
                       const cls = ['kal-dzien', off && 'wyl', !off && d === today && 'dzis', holiday && 'swieto', closed && 'niedost'];
                       const label = [longDate(d), holiday && 'święto', dot ? DOTS[dot] : closed && slots instanceof Map && 'brak wolnych terminów'];
                       return (
@@ -302,7 +318,7 @@ export default function MeetingForm() {
                           onClick={() => pickDay(d)}
                         >
                           <span className="kal-kolo">{parseDay(d).getDate()}</span>
-                          {off ? null : <i className={dot ? `kal-kropka ${dot}` : 'kal-kropka'} />}
+                          {off ? null : <i className={dot ? `kal-kropka ${dot}` : full ? 'kal-kropka pelne' : 'kal-kropka'} />}
                         </button>
                       );
                     })}

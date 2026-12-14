@@ -464,6 +464,7 @@ html.przystanki { scroll-snap-type: y mandatory; }
 .spotkanie .kal-kropka { width: 7px; height: 7px; border-radius: 3.5px; margin-top: 2px; background: #9CA3AF; }
 .spotkanie .kal-kropka.wolne { background: #059669; }
 .spotkanie .kal-kropka.malo { background: #F59E0B; }
+.spotkanie .kal-kropka.pelne { background: #EF4444; }
 .spotkanie .kal-dzien.dzis .kal-kolo { color: var(--granat); font-weight: 700; }
 .spotkanie .kal-dzien.niedost .kal-kolo, .spotkanie .kal-dzien.wyl .kal-kolo { color: #9CA3AF; }
 .spotkanie .kal-dzien.swieto .kal-kolo { color: #EF4444; }
