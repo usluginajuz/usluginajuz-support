@@ -5,20 +5,24 @@ import AppPreview from './AppPreview';
 import FirmsWall from './FirmsWall';
 import HeroCountdown from './HeroCountdown';
 import MeetingForm from './MeetingForm';
+import Questions from './Questions';
 import Receipt from './Receipt';
+import Requests from './Requests';
+import SamePrice from './SamePrice';
 import { LogoMark, useCurtainJump, useSceneStops } from './shared';
 import Steps from './Steps';
 import './promo.css';
 
 /**
  * timelly.pl do końca 2026: oferta dla salonów beauty pod reklamę „pół roku za 0 zł”.
- * Kolejność: stoper z odliczaniem → ściana firm, które już są w Timelly → rachunek z funkcjami po 0 zł →
- * podgląd apki (rezerwacja, kalendarz, zlecenia) → przeniesienie danych → zapis na spotkanie. 1.01.2027 wraca sam landing dla klientów.
+ * Kolejność: stoper z odliczaniem → ściana salonów, które już są w Timelly → dwa paragony z drukarki (czego nie zapłacicie, funkcje po 0 zł) →
+ * podgląd apki (rezerwacja, kalendarz, zlecenia) → dwa ekrany z apki „w tej samej cenie” → funkcje dołożone na prośbę firm →
+ * przeniesienie danych → zapis na spotkanie → pytania. 1.01.2027 wraca sam landing dla klientów.
  */
 export default function Promo() {
   const [scrolled, setScrolled] = useState(false);
-  // stoper → „10 minut” → ściana firm → „Twój salon” → początek rachunku; dalej strona przewija się swobodnie
-  useSceneStops(4);
+  // stoper → „10 minut” → ściana firm → początek rachunku; dalej strona przewija się swobodnie
+  useSceneStops(3);
   const curtainRef = useRef<HTMLDivElement>(null);
   useCurtainJump(curtainRef);
 
@@ -63,12 +67,15 @@ export default function Promo() {
           <HeroCountdown />
           <FirmsWall />
           <Receipt />
-          {/* „Tak to działa” staje dołem przy krawędzi ekranu, a „Przejście” wjeżdża na nie jak karta */}
+          {/* „Tak to działa” staje dołem przy krawędzi ekranu, a „W tej samej cenie” wjeżdża na nie jak karta */}
           <div className="podglad-wjazd">
             <AppPreview />
           </div>
+          <SamePrice />
+          <Requests />
           <Steps />
           <MeetingForm />
+          <Questions />
         </main>
       </div>
       <section id="aplikacja" className="bg-white px-5 py-16 text-center dark:bg-[#0a0a14]">

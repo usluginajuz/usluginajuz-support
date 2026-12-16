@@ -124,7 +124,7 @@ export function demoDates(): DemoDates {
 // ── Klocki wspólne ──
 
 /** Ikona = glif fontu; pudełko jak <Text fontSize={s}> w React Native (szerokość s, wysokość ascent − descent). */
-function Ic({ n, s, c, style }: { n: NazwaIkony; s: number; c: string; style?: CSSProperties }) {
+export function Ic({ n, s, c, style }: { n: NazwaIkony; s: number; c: string; style?: CSSProperties }) {
   const [asc, desc] = METRYKA[n.split(':')[0]];
   const h = asc - desc;
   return (
@@ -149,7 +149,7 @@ function wifiPath() {
 const WIFI = wifiPath();
 
 /** Pasek statusu iPhone'a: godzina, wyspa, zasięg, wi-fi, bateria. */
-function StatusBar({ className = '' }: { className?: string }) {
+export function StatusBar({ className = '' }: { className?: string }) {
   return (
     <div className={`sb ${className}`}>
       <span className="sb-czas">09:41</span>

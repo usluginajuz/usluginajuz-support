@@ -18,7 +18,7 @@ const PO = 140; // ms, o które później rusza kolejny z trzech telefonów
 
 /** Kroki historii. Na jednym telefonie `gra` to sekunda, od której pokaz rusza po stuknięciu kroku, a `stoi` to stan bez animacji. */
 const KROKI = [
-  { Ekran: ClientScreen, tytul: 'Klient rezerwuje', opis: 'W aplikacji albo z linku na Instagramie i w Google Maps.', gra: 0, stoi: 9 },
+  { Ekran: ClientScreen, tytul: 'Klient rezerwuje', opis: 'W aplikacji albo z linku na Instagramie i w Google Maps. Nie\u00a0musi niczego instalować.', gra: 0, stoi: 9 },
   { Ekran: CalendarScreen, tytul: 'Wizyta wpada do kalendarza', opis: 'Od razu, w kolumnie osoby, która ją wykona.', gra: 9.9, stoi: 12 },
   { Ekran: BookingsScreen, tytul: 'Dostajecie powiadomienie', opis: 'Push na telefon, a wizyta czeka w Rezerwacjach.', gra: 12.8, stoi: KONIEC_JEDEN },
 ];
@@ -70,7 +70,7 @@ export default function AppPreview() {
       // zmiana układu tworzy nowe klatki od zera: wyrównujemy je; skończony pokaz zostaje skończony
       sync: () => set(el.classList.contains('koniec') || reducedMotion() ? koniec() : now(), gra()),
     };
-    // „Przejście” wjeżdża na przyklejoną sekcję jak karta i zakrywa telefon, czego obserwator nie widzi (liczy tylko okno),
+    // następna sekcja („W tej samej cenie”) wjeżdża na przyklejoną sekcję jak karta i zakrywa telefon, czego obserwator nie widzi (liczy tylko okno),
     // więc odsłoniętą część telefonu liczymy sami, także przy przewijaniu, gdy telefon stoi przyklejony
     const nast = el.parentElement?.nextElementSibling;
     let blisko = false;
@@ -160,7 +160,7 @@ export default function AppPreview() {
       setJeden(media.matches);
     };
     addEventListener('scroll', poKlatce, { passive: true });
-    // wyższe okno potrafi odsłonić telefony bez przewinięcia (lot cofnięty pod kartą „Przejście” zostałby bokiem w kadrze)
+    // wyższe okno potrafi odsłonić telefony bez przewinięcia (lot cofnięty pod kartą następnej sekcji zostałby bokiem w kadrze)
     addEventListener('resize', poKlatce);
     document.addEventListener('visibilitychange', vis);
     media.addEventListener('change', zmiana);

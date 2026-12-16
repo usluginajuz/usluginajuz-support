@@ -1,0 +1,75 @@
+/* ── „Prosicie. Dokładamy.” (Requests.tsx): ciemna karta między „W tej samej cenie” a przejściem z innego systemu ── */
+/* ujemny margines: zaokrąglone rogi odsłaniają jasną sekcję nad kartą (bez niego pod rogami byłoby ciemne tło strony) */
+.promo .prosby {
+  position: relative; z-index: 5; margin-top: -32px; border-radius: 32px 32px 0 0; color: #fff;
+  background: radial-gradient(70% 45% at 80% 0%, #1d2052, #12143a 45%, var(--noc) 85%);
+  padding: clamp(56px, 7.2vw, 104px) max(20px, 6vw) clamp(56px, 5.6vw, 80px);
+}
+.prosby .prosby-w { max-width: 760px; display: grid; grid-template-areas: "opis" "os" "cta"; gap: 32px; }
+.prosby .prosby-opis { grid-area: opis; display: grid; gap: 14px; }
+/* .promo, bo promo.css wczytuje się po tym pliku i jego .promo .nadtytul wygrałby przy tej samej wadze */
+.promo .prosby .nadtytul { color: #9ccbf3; }
+.prosby h2 { font-weight: 800; font-size: clamp(40px, 5vw, 72px); line-height: 1; letter-spacing: -.035em; }
+.prosby .prosby-opis > p:last-child { font-size: clamp(16px, 1.32vw, 19px); color: #c9d3ec; max-width: 52ch; }
+.prosby .prosby-cta { grid-area: cta; display: grid; justify-items: start; align-content: start; gap: 20px; }
+.prosby .prosby-cta p { font-size: 15px; line-height: 1.5; color: #b9bdd9; }
+
+/* oś: węzeł przed każdym wpisem, linia przez węzły */
+.prosby .prosby-os { grid-area: os; position: relative; list-style: none; margin: 0; padding: 0; display: grid; gap: 26px; }
+.prosby .prosby-os::before {
+  content: ""; position: absolute; left: 4px; top: 6px; bottom: 30px; width: 2px;
+  background: linear-gradient(#9ccbf3, #5d94d0 80%, #5d94d033);
+}
+.prosby .wpis { position: relative; display: grid; align-content: start; gap: 4px; padding-left: 30px; }
+.prosby .wpis::before {
+  content: ""; position: absolute; left: -1px; top: 2px; width: 12px; height: 12px; border-radius: 50%; box-sizing: border-box;
+  background: #9ccbf3; box-shadow: 0 0 0 3px var(--noc), 0 0 16px #73a8dc88;
+}
+.prosby .data { font: 700 11px/1.4 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .08em; color: #9ccbf3; }
+.prosby .et { font: 400 11px/1.4 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .06em; }
+.prosby .prosba { font-size: 15px; line-height: 1.5; color: #c9d3ec; }
+.prosby .prosba .et { color: #8e98c4; }
+.prosby .w-apce { margin-top: 4px; font-size: 16.5px; line-height: 1.45; font-weight: 700; }
+.prosby .w-apce .et { color: #7fd1a0; }
+/* ostatni wpis to miejsce na prośbę salonu: pusty węzeł z przerywaną obwódką, ciepły kolor */
+.prosby .wasza::before { background: var(--noc); border: 1.5px dashed #ffd9b8; box-shadow: 0 0 0 3px var(--noc), 0 0 18px #ffb98066; }
+.prosby .wasza .data { color: #ffd9b8; }
+.prosby .wasza p { font-size: 16.5px; line-height: 1.45; font-weight: 700; color: #ffe2c8; }
+
+/* zapalanie przy przewijaniu (klasę .zapalony daje Requests.tsx): przed nim wpis przygaszony, ale czytelny; przy ograniczonym ruchu
+   wszystko od razu zapalone, bo przygaszenie jest tylko tutaj */
+@media (prefers-reduced-motion: no-preference) {
+  .prosby .wpis > *, .prosby .wpis::before { transition: opacity .6s ease-out var(--opoznienie, 0s), background-color .6s ease-out var(--opoznienie, 0s), box-shadow .6s ease-out var(--opoznienie, 0s), border-color .6s ease-out var(--opoznienie, 0s); }
+  .prosby .wpis:not(.zapalony) > * { opacity: .5; }
+  .prosby .wpis:not(.zapalony)::before { background-color: #3b4470; box-shadow: 0 0 0 3px var(--noc); }
+  /* węzeł na Waszą prośbę zostaje pusty także przygaszony, gaśnie tylko obwódka */
+  .prosby .wasza:not(.zapalony)::before { background-color: var(--noc); border-color: #ffd9b866; }
+}
+
+/* tablet i szersze: daty w osobnej kolumnie */
+@media (min-width: 701px) {
+  .prosby .wpis { grid-template-columns: 110px minmax(0, 1fr); column-gap: 24px; padding-left: 34px; }
+  .prosby .wpis::before { left: 0; top: 3px; width: 14px; height: 14px; box-shadow: 0 0 0 4px var(--noc), 0 0 16px #73a8dc88; }
+  .prosby .wasza::before { box-shadow: 0 0 0 4px var(--noc), 0 0 18px #ffb98066; }
+  .prosby .prosby-os { gap: 34px; }
+  .prosby .prosby-os::before { left: 6px; top: 16px; bottom: 40px; }
+  .prosby .data { font-size: 12px; line-height: 1.6; }
+  .prosby .et { font-size: 12px; }
+  .prosby .prosba { font-size: 16px; }
+  .prosby :is(.w-apce, .wasza p) { font-size: 18px; }
+  .prosby .w-apce { margin-top: 6px; }
+}
+@media (min-width: 701px) and (prefers-reduced-motion: no-preference) {
+  .prosby .wpis:not(.zapalony)::before { box-shadow: 0 0 0 4px var(--noc); }
+}
+
+/* szeroki komputer: tekst i przycisk po lewej, oś po prawej (węższe okno zostawiłoby osi za mało miejsca na tekst) */
+@media (min-width: 1181px) {
+  .prosby .prosby-w {
+    max-width: 1160px; margin: 0 auto; grid-template-columns: minmax(0, 440px) minmax(0, 1fr);
+    grid-template-areas: "opis os" "cta os"; grid-template-rows: auto 1fr; gap: 26px clamp(48px, 5.5vw, 80px);
+  }
+  .prosby .prosby-opis { gap: 18px; }
+  .prosby .prosby-cta p { font-size: 16px; }
+  .prosby .prosby-os { padding-top: 8px; align-self: start; }
+}

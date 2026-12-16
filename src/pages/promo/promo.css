@@ -148,14 +148,14 @@
 
 /* ── Przystanki: pierwsze ekrany przewijają się jak strony ── */
 /* Klasę na <html> zakłada useSceneStops (shared.tsx) tylko pod palcem; z myszą do przystanków dowozi skrypt. Znaczniki stoją co 100svh, tam gdzie sceny są w pełni gotowe:
-   stoper 0, „10 minut” 100, ściana firm 200, „Twój salon” 300, początek rachunku 400. Znacznik to punkt 1 px,
+   stoper 0, „10 minut” 100, ściana firm 200, początek rachunku 300. Znacznik to punkt 1 px,
    nie cała sekcja: sekcja wyższa niż ekran pozwalałaby stanąć gdziekolwiek w środku. */
 html.przystanki { scroll-snap-type: y mandatory; }
-.promo .stoper::before, .promo .stoper::after, .promo .sasiedzi::before, .promo .sasiedzi::after, .promo .rachunek::before {
+.promo .stoper::before, .promo .stoper::after, .promo .sasiedzi::before, .promo .rachunek::before {
   content: ""; position: absolute; left: 0; top: 0; width: 1px; height: 1px; pointer-events: none;
   scroll-snap-align: start; scroll-snap-stop: always;
 }
-.promo .stoper::after, .promo .sasiedzi::after { top: 100svh; }
+.promo .stoper::after { top: 100svh; }
 
 /* ── 1. Stoper ── */
 /* Ujemny margines: następna sekcja wjeżdża na stojącą tarczę jak karta. */
@@ -178,20 +178,18 @@ html.przystanki { scroll-snap-type: y mandatory; }
 }
 .stoper h1 .zero { background: linear-gradient(100deg, #e4f2ff 0%, #96c7f2 42%, #5d94d0 100%); -webkit-background-clip: text; background-clip: text; }
 .stoper .lead { color: #c9d3ec; font-size: clamp(16px, 1.35vw, 19px); max-width: 46ch; text-wrap: pretty; }
+.stoper .lead b { color: #fff; font-weight: 700; }
 .stoper h1 sup { font-size: .45em; vertical-align: super; line-height: 0; }
-.stoper .akcja { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; }
-.stoper .zadzwon { display: flex; align-items: center; min-height: 44px; color: #c9d3ec; font-size: 15px; }
+.stoper .akcja { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.promo .btn.obrys { background: #ffffff0f; color: #fff; box-shadow: inset 0 0 0 1.5px #ffffff59; }
+/* numer zawsze w osobnym wierszu pod przyciskami */
+.stoper .zadzwon { flex-basis: 100%; display: flex; align-items: center; min-height: 44px; color: #c9d3ec; font-size: 15px; }
 .stoper .zadzwon a { margin-left: .3em; color: #fff; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap; }
 .stoper .przypis { margin-top: -10px; color: #8e98c4; font-size: 13px; line-height: 1.4; }
-.stoper .dla-klienta {
-  position: absolute; z-index: 4; left: max(20px, 5vw); bottom: 14px; display: flex; align-items: center; gap: .3em; min-height: 44px;
-  color: #9ccbf3; font-size: 15px; opacity: calc(1 - 30 * var(--p));
-}
-.stoper .dla-klienta b { color: #fff; font-weight: 800; text-decoration: underline; text-underline-offset: 3px; }
 /* pisanka „✦ 22 / ZBADAJ” i tryb samej galaktyki: tylko telefon (reguły w @media niżej) */
 .stoper .zbadaj { display: none; }
 .stoper .uklad { transition: opacity .4s; }
-.stoper .gx-solo :is(.uklad, .dalej, .dla-klienta) { opacity: 0; pointer-events: none; transition: opacity .4s; }
+.stoper .gx-solo :is(.uklad, .dalej) { opacity: 0; pointer-events: none; transition: opacity .4s; }
 .stoper .gx-wroc {
   position: absolute; z-index: 5; left: 50%; bottom: 24px; translate: -50% 0; display: flex; align-items: center; gap: 8px;
   min-height: 48px; padding: 0 22px; border-radius: 999px; border: 1px solid #ffffff3d; background: #0f1022cc; color: #fff;
@@ -256,20 +254,29 @@ html.przystanki { scroll-snap-type: y mandatory; }
 
 /* ── 3. Rachunek ── */
 .promo .rachunek {
-  height: 380svh; z-index: 3; margin-bottom: -100svh; --W: min(380px, 84vw);
+  height: 480svh; z-index: 3; margin-bottom: -100svh; --W: min(380px, 84vw);
   /* zaokrąglone rogi na sekcji, nie na scenie: odjeżdżają w górę, zanim scena stanie */
   border-radius: 32px 32px 0 0; overflow: clip; box-shadow: 0 -16px 48px #0006;
 }
-.rachunek .scena { background: radial-gradient(50% 60% at 68% 100%, #2b2f6b 0%, #181a45 50%, #111232 100%); }
-.rachunek .tekst { position: absolute; z-index: 3; left: max(24px, 6vw); top: 50%; translate: 0 -50%; width: min(520px, 40vw); display: grid; }
+/* --q: postęp w wysokościach sceny od chwili, gdy sekcja dotknie góry okna, 0..2,8 (--p z useSceneProgress);
+   --s2: --q, przy którym zaczyna się druk paragonu 2 (na najniższych telefonach 1,3: ustawia Receipt.tsx razem z klasą
+   .pozny-druk) */
+.rachunek .scena { --q: calc(var(--p) * 2.8); --s2: 1; background: radial-gradient(50% 60% at 68% 100%, #2b2f6b 0%, #181a45 50%, #111232 100%); }
+.rachunek .tekst { position: absolute; z-index: 3; left: max(24px, 6vw); top: 50%; translate: 0 -50%; width: min(520px, 40vw); display: grid; row-gap: 24px; }
 .rachunek .tekst > div { grid-area: 1 / 1; display: grid; gap: 18px; align-content: center; }
-.rachunek .tekst .a { opacity: calc(1 - 4 * (var(--p) - .5)); }
-.rachunek .tekst .b { opacity: calc(4 * (var(--p) - .62)); }
+/* komputer: oba teksty kończą się nad przyciskiem w tym samym odstępie (na telefonie przycisk stoi w drukarce) */
+@media (min-width: 821px) { .rachunek .tekst > div { align-content: end; } }
+/* Tekst zmienia się, gdy paragon 1 się odrywa i odjeżdża (rozpiska ruchu niżej, przy .rachunek .p1). Na telefonie kartka
+   wjeżdża na tekst, więc ten gaśnie, zanim kartka go dosięgnie, a .b zapala się, gdy odjeżdżający paragon 1 zejdzie z tekstu:
+   --qa, --qb, --qb0 liczy Receipt.tsx (na komputerze ich nie ma) */
+.rachunek .tekst .a { opacity: min(calc(1 - 8 * (var(--q) - .91)), calc(8 * (var(--qa, 9) - var(--q)))); }
+.rachunek .tekst .b { opacity: min(calc(10 * (var(--q) - var(--qb0, 1.06))), calc(8 * (var(--qb, 9) - var(--q)))); }
 .rachunek h2 { font-weight: 800; font-size: clamp(38px, 4.6vw, 66px); line-height: 1.02; letter-spacing: -.03em; text-wrap: balance; }
 .rachunek .tekst p { color: #c9d0ea; font-size: clamp(16px, 1.3vw, 19px); max-width: 36ch; }
-.rachunek .tekst .odlicz { font-weight: 700; color: #fff; }
 .rachunek .tekst .btn { justify-self: start; }
 .rachunek .drukarka { position: absolute; z-index: 2; left: 68%; bottom: 0; translate: -50% 0; width: calc(var(--W) + 56px); scale: var(--sk, 1); transform-origin: 50% 100%; }
+/* szeroki ekran: drukarka bardziej w prawo, a oderwany paragon 1 zostaje między nią a tekstem (klasę daje measure w Receipt.tsx) */
+.rachunek .scena.szeroko .drukarka { left: 84%; }
 .rachunek .szczelina {
   position: absolute; left: 0; right: 0; bottom: 0; height: 64px; border-radius: 18px 18px 0 0;
   background: linear-gradient(#2a2c55, #1b1c3a); box-shadow: 0 -1px 0 #ffffff1f inset, 0 -20px 50px #0007;
@@ -278,24 +285,57 @@ html.przystanki { scroll-snap-type: y mandatory; }
 .rachunek .druk-btn { display: none; }
 .rachunek .papier {
   position: absolute; left: 28px; bottom: 52px; width: var(--W); padding: 30px 24px 26px;
-  transform: translateY(calc((1 - var(--p)) * var(--ukryte, 0px)));
-  background: var(--papier); color: #22232f; font: 400 14.5px/1.6 "IBM Plex Mono", ui-monospace, monospace;
+  background: linear-gradient(var(--papier), var(--papier)) 0 2px / 100% calc(100% - 2px) no-repeat;
+  color: #22232f; font: 400 14.5px/1.6 "IBM Plex Mono", ui-monospace, monospace;
   box-shadow: 0 30px 80px #0009;
-  /* ząbkowana krawędź oddartego papieru */
+  /* ząbkowana krawędź oddartego papieru. Tło 2 px od góry (i tak pod maską): kartka z maską miała w Chrome cienką jasną
+     linię wzdłuż górnej krawędzi elementu, nad ząbkami */
   -webkit-mask: conic-gradient(from 135deg at 50% 9px, #000 90deg, #0000 0) 50% 0 / 14px 100%;
   mask: conic-gradient(from 135deg at 50% 9px, #000 90deg, #0000 0) 50% 0 / 14px 100%;
 }
-.rachunek .papier::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(#0000, #1b1c3a33); }
-/* Wydruk liczy przeglądarka z przewinięcia, w wątku przewijania (Safari 26.4+, Chrome 115+): na iPhonie przy ciągnięciu palcem
-   skrypt nie nadążał co drugą klatkę i kartka szarpała. Ten sam postęp co --p z useSceneProgress (1,8 wysokości sceny od chwili,
-   gdy sekcja dotknie góry okna); gdzie przeglądarka tego nie umie, zostaje transform z --p */
+/* oderwany paragon 1: dolna krawędź postrzępiona jak górna, więc tło odsunięte o 2 px także od dołu (jasna linia jak u góry) */
+.rachunek .p1 {
+  background: linear-gradient(var(--papier), var(--papier)) 0 2px / 100% calc(100% - 4px) no-repeat;
+  -webkit-mask: conic-gradient(from 135deg at 50% 9px, #000 90deg, #0000 0) 50% 0 / 14px 51% repeat-x, conic-gradient(from -45deg at 50% calc(100% - 9px), #000 90deg, #0000 0) 50% 100% / 14px 51% repeat-x;
+  mask: conic-gradient(from 135deg at 50% 9px, #000 90deg, #0000 0) 50% 0 / 14px 51% repeat-x, conic-gradient(from -45deg at 50% calc(100% - 9px), #000 90deg, #0000 0) 50% 100% / 14px 51% repeat-x;
+}
+.rachunek .p2::after { content: ""; position: absolute; inset: auto 0 0; height: 60px; background: linear-gradient(#0000, #1b1c3a33); }
+/* Ruch paragonów, w wysokościach sceny (--q): paragon 1 drukuje się 0–0,78 (na starcie wystaje sama głowa, --u1),
+   przy odrywaniu szarpie się w górę z przechyłem 0,78–0,91 i odjeżdża 0,91–1,3 (--fx, --fy, --fr z Receipt.tsx: w górę poza
+   ekran albo, na szerokim ekranie, obok drukarki); paragon 2 drukuje się cały od --s2 (1, na najniższych telefonach 1,3)
+   do 2,8 (na starcie schowany, --H2).
+   Gdzie przeglądarka umie animation-timeline (Safari 26.4+, Chrome 115+), kartki przesuwa animacja CSS liczona w wątku
+   przewijania: na iPhonie skrypt nie nadążał co drugą klatkę i kartka szarpała. Gdzie nie umie, ten sam ruch liczy transform
+   z --q. Obie wersje mają te same punkty: zmieniając jedną, zmień drugą (i span 2,8 w Receipt.tsx, i wysokość sekcji, i --qb
+   w Receipt.tsx). */
+.rachunek .p1 {
+  --a: clamp(0, var(--q) / .78, 1);
+  --j: clamp(0, (var(--q) - .78) / .13, 1);
+  --f: clamp(0, (var(--q) - .91) / .39, 1);
+  transform: translate(calc((var(--j) - var(--f)) * -6px + var(--f) * var(--fx, 0px)), calc((1 - var(--a)) * var(--u1, 0px) - (var(--j) - var(--f)) * 18px + var(--f) * var(--fy, 0px)))
+    rotate(calc((var(--j) - var(--f)) * -3deg + var(--f) * var(--fr, 0deg)));
+}
+.rachunek .p2 { transform: translateY(calc((1 - clamp(0, (var(--q) - var(--s2)) / (2.8 - var(--s2)), 1)) * var(--H2, 0px))); }
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .promo .rachunek { view-timeline: --rachunek block; }
-    .rachunek .papier { animation: papier-druk linear both; animation-timeline: --rachunek; animation-range: contain 0% contain 180svh; }
+    .rachunek .p1 { animation: druk-1 linear both; animation-timeline: --rachunek; animation-range: contain 0% contain 130svh; }
+    .rachunek .p2 { animation: druk-2 linear both; animation-timeline: --rachunek; animation-range: contain 100svh contain 280svh; }
+    /* --s2 1,3: ten sam zakres, inne klatki. Nie var(--s2) w animation-range: zakres zmieniony, zanim animacja ruszyła,
+       Chrome brał do połowy (start stary, długość nowa); zmiana nazwy zakłada animację od nowa */
+    .rachunek .scena.pozny-druk .p2 { animation-name: druk-2-pozny; }
   }
 }
-@keyframes papier-druk { from { transform: translateY(var(--ukryte, 0px)); } to { transform: none; } }
+/* 60% i 70% z 130svh = 0,78 i 0,91 */
+@keyframes druk-1 {
+  0% { transform: translate(0px, var(--u1, 0px)) rotate(0deg); }
+  60% { transform: translate(0px, 0px) rotate(0deg); }
+  70% { transform: translate(-6px, -18px) rotate(-3deg); }
+  100% { transform: translate(var(--fx, 0px), var(--fy, 0px)) rotate(var(--fr, 0deg)); }
+}
+@keyframes druk-2 { from { transform: translateY(var(--H2, 0px)); } to { transform: translateY(0px); } }
+/* 16,667% z 1,8 ekranu (100–280svh) = 0,3: druk od --q 1,3 */
+@keyframes druk-2-pozny { 0%, 16.667% { transform: translateY(var(--H2, 0px)); } to { transform: translateY(0px); } }
 .rachunek .glowa { display: grid; justify-items: center; gap: 2px; margin-bottom: 6px; text-align: center; }
 .rachunek .glowa svg { width: 34px; height: 34px; color: var(--granat); }
 .rachunek .glowa b { font-weight: 700; font-size: 17px; letter-spacing: .08em; }
@@ -310,9 +350,9 @@ html.przystanki { scroll-snap-type: y mandatory; }
 .rachunek .male { font-size: 13px; text-align: center; color: #4a4c60; }
 
 /* ── 3b. Tak to działa: trzy telefony (do 1000 px jeden) grają jedną rezerwację; ekrany apki i animacja w apka.css ── */
-/* wjeżdża na rachunek jak karta, tak jak potem przeniesienie danych na nią */
+/* wjeżdża na rachunek jak karta, tak jak potem „W tej samej cenie” na nią */
 /* sekcja jest wyższa niż ekran: odstęp 100svh przed nią + sticky bottom:0 trzymają ją dołem przy krawędzi ekranu,
-   a ujemny margines wpuszcza na nią „Przejście” jak kartę (tak jak rachunek na ścianę firm) */
+   a ujemny margines wpuszcza na nią „W tej samej cenie” jak kartę (tak jak rachunek na ścianę firm) */
 .promo .podglad-wjazd { position: relative; z-index: 4; margin-bottom: -100svh; }
 .promo .podglad-wjazd::before { content: ""; display: block; height: 100svh; }
 .promo .podglad {
@@ -351,22 +391,19 @@ html.przystanki { scroll-snap-type: y mandatory; }
 }
 .przejscie .przejscie-glowa { max-width: 760px; display: grid; gap: 16px; }
 .przejscie h2 { font-weight: 800; font-size: clamp(38px, 5vw, 68px); line-height: 1.02; letter-spacing: -.03em; }
-.przejscie .przejscie-glowa > p:last-child { font-size: clamp(17px, 1.4vw, 20px); color: #45486b; max-width: 52ch; }
-.przejscie .kroki { position: relative; list-style: none; margin: 40px 0 0; padding: 64px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
-/* linia czasu przez numery kroków */
-.przejscie .kroki::before { content: ""; position: absolute; left: 24px; right: 24px; top: 24px; height: 2px; background: linear-gradient(90deg, #73a8dc, #73a8dc33); }
-.przejscie .kroki li { position: relative; }
-.przejscie .nr {
-  position: absolute; top: -64px; left: 24px; width: 48px; height: 48px; border-radius: 50%;
-  display: grid; place-items: center; background: var(--granat); color: #fff; font-weight: 800; font-size: 18px;
-  box-shadow: 0 0 0 6px #f2f6fb;
+.przejscie .przejscie-glowa > p:not(.nadtytul) { font-size: clamp(17px, 1.4vw, 20px); color: #45486b; max-width: 52ch; }
+/* oś czasu: kropka przy każdym kroku i linia przez kropki; na komputerze poziomo w trzech kolumnach, na telefonie pionowo */
+.przejscie .kroki { position: relative; list-style: none; margin: 40px 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+.przejscie .kroki::before { content: ""; position: absolute; left: 10px; right: 0; top: 9px; height: 2px; background: linear-gradient(90deg, #73a8dc, #73a8dc33); }
+.przejscie .kroki li { position: relative; display: grid; align-content: start; justify-items: start; gap: 4px; padding-top: 40px; }
+.przejscie .kroki li::before {
+  content: ""; position: absolute; left: 0; top: 0; width: 20px; height: 20px; border-radius: 50%;
+  background: var(--granat); box-shadow: 0 0 0 6px #f2f6fb;
 }
-.przejscie .krok { height: 100%; display: grid; align-content: start; gap: 10px; padding: 28px 24px; background: #fff; border-radius: 24px; box-shadow: 0 1px 0 #1b1c380d, 0 20px 50px #1b1c3812; }
 .przejscie .kiedy { font-weight: 800; font-size: 13px; letter-spacing: .06em; text-transform: uppercase; color: #3f73b0; }
-.przejscie .krok b { font-size: 24px; font-weight: 800; letter-spacing: -.01em; }
-.przejscie .krok p { color: #45486b; }
+.przejscie .kroki p { font-size: clamp(16px, 1.3vw, 19px); line-height: 1.5; max-width: 30ch; }
 .przejscie .zostalo {
-  justify-self: start; margin-top: 4px; padding: 6px 12px; border-radius: 999px;
+  margin-top: 8px; padding: 6px 12px; border-radius: 999px;
   background: #73a8dc24; color: #1f4a7d; font-weight: 700; font-size: 14px; font-variant-numeric: tabular-nums;
 }
 /* głowa: tekst na dwie kolumny kroków, telefon ze scenką „29 grudnia → 1 stycznia” (MigrationScene.tsx) nad trzecim krokiem;
@@ -377,12 +414,12 @@ html.przystanki { scroll-snap-type: y mandatory; }
 /* ── 2. Sąsiedzi ── */
 /* zaraz po tarczy: wjeżdża na nią jak karta, a rachunek wjeżdża potem na ścianę */
 .promo .sasiedzi {
-  height: 300svh; z-index: 2; margin-bottom: -100svh; --kol: 5; --gap: 12px; background: var(--noc);
+  height: 200svh; z-index: 2; margin-bottom: -100svh; --kol: 5; --gap: 12px; background: var(--noc);
   border-radius: 32px 32px 0 0; overflow: clip; box-shadow: 0 -16px 48px #0006;
 }
 .sasiedzi .sciana {
   position: absolute; inset: -4% -2%; display: grid; grid-template-columns: repeat(var(--kol), minmax(0, 1fr)); gap: var(--gap);
-  transform: scale(calc(1 - .08 * var(--p))); filter: saturate(.9);
+  filter: saturate(.9);
 }
 .sasiedzi .kolumna { display: grid; gap: var(--gap); align-content: start; animation: promo-plyn var(--t, 90s) linear infinite; }
 .sasiedzi .kolumna:nth-child(even) { animation-direction: reverse; }
@@ -400,26 +437,21 @@ html.przystanki { scroll-snap-type: y mandatory; }
 }
 .sasiedzi .znak img { width: 28px; height: 28px; border-radius: 8px; flex: none; }
 .sasiedzi .cien { position: absolute; inset: 0; background: linear-gradient(90deg, #0f1022f2 0%, #0f1022c4 34%, #0f102255 62%, #0f102233 100%), linear-gradient(0deg, #0f1022cc, #0f102200 40%); }
-.sasiedzi .mrok { position: absolute; inset: 0; background: var(--noc); opacity: calc(.85 * var(--p)); }
-.sasiedzi .tekst { position: absolute; z-index: 3; left: max(24px, 6vw); bottom: max(48px, 9svh); width: min(560px, 44vw); display: grid; gap: 18px; opacity: calc(1 - 3 * var(--p)); }
+.sasiedzi .tekst { position: absolute; z-index: 3; left: max(24px, 6vw); bottom: max(48px, 9svh); width: min(560px, 44vw); display: grid; gap: 18px; }
 .sasiedzi .tekst h2 { font-weight: 800; font-size: clamp(40px, 5.6vw, 80px); line-height: 1; letter-spacing: -.035em; }
 .sasiedzi .tekst p { color: #d5dbef; font-size: clamp(16px, 1.35vw, 19px); max-width: 38ch; }
 .sasiedzi .rzad { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+/* wolne miejsce na ścianie; położenie i rozmiar z FirmsWall.tsx, na telefonie tylko nad tekstem */
 .sasiedzi .miejsce {
   position: absolute; z-index: 4; left: var(--mx); top: var(--my); width: var(--mw); aspect-ratio: 3 / 4;
-  translate: -50% -50%; transform: scale(var(--s, 1)); border-radius: calc(18px / var(--s, 1));
+  translate: -50% -50%; border-radius: 18px;
   display: grid; place-content: center; justify-items: center; gap: 8px;
-  background: color-mix(in srgb, #fff calc(100% * min(1, var(--p) * 3)), #15173d);
-  border: 2px dashed color-mix(in srgb, #73a8dc calc(100% - 100% * min(1, var(--p) * 3)), #fff);
+  background: #15173d; border: 2px dashed #73a8dc;
   box-shadow: 0 0 0 8px #73a8dc22, 0 30px 80px #0008;
 }
-.sasiedzi .miejsce > * { opacity: calc(1 - 5 * var(--p)); }
+.sasiedzi .bez-miejsca .miejsce { display: none; }
 .sasiedzi .plus { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: var(--blekit); color: var(--granat); font-size: 34px; font-weight: 500; line-height: 1; }
 .sasiedzi .miejsce b { font-size: 18px; }
-.sasiedzi .srodek { z-index: 5; opacity: calc(3 * var(--p) - 1.8); }
-/* z przystankami (dotyk i mysz) przejście gra we własnym tempie (useSceneProgress), więc napis wchodzi dopiero, gdy karta zakryła ekran (~0,72) */
-@supports (height: 1svh) { .sasiedzi .srodek { opacity: calc(4 * var(--p) - 2.9); } }
-.sasiedzi .srodek h2 { font-size: clamp(42px, 6.4vw, 88px); }
 
 /* ── 5. Zapis na spotkanie ── */
 .promo .spotkanie { position: relative; z-index: 5; background: #fff; color: var(--granat); padding: clamp(96px, 10vw, 140px) max(20px, 6vw) clamp(72px, 9vw, 120px); }
@@ -552,10 +584,11 @@ html.przystanki { scroll-snap-type: y mandatory; }
   .stoper h1 { grid-area: h1; font-size: clamp(32px, 9.4vw, 46px); }
   .stoper .zegar { grid-area: zegar; }
   .stoper .lead { grid-area: lead; font-size: 15.5px; text-wrap: balance; }
-  .stoper .akcja { grid-area: cta; flex-direction: column; gap: 2px; }
+  .stoper .lead .szeroki { display: none; }
+  .stoper .akcja { grid-area: cta; flex-direction: column; gap: 8px; }
+  .stoper .zadzwon { margin-top: -6px; }
   .stoper .zadzwon { font-size: 14.5px; }
   .stoper .przypis { grid-area: przypis; margin-top: -4px; font-size: 12px; }
-  .stoper .dla-klienta { left: 0; right: 0; bottom: 64px; justify-content: center; font-size: 14px; }
   .stoper .zbadaj {
     grid-area: zbadaj; display: block; margin: calc(-1 * clamp(10px, 1.8svh, 18px) + 2px) 0 -6px; min-height: 24px; padding: 0 8px;
     border: 0; background: none; color: #9ccbf3; opacity: calc(.5 - 15 * var(--p)); cursor: pointer;
@@ -564,29 +597,44 @@ html.przystanki { scroll-snap-type: y mandatory; }
   /* gwiazdka co kilka sekund delikatnie mruga */
   .stoper .zbadaj span { display: inline-block; animation: zbadaj 5s 3s ease-in-out infinite; }
 }
-/* niski ekran telefonu (iPhone w Safari z paskami ma ~660 px): linia dla klientów się nie mieści, zostaje „Aplikacja” w pasku */
+/* niski ekran telefonu (iPhone w Safari z paskami ma ~660 px): ciaśniej, żeby numer i dopisek nie weszły pod „przesuń” */
 @media (max-width: 820px) and (max-height: 759px) {
   .stoper .uklad { padding-bottom: 72px; }
-  .stoper .dla-klienta { display: none; }
+  .stoper .lead { font-size: 14.5px; }
+  .promo .stoper .btn.obrys { min-height: 42px; }
 }
 /* najniższe telefony (360×640): mniejsza tarcza, żeby dopisek pod numerem nie wchodził pod podpowiedź „przesuń” */
 @media (max-width: 820px) and (max-height: 700px) {
-  .promo .stoper { --D: min(64vw, 24svh, 340px); }
+  .promo .stoper { --D: min(64vw, 21svh, 340px); }
+  .stoper .lead { font-size: 13.5px; }
+}
+/* najniższe okna (iPhone SE w Safari, 375×548): nagłówek w jednym wierszu, ciaśniejszy opis i trochę mniejsza tarcza, bo inaczej
+   numer i przypis wchodzą pod podpowiedź „przesuń”, a przypis wypada pod ekran; tarcza nie mniejsza niż 19svh, żeby przy wlocie
+   biały środek zakrył ekran, zanim plansza „10 minut” dojdzie do pełnego krycia (mniejsza odsłaniała niebieski łuk u dołu) */
+@media (max-width: 820px) and (max-height: 600px) {
+  .promo .stoper { --D: min(64vw, 19svh, 340px); }
+  .stoper h1 { font-size: 30px; }
+  .stoper .lead { font-size: 12.5px; line-height: 1.35; }
 }
 @media (max-width: 820px) {
   .rachunek .tekst { left: 20px; right: 20px; top: 72px; translate: none; width: auto; z-index: 1; }
-  .rachunek .tekst .a { opacity: calc(1 - 4 * var(--p)); }
-  .rachunek .tekst .b { display: none; }
+  /* na telefonie „Wybierz termin” stoi w szczelinie drukarki */
+  .rachunek .tekst .btn { display: none; }
   .rachunek .drukarka { left: 50%; z-index: 2; }
   .rachunek .szczelina { height: 92px; }
   .rachunek .druk-btn { display: flex; position: absolute; z-index: 3; left: 50%; bottom: 20px; translate: -50% 0; }
   .rachunek .papier { bottom: 80px; }
   .rachunek h2 { font-size: clamp(34px, 9vw, 44px); }
-  .przejscie .kroki { grid-template-columns: minmax(0, 1fr); padding: 0 0 0 64px; gap: 16px; }
-  .przejscie .kroki::before { left: 23px; right: auto; top: 24px; bottom: 24px; width: 2px; height: auto; background: linear-gradient(180deg, #73a8dc, #73a8dc33); }
-  .przejscie .nr { top: 20px; left: -64px; }
+  .przejscie .kroki { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .przejscie .kroki::before { left: 9px; right: auto; top: 12px; bottom: 30px; width: 2px; height: auto; background: linear-gradient(180deg, #73a8dc, #73a8dc33); }
+  .przejscie .kroki li { padding: 0 0 0 34px; }
+  .przejscie .kroki li::before { top: 1px; }
   .przejscie .przejscie-gora { grid-template-columns: minmax(0, 1fr); }
   .przejscie .przejscie-glowa { grid-column: auto; }
+}
+/* 375 i 360 px: pozycje paragonów w jednym wierszu, z kropkami do kwoty (przy 14,5 px długie nazwy łamały się na dwa) */
+@media (max-width: 380px) {
+  .rachunek .papier { font-size: 13px; }
 }
 
 /* ── Telefon ── */
@@ -612,12 +660,30 @@ html.przystanki { scroll-snap-type: y mandatory; }
   .stoper .dalej span, .stoper .dalej svg { animation: none; }
   /* bez ruchu galaktyka kończy się z układem i nie gra fal: trybu samej galaktyki nie ma */
   .stoper .zbadaj { display: none; }
-  .rachunek .scena { display: grid; gap: 40px; padding: 100px max(20px, 6vw) 0; }
-  .rachunek .tekst, .rachunek .drukarka { position: relative; left: auto; top: auto; translate: none; width: auto; }
-  .rachunek .tekst .a, .rachunek .tekst .b { opacity: 1; }
-  .rachunek .tekst > div { grid-area: auto; }
-  .rachunek .drukarka { height: calc(var(--H) + 60px); width: calc(var(--W) + 56px); margin: auto; scale: none; }
-  .rachunek .papier { transform: none; }
+  /* oba paragony w całości, każdy pod swoim tekstem: do 1000 px jeden pod drugim, na szerszym obok siebie (niżej);
+     paragon 2 dalej w drukarce: wchodzi 12 px w szczelinę, a na telefonie w szczelinie stoi „Wybierz termin” */
+  .rachunek .scena { display: grid; gap: 40px; padding: 100px max(20px, 6vw) 0; grid-template-areas: "a" "p1" "b" "p2" "druk"; }
+  .rachunek .tekst, .rachunek .drukarka { display: contents; }
+  .rachunek .tekst .a { grid-area: a; }
+  .rachunek .tekst .b { grid-area: b; }
+  .rachunek .tekst .btn { grid-area: btn; margin-top: -16px; }
+  .rachunek .tekst .a, .rachunek .tekst .b { opacity: 1; align-content: start; }
+  .rachunek .papier { position: relative; left: auto; bottom: auto; justify-self: center; transform: none; }
+  .rachunek .p1 { grid-area: p1; }
+  .rachunek .p2 { grid-area: p2; margin-bottom: -52px; }
+  .rachunek .szczelina { grid-area: druk; position: relative; justify-self: center; width: calc(var(--W) + 56px); }
+  .rachunek .druk-btn { grid-area: druk; position: relative; left: auto; bottom: auto; translate: none; justify-self: center; align-self: end; margin-bottom: 20px; }
+  /* 821–1000 px: dwie kartki po 380 px się nie mieszczą obok siebie; „Wybierz termin” nie w szczelinie, tylko pod tekstem .b */
+  @media (min-width: 821px) {
+    .rachunek .scena { grid-template-areas: "a" "p1" "b" "btn" "p2" "druk"; }
+  }
+  @media (min-width: 1001px) {
+    .rachunek .scena { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-areas: "a b" ". btn" "p1 p2" ". druk"; column-gap: 6vw; }
+    .rachunek .p1 { align-self: start; }
+    /* kartka pod swoim tekstem, od jego lewej krawędzi; szczelina o 28 px szersza z każdej strony paragonu 2 */
+    .rachunek .papier, .rachunek .szczelina { justify-self: start; }
+    .rachunek .szczelina { margin-left: -28px; }
+  }
   .sasiedzi .kolumna { animation: none; }
   .sasiedzi .scena { height: 100svh; }
   .sasiedzi .miejsce { display: none; }

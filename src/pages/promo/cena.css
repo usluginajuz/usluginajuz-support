@@ -1,0 +1,142 @@
+/* „W tej samej cenie macie też to.” (SamePrice.tsx). Papier jak odwrót rachunku; wjeżdża na przyklejone „Tak to działa”
+   jak karta, tak jak potem .prosby na nią. Wycinki telefonów: ekran apki 393 dp zmniejszony przez --s (podstawa `.apka`
+   i pasek statusu z apka.css), ucięty u dołu wygaszeniem. Wartości ekranów z kodu apki, 1 px = 1 dp. */
+
+.promo .cena {
+  position: relative; z-index: 5; background: #fbfaf6; color: var(--granat);
+  /* + 32 px: następna karta (.prosby) nachodzi ujemnym marginesem na dół tej sekcji */
+  padding: clamp(56px, 6.1vw, 88px) max(20px, 6vw) calc(clamp(56px, 5vw, 72px) + 32px);
+  border-radius: 32px 32px 0 0; box-shadow: 0 -16px 48px #0006;
+}
+.cena-glowa, .cena-pozycje, .cena-dotego { max-width: 1248px; margin-inline: auto; }
+.cena-nad { font: 700 13px/1.4 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .08em; color: #3f73b0; }
+.cena-glowa h2 { margin-top: 14px; font-weight: 800; font-size: clamp(36px, 4.6vw, 62px); line-height: 1.04; letter-spacing: -.03em; text-wrap: balance; }
+.cena-pozycje { display: grid; gap: 40px; margin-top: 32px; }
+.cena-pozycja { display: flex; flex-direction: column; gap: 8px; }
+.cena-nr { font: 400 11px/1.4 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .06em; color: #3f73b0; }
+.cena-pozycja h3 { font-weight: 800; font-size: 24px; line-height: 1.15; }
+.cena-pozycja > p:not(.cena-nr) { max-width: 60ch; font-size: 16px; line-height: 1.55; color: #45486b; text-wrap: pretty; }
+
+/* wycinek telefonu: --h = widoczna wysokość ekranu w dp, --z = ile dp u dołu wygasa. Karta klienta kończy się tuż przed
+   następną kartą ekranu (Wizyty), której tu nie rysujemy, więc wygasa tylko jej dolny margines, a liczby i podpisy
+   stoją w pełnym kryciu; linki to cała lista */
+.cena-wycinek { display: grid; justify-items: center; gap: 4px; margin-top: 14px; }
+.cena-wycinek figcaption { text-align: center; font: 400 11px/1.4 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .06em; color: #6b6e8c; }
+.cena-tel {
+  --s: .738; --h: 745; --z: 20;
+  width: calc(393px * var(--s) + 16px); height: calc(var(--h) * var(--s) * 1px + 8px); padding: 8px 8px 0;
+  border-radius: calc(47px * var(--s) + 8px) calc(47px * var(--s) + 8px) 0 0; background: var(--granat); overflow: hidden;
+  -webkit-mask: linear-gradient(#000 calc(100% - var(--z) * var(--s) * 1px), #0000); mask: linear-gradient(#000 calc(100% - var(--z) * var(--s) * 1px), #0000);
+}
+.cena-linki .cena-tel { --h: 540; }
+.cena-ekran {
+  position: relative; width: calc(393px * var(--s)); height: 100%; overflow: hidden; background: #f5f6fa;
+  border-radius: calc(47px * var(--s)) calc(47px * var(--s)) 0 0;
+}
+.cena .cena-lewo { display: flex; align-items: center; gap: 8px; }
+
+/* karta klienta (ClientStatsScreen: padding i odstęp 16). Włosowe linie (hairline 0,33 dp) to cienie, nie obramowania:
+   Chrome zaokrągla obramowanie cieńsze niż 1 px do 1 px */
+.cena .cena-tresc { display: flex; flex-direction: column; gap: 16px; padding: 16px; }
+.cena .cena-karta { display: flex; flex-direction: column; padding: 16px; border-radius: 16px; background: #fff; }
+.cena .cena-kto { gap: 8px; align-items: flex-start; }
+.cena .cena-wiersz { align-self: stretch; display: flex; align-items: center; gap: 16px; }
+.cena .cena-awatar { flex-shrink: 0; width: 56px; height: 56px; border-radius: 28px; background: var(--navy); color: #fff; text-align: center; font-size: 25.2px; line-height: 56px; font-weight: 600; }
+.cena .cena-info { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.cena .cena-imie { font-size: 17px; line-height: 24px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cena .cena-telefon { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--t2); }
+/* flaga jak obrazek 20 × 15 z apki na webie; cienki brzeg jak emoji flagi na iPhonie, bo inaczej biel znika na białej karcie */
+.cena .cena-flaga { width: 20px; height: 15px; border-radius: 2px; background: linear-gradient(#fff 50%, #dc143c 50%); box-shadow: inset 0 0 0 .5px #0000001f; }
+.cena .cena-rola {
+  align-self: flex-start; display: flex; align-items: center; gap: 4px; margin-top: 2px; padding: 2px 8px 2px 4px;
+  border-radius: 9999px; box-shadow: inset 0 0 0 var(--hair) #6B728033; background: #6B728014; color: var(--t2);
+  font-size: 13px; line-height: 15px; font-weight: 600; letter-spacing: .2px;
+}
+.cena .cena-chip { padding: 5px 10px; border-radius: 9999px; background: #EF44441f; color: var(--err); font-size: 12px; line-height: 16px; }
+.cena .cena-akcje { display: flex; flex-direction: column; gap: 8px; }
+.cena .cena-glowna { height: 52px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 12px; background: var(--navy); color: #fff; font-size: 16px; line-height: 24px; font-weight: 700; }
+.cena .cena-rzad { display: flex; gap: 8px; }
+.cena .cena-druga {
+  flex: 1; height: 48px; display: flex; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--br); border-radius: 12px; background: #fff; color: var(--navy); font-size: 15px; line-height: 20px; font-weight: 600;
+}
+.cena .cena-rabat { min-height: 48px; display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 16px; border-radius: 12px; background: #fff; }
+.cena .cena-rabat-tekst { flex: 1; font-size: 14px; line-height: 20px; font-weight: 600; }
+.cena .cena-przypnij {
+  height: 32px; display: flex; align-items: center; padding: 0 12px; border-radius: 10px; box-shadow: inset 0 0 0 var(--hair) #1b1c3840;
+  background: #1b1c381a; color: var(--navy); font-size: 13px; line-height: 16px; font-weight: 600;
+}
+.cena .cena-ostatnia { gap: 10px; border: 1px solid #EF444440; }
+.cena .cena-podpis { font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .4px; text-transform: uppercase; color: var(--t2); }
+.cena .cena-glowka { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.cena .cena-h1 { font-size: 32px; line-height: 40px; font-weight: 700; color: var(--navy); }
+.cena .cena-rytm { display: flex; flex-direction: column; gap: 6px; }
+.cena .cena-tor { display: flex; height: 10px; overflow: hidden; border-radius: 9999px; background: #eef0f4; }
+.cena .cena-wyp { width: 100%; height: 10px; border-radius: 9999px; background: var(--err); }
+.cena .cena-dni { font-size: 12px; line-height: 16px; font-weight: 700; }
+.cena .cena-kreska { height: var(--hair); background: var(--br); }
+.cena .cena-liczby { display: flex; gap: 8px; }
+.cena .cena-dzialka { width: 1px; background: var(--br); }
+.cena .cena-kol { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.cena .cena-wartosc { max-width: 100%; overflow: hidden; white-space: nowrap; font-size: 20px; line-height: 28px; font-weight: 700; }
+.cena .cena-etyk { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--t2); }
+
+/* linki i źródła (LinksScreen: lista z odstępem 8, karta linku) */
+.cena .cena-lista { display: flex; flex-direction: column; gap: 8px; padding: 16px; }
+.cena .cena-link { padding: 16px; border-radius: 12px; background: var(--bg2); box-shadow: var(--cien-sm); }
+.cena .cena-link-gora { display: flex; align-items: center; gap: 16px; }
+.cena .cena-link-opis { flex: 1; display: flex; flex-direction: column; }
+.cena .cena-link-nazwa { font-size: 16px; line-height: 24px; font-weight: 600; }
+.cena .cena-link-kiedy { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--t3); }
+.cena .cena-link-licz { display: flex; flex-direction: column; align-items: center; font-size: 12px; line-height: 16px; color: var(--t3); }
+.cena .cena-h3 { font-size: 20px; line-height: 28px; font-weight: 600; color: #73a8dc; }
+.cena .cena-link-dol { display: flex; align-items: center; gap: 16px; margin-top: 16px; padding-top: 8px; box-shadow: inset 0 var(--hair) var(--br); font-size: 12px; line-height: 16px; }
+.cena .cena-link-razem { flex: 1; color: var(--t3); }
+.cena .cena-link-akcja { display: flex; align-items: center; gap: 4px; }
+/* licznik, który przy wjeździe przeskakuje o jedno wejście: obie liczby w jednej komórce, poza ruchem widać tylko nową */
+.cena .cena-licznik { display: inline-grid; }
+.cena .cena-licznik > * { grid-area: 1 / 1; }
+.cena .cena-przed { opacity: 0; }
+
+/* do tego: na telefonie podpis nad zdaniami z kreskami, na komputerze dwie kolumny */
+.cena-dotego { display: flex; flex-direction: column; gap: 10px; margin-top: 36px; padding-top: 20px; border-top: 1.5px dashed #22232f40; font-size: 16px; line-height: 1.55; color: #3c3f63; text-wrap: pretty; }
+.cena-dotego b { display: block; margin-bottom: 10px; font: 700 13px/1.4 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: .06em; color: #3f73b0; }
+.cena-dotego span::before { content: "— "; }
+
+@media (min-width: 821px) {
+  .cena-glowa h2 { margin-top: 12px; }
+  .cena-pozycje, .cena-dotego { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(40px, 4.5vw, 64px); }
+  .cena-pozycje { margin-top: 48px; }
+  .cena-nr { font-size: 12px; }
+  .cena-pozycja h3 { font-size: 28px; }
+  .cena-pozycja > p:not(.cena-nr) { font-size: 17px; }
+  /* wycinki na dole kolumn i równej wysokości: przy opisach różnej długości stoją w jednej linii */
+  .cena-wycinek { margin-top: auto; padding-top: 20px; }
+  .cena-linki .cena-tel { --h: 745; }
+  .cena-dotego { font-size: 17px; }
+  /* .25em + spacja po etykiecie (w SamePrice.tsx, dla czytnika i kopiowania) = dawne .5em odstępu */
+  .cena-dotego b { display: inline; margin: 0 .25em 0 0; }
+  .cena-dotego span::before { content: none; }
+}
+@media (min-width: 1001px) {
+  .cena-tel { --s: .86; }
+}
+
+/* ruch raz przy wjechaniu (faza w SamePrice.tsx): pasek napełnia się i robi czerwony, licznik Instagrama 47 → 48.
+   Bez ruchu albo po końcu stoi stan końcowy (style wyżej); „stoi” to poza startowa przed wjazdem. */
+@media (prefers-reduced-motion: no-preference) {
+  .cena-tel.stoi .cena-wyp { width: 0; }
+  .cena-tel.gra .cena-wyp { animation: cena-pasek 1.4s ease both; }
+  .cena-tel.stoi .cena-przed { opacity: 1; }
+  .cena-tel.stoi .cena-po { opacity: 0; }
+  .cena-tel.gra .cena-przed { animation: cena-przed 1.1s ease both; }
+  .cena-tel.gra .cena-po { animation: cena-po 1.1s ease both; }
+}
+@keyframes cena-pasek {
+  0%, 12% { width: 0; background-color: #1b1c38; }
+  50% { background-color: #1b1c38; }
+  72% { background-color: #EF4444; }
+  100% { width: 100%; background-color: #EF4444; }
+}
+@keyframes cena-przed { 0%, 64% { opacity: 1; transform: none; } 92%, 100% { opacity: 0; transform: translateY(-55%); } }
+@keyframes cena-po { 0%, 64% { opacity: 0; transform: translateY(55%); } 92%, 100% { opacity: 1; transform: none; } }

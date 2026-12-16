@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CONTACT_PHONE } from '../../lib/constants';
 import { isHoliday } from './AppScreens';
-import { Countdown, pad, PROMO_END } from './shared';
+import { Countdown, pad, PHONE_SHOWN, PROMO_END } from './shared';
 
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
@@ -94,8 +94,6 @@ const phoneDigits = (v: string) => {
   const prefix = /^(00)?48/.exec(d)?.[0].length ?? 0;
   return d.slice(0, prefix ? prefix + 8 : 9);
 };
-
-const PHONE_SHOWN = CONTACT_PHONE.replace(/^\+48(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
 
 type Status = 'idle' | 'sending' | 'done' | 'taken' | 'error';
 

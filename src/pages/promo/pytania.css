@@ -1,0 +1,23 @@
+/* ── „Zanim się umówicie” (Questions.tsx): białe tło pod formularzem, treść tej samej szerokości co .spotkanie-w ── */
+/* odstęp od formularza robi jego dolny padding (.spotkanie: clamp(72px, 9vw, 120px)), tu skrócony do 72 px: pytania bliżej
+   formularza jak w makiecie; biała sekcja ucina tam resztkę cienia karty formularza (ok. 1% jasności, okiem prawie niewidoczne) */
+.promo .pytania {
+  position: relative; z-index: 5; margin-top: calc(72px - clamp(72px, 9vw, 120px)); background: #fff; color: var(--granat);
+  padding: 0 max(20px, 6vw) clamp(72px, 9vw, 120px);
+}
+.pytania .pytania-w { max-width: 1200px; margin: 0 auto; }
+.pytania h2 { margin-bottom: 6px; }
+.pytania .pytania-lista { display: grid; column-gap: 56px; }
+.pytania .qa { display: grid; align-content: start; gap: 6px; padding: 18px 0; border-top: 1px solid #1b1c380f; }
+.pytania h3 { font-weight: 800; font-size: 17px; line-height: 1.3; }
+.pytania .qa p { font-size: 16px; line-height: 1.55; color: #45486b; }
+.pytania .adres { font-family: 'IBM Plex Mono', ui-monospace, monospace; font-size: 14px; }
+.pytania .qa a { font-weight: 800; color: var(--granat); white-space: nowrap; text-decoration: underline; text-underline-offset: 3px; }
+
+/* od tabletu dwie kolumny */
+@media (min-width: 821px) {
+  .pytania .pytania-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pytania .qa { padding: 20px 0; }
+  .pytania h3 { font-size: 18px; }
+  .pytania .adres { font-size: 14.5px; }
+}

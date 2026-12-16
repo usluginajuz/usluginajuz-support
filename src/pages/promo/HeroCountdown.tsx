@@ -2,12 +2,11 @@ import { useEffect, useRef, useState, type MouseEvent } from 'react';
 import { CONTACT_PHONE } from '../../lib/constants';
 import { FIRMS } from './firms';
 import { mountGalaxy } from './galaktyka/galaktyka.js';
-import { asset, reducedMotion, ringArc, ringTab, splitLeft, useSceneProgress, useSecondsLeft } from './shared';
+import { asset, PHONE_SHOWN, reducedMotion, ringArc, ringTab, splitLeft, useSceneProgress, useSecondsLeft } from './shared';
 import './galaktyka/galaktyka.css';
 
 // ten sam próg co układ telefonu w promo.css i galaktyce
 const PHONE = '(max-width: 820px)';
-const PHONE_SHOWN = CONTACT_PHONE.replace(/^\+48(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
 
 /** Dni i zegar na tarczy; sam się odświeża co sekundę, reszta sceny nie re-renderuje. */
 function DialCounter() {
@@ -34,7 +33,6 @@ export default function HeroCountdown() {
   const arcRef = useRef<SVGPathElement>(null);
   const tabRef = useRef<SVGRectElement>(null);
   const innerRef = useRef<HTMLDivElement>(null);
-  const appRef = useRef<HTMLAnchorElement>(null);
   const backRef = useRef<HTMLButtonElement>(null);
   const galaxyRef = useRef<ReturnType<typeof mountGalaxy> | null>(null);
   // tryb samej galaktyki (telefon): tekst i tarcza gasną, gwiazdy firm da się zbadać palcem
@@ -55,7 +53,7 @@ export default function HeroCountdown() {
 
   // galaktyka rysuje się sama w tle sceny, postęp sceny czyta z jej stylu (--p), a ograniczenie ruchu obsługuje u siebie
   useEffect(() => {
-    const avoid = () => [(soloRef.current ? backRef : appRef).current?.getBoundingClientRect()].filter((r) => r !== undefined);
+    const avoid = () => [soloRef.current ? backRef.current?.getBoundingClientRect() : undefined].filter((r) => r !== undefined);
     const galaxy = mountGalaxy(skyRef.current!, { firms: FIRMS, logo: (slug) => asset(`l/${slug}.webp`), photo: (file) => asset(`m31/${file}`), avoid });
     galaxyRef.current = galaxy;
     return () => galaxy.destroy();
@@ -109,13 +107,20 @@ export default function HeroCountdown() {
             <h1>
               Pół roku Timelly <span className="zero">za&nbsp;0&nbsp;zł<sup>*</sup></span>
             </h1>
+            {/* zdanie o terminie tylko na szerokim ekranie (.szeroki): na telefonie brakuje miejsca, a czas do końca pokazuje tarcza */}
             <p className="lead">
-              Rezerwacje online, kalendarz i&nbsp;SMS-&#8288;y dla Twojego salonu. Umów spotkanie do&nbsp;31&nbsp;grudnia, a&nbsp;pierwsze pół roku
-              od startu masz za darmo. Potem 50&nbsp;zł miesięcznie za cały salon.
+              Rezerwacje, kalendarz i&nbsp;SMS-&#8288;y jak w&nbsp;każdym systemie.{' '}
+              <b>Do&nbsp;tego przyjedziemy do salonu, przeniesiemy dane i&nbsp;dołożymy to, o&nbsp;co poprosicie.</b>{' '}
+              <span className="szeroki">Umówcie spotkanie do&nbsp;31&nbsp;grudnia, a&nbsp;pierwsze pół roku od startu macie za darmo. </span>
+              Potem 50&nbsp;zł miesięcznie za cały salon.
             </p>
             <div className="akcja">
               <a className="btn cta" href="#termin">
                 Odbierz pół roku za 0 zł
+              </a>
+              {/* klienci salonów szukali, jak wejść do apki: obok oferty, ale jako przycisk drugiego rzędu */}
+              <a className="btn obrys" href="#aplikacja">
+                Otwórz aplikację
               </a>
               <p className="zadzwon">
                 albo zadzwoń: <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>
@@ -150,16 +155,12 @@ export default function HeroCountdown() {
           </h2>
           <p>
             Tyle starczy, żeby pokazać całe Timelly. Wpadnę do Waszego salonu choćby między dwiema wizytami i odpowiem na
-            pytania. <span className="podpis">Stasiek, twórca Timelly</span>
+            pytania. Zapiszę też, czego Wam brakuje. <span className="podpis">Stasiek, twórca Timelly</span>
           </p>
           <a className="btn ciemny" href="#termin">
             Wybierz termin
           </a>
         </div>
-        {/* wejście dla klientów: mówi wprost, że to dla szukających wizyty, więc salon z reklamy nie bierze go za krok oferty */}
-        <a className="dla-klienta" href="#aplikacja" ref={appRef}>
-          Szukasz wizyty jako klient? <b>Otwórz aplikację</b>
-        </a>
         {solo ? (
           <button type="button" className="gx-wroc" ref={backRef} onClick={() => setSolo(false)}>
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" aria-hidden="true">

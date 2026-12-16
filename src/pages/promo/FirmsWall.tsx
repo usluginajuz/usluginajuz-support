@@ -1,18 +1,27 @@
 import { useEffect, useRef, type CSSProperties } from 'react';
 import { FIRMS, PHOTOS } from './firms';
-import { asset, Countdown, stopsMode, useSceneProgress } from './shared';
+import { asset, Countdown } from './shared';
 
+// na ścianie tylko salony beauty (galaktyka na pierwszym ekranie dalej pokazuje wszystkie firmy z firms.ts)
+const BEAUTY = ['Barber', 'Fryzjer', 'Solarium', 'Studio urody', 'Podologia'];
+const SALONS = FIRMS.filter((f) => BEAUTY.includes(f.kind));
 const firmOfPhoto = (photo: string) => photo.replace(/-\d+$/, '');
-const nameOf = (slug: string) => FIRMS.find((f) => f.slug === slug)?.name ?? '';
-// osobne kafelki z logo dostają firmy bez zdjęć; te ze zdjęciami mają logo w podpisie zdjęcia
-const LOGO_FIRMS = FIRMS.filter((f) => !PHOTOS.some((p) => firmOfPhoto(p) === f.slug));
+const SALON_PHOTOS = PHOTOS.filter((p) => SALONS.some((f) => f.slug === firmOfPhoto(p)));
+const nameOf = (slug: string) => SALONS.find((f) => f.slug === slug)?.name ?? '';
+// osobne kafelki z logo dostają salony bez zdjęć; te ze zdjęciami mają logo w podpisie zdjęcia
+const LOGO_FIRMS = SALONS.filter((f) => !SALON_PHOTOS.some((p) => firmOfPhoto(p) === f.slug));
 
-// 40 kafelków na przemian zdjęcie / logo; kolumna c dostaje co piąty od 4c, więc w każdej też na przemian
+// 5 kolumn po 8 kafelków na przemian zdjęcie / logo. Kolumna c bierze kolejne zdjęcia od 4c i kolejne loga od c: w kolumnie
+// nic się nie powtarza (4 z 15 zdjęć, 4 z 5 log), obok w tym samym wierszu też nie, a przy 4–5 kolumnach na ścianie są
+// wszystkie zdjęcia (na telefonie, przy 3 kolumnach, 12 z 15)
 type TileData = { photo: string } | { logo: (typeof FIRMS)[number] };
-const TILES: TileData[] = Array.from({ length: 40 }, (_, i) =>
-  i % 2 ? { logo: LOGO_FIRMS[((i - 1) / 2) % LOGO_FIRMS.length] } : { photo: PHOTOS[(i / 2) % PHOTOS.length] },
+const COLUMNS: TileData[][] = Array.from({ length: 5 }, (_, c) =>
+  Array.from({ length: 8 }, (_, j) =>
+    j % 2
+      ? { logo: LOGO_FIRMS[(c + (j - 1) / 2) % LOGO_FIRMS.length] }
+      : { photo: SALON_PHOTOS[(4 * c + j / 2) % SALON_PHOTOS.length] },
+  ),
 );
-const COLUMNS = Array.from({ length: 5 }, (_, c) => Array.from({ length: 8 }, (_, j) => TILES[(4 * c + 5 * j) % 40]));
 
 function Tile({ tile }: { tile: TileData }) {
   if ('photo' in tile) {
@@ -35,46 +44,48 @@ function Tile({ tile }: { tile: TileData }) {
   );
 }
 
-/** Ściana firm, które już są w Timelly; przewinięcie powiększa puste miejsce „Twój salon” na cały ekran. */
+/** Ściana salonów beauty, które już są w Timelly, z wolnym miejscem „Twój salon”; stoi, a rachunek wjeżdża na nią jak karta. */
 export default function FirmsWall() {
-  const sectionRef = useRef<HTMLElement>(null);
   const sceneRef = useRef<HTMLDivElement>(null);
-  const slotRef = useRef<HTMLDivElement>(null);
-  const innerRef = useRef<HTMLDivElement>(null);
-  const maxScale = useRef(1);
+  const textRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const scene = sceneRef.current;
-    if (!scene) return;
+    const text = textRef.current;
+    if (!scene || !text) return;
     const measure = () => {
       const W = scene.clientWidth;
       const H = scene.clientHeight;
-      const phone = W < 700;
-      const w = phone ? Math.min(150, W * 0.38) : Math.min(230, W * 0.16);
-      const cx = phone ? W / 2 : W * 0.72;
-      const cy = H * (phone ? 0.3 : 0.48);
+      let w = Math.min(230, W * 0.16);
+      let cx = W * 0.72;
+      let cy = H * 0.48;
+      // telefon (ten sam próg co w promo.css): tekst zajmuje dół ekranu, więc kafelek dostaje miejsce między paskiem a tekstem
+      const phone = matchMedia('(max-width: 700px)').matches;
+      if (phone) {
+        const top = (document.querySelector<HTMLElement>('.promo .pasek')?.offsetHeight ?? 56) + 16;
+        const bottom = text.offsetTop - 16;
+        w = Math.min(150, W * 0.38, ((bottom - top) * 3) / 4);
+        cx = W / 2;
+        cy = (top + bottom) / 2;
+      }
       scene.style.setProperty('--mw', `${w}px`);
       scene.style.setProperty('--mx', `${cx}px`);
       scene.style.setProperty('--my', `${cy}px`);
-      // skala, przy której karta zakrywa cały ekran, licząc od swojego środka (2 = od środka do krawędzi, reszta to zapas).
-      // Z przystankami przejście gra we własnym tempie i widać jego koniec: przy zapasie 2,1 ciemny pas tła pod kartą
-      // zostawał u dołu ekranu do ~0,97 postępu, gdy napis już stał; przy 4 karta zakrywa ekran przy ~0,7, zanim napis wejdzie
-      maxScale.current = (stopsMode() ? 4 : 2.1) * Math.max(Math.max(cx, W - cx) / w, Math.max(cy, H - cy) / ((w * 4) / 3));
+      // najniższe telefony (375×548): kafelek węższy niż 120 px, wciśnięty między pasek a tekst, ledwo mieści napis
+      // „Twój salon” (ok. 91 px), więc go nie ma; na komputerze 701–749 px (112–120 px) stoi obok tekstu i zostaje
+      scene.classList.toggle('bez-miejsca', phone && w < 120);
     };
-    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(text);
     addEventListener('resize', measure);
-    return () => removeEventListener('resize', measure);
+    return () => {
+      ro.disconnect();
+      removeEventListener('resize', measure);
+    };
   }, []);
 
-  // span 1: powiększenie kończy się równo na przystanku, zanim od dołu wjedzie rachunek
-  useSceneProgress(sectionRef, 1, (p) => {
-    sceneRef.current?.style.setProperty('--p', p.toFixed(4));
-    slotRef.current?.style.setProperty('--s', (1 + (maxScale.current - 1) * p ** 2.4).toFixed(3));
-    innerRef.current?.classList.toggle('aktywny', p > 0.8);
-  }, 1200);
-
   return (
-    <section className="wejscie sasiedzi" ref={sectionRef}>
+    <section className="wejscie sasiedzi">
       <div className="scena" ref={sceneRef}>
         <div className="sciana" aria-hidden="true">
           {COLUMNS.map((col, c) => (
@@ -84,12 +95,11 @@ export default function FirmsWall() {
           ))}
         </div>
         <div className="cien" />
-        <div className="mrok" />
-        <div className="tekst">
+        <div className="tekst" ref={textRef}>
           <h2>Oni już są w&nbsp;Timelly.</h2>
           <p>
-            {FIRMS.length} firmy z Białegostoku i okolic, najwięcej z branży beauty: barberzy, fryzjerzy, solarium,
-            podologia. Do tego bilard, restauracje i wypożyczalnie. Timelly powstało tutaj, w naszym mieście.
+            Barberzy, fryzjerzy, studio urody, podologia i&nbsp;solarium z&nbsp;Białegostoku i&nbsp;okolic. Timelly powstało
+            tutaj, w&nbsp;naszym mieście.
           </p>
           <div className="rzad">
             <a className="btn" href="#termin">
@@ -100,19 +110,9 @@ export default function FirmsWall() {
             </span>
           </div>
         </div>
-        <div className="miejsce" ref={slotRef}>
+        <div className="miejsce">
           <span className="plus">+</span>
           <b>Twój salon</b>
-        </div>
-        <div className="srodek" ref={innerRef}>
-          <h2>Tu jest miejsce na Twój salon.</h2>
-          <p>
-            Umówcie spotkanie do 31 grudnia: pół roku za 0 zł od startu systemu, potem 50 zł miesięcznie za cały salon.
-            Przyjadę, pokażę wszystko w 10 minut i przeniosę Wasze dane.
-          </p>
-          <a className="btn ciemny" href="#termin">
-            Wybierz termin
-          </a>
         </div>
       </div>
     </section>

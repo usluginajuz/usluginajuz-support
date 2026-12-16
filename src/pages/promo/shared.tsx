@@ -1,4 +1,5 @@
 import { useEffect, useState, type RefObject } from 'react';
+import { CONTACT_PHONE } from '../../lib/constants';
 
 /**
  * Koniec promocji: 1.01.2027, 00:00 w Polsce. Do tej chwili strona główna to oferta
@@ -43,6 +44,9 @@ export function Countdown() {
 
 /** Zdjęcia i logo firm z public/promo; BASE_URL, bo podgląd może leżeć poza korzeniem domeny. */
 export const asset = (path: string) => `${import.meta.env.BASE_URL}promo/${path}`;
+
+/** Numer z CONTACT_PHONE tak, jak stoi na stronie: „577 554 977”. */
+export const PHONE_SHOWN = CONTACT_PHONE.replace(/^\+48(\d{3})(\d{3})(\d{3})$/, '$1 $2 $3');
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
