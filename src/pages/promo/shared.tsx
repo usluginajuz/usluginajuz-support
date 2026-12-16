@@ -51,48 +51,65 @@ export const PHONE_SHOWN = CONTACT_PHONE.replace(/^\+48(\d{3})(\d{3})(\d{3})$/, 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /**
- * Przystanki (useSceneStops) i sceny grające we własnym tempie (useSceneProgress z `ms`) działają razem, w dwóch trybach:
- * „dotyk” (telefon i tablet) dociąga przeglądarka przez scroll-snap, „mysz” (komputer: mysz, gładzik, klawiatura) dowozi skrypt
- * po postoju. null: bez przystanków. Bez jednostki svh (Chrome < 108, Safari < 15.4) sceny nie mają wysokości z promo.css
+ * Przystanki (useSceneStops) i sceny grające we własnym tempie (useSceneProgress z `ms`) działają razem. Wyłączone przy
+ * ograniczonym ruchu i bez jednostki svh (Chrome < 108, Safari < 15.4): wtedy sceny nie mają wysokości z promo.css
  * i przystanki zatrzymałyby stronę.
  */
-export const stopsMode = () =>
-  reducedMotion() || !CSS.supports('height', '1svh') ? null : matchMedia('(pointer: coarse)').matches ? 'dotyk' : 'mysz';
+export const stopsOn = () => !reducedMotion() && CSS.supports('height', '1svh');
 
 // po tych zdarzeniach stronę przewija już człowiek, a nie sama przeglądarka
-const INPUT = ['pointerdown', 'wheel', 'keydown'];
+const INPUT = ['pointerdown', 'wheel', 'keydown', 'touchstart'];
+
+// przystanek, do którego strona właśnie dojeżdża (ustawia useSceneStops na czas dojazdu): sceny grają od razu do niego
+let heading: number | null = null;
 
 /**
- * Postęp sceny 0..1 z przewinięcia sekcji: 1 po `span` wysokościach sceny (100svh).
- * Wysokość sceny, nie okna: na telefonie okno rośnie, gdy chowa się pasek adresu, a przystanki (useSceneStops) stoją co 100svh.
- * Z `ms`, tam gdzie są przystanki, przewinięcie wyznacza tylko cel, a scena idzie do niego najwyżej z prędkością
- * „całe przejście w ms”: powolne ciągnięcie palcem prowadzi ją 1:1, ale gdy po puszczeniu przeglądarka dociąga stronę
- * do przystanku w 0,2–0,4 s, przejście nie miga w paru klatkach, tylko gra we własnym tempie. Z myszą celem jest od razu
- * przystanek, na którym strona stanie (aim): jeden ząbek kółka gra całe przejście, zanim strona dojedzie, bez „ruszyło,
- * stanęło na postój, ruszyło”. Bez przystanków scena idzie 1:1 za przewinięciem.
+ * Postęp sceny 0..1 z przewinięcia sekcji. r = o ile wysokości sceny (100svh) góra sekcji minęła górę okna (ujemne, gdy
+ * sekcja dopiero wjeżdża). `span`: postęp = r / span, albo własna funkcja r → postęp (przycinana do 0..1; stała z modułu,
+ * bo jak onProgress brana jest z pierwszego renderu).
+ * Wysokość sceny, nie okna: na telefonie okno rośnie, gdy chowa się pasek adresu, a przystanki stoją co 100svh.
+ * Z `ms` (sceny przy przystankach) przewinięcie wyznacza tylko cel, a scena idzie do niego we własnym tempie: najwyżej
+ * „całe przejście w ms”, z miękkim ruszeniem (pełna prędkość po 0,25 s) i hamowaniem równo w celu, więc nie rusza
+ * skokiem ani nie staje jak wryta. Wolne ciągnięcie palcem prowadzi ją prawie 1:1. W trakcie dojazdu do przystanku celem
+ * jest od razu przystanek: scena gra całe przejście, zanim strona dojedzie. Bez `ms` scena idzie 1:1 za przewinięciem.
  * onProgress pisze prosto w DOM (zmienne CSS, klasy) bez re-renderu i czyta tylko refy,
  * więc wystarcza wersja z pierwszego renderu.
  */
-export function useSceneProgress(section: RefObject<HTMLElement | null>, span: number, onProgress: (p: number) => void, ms = 0) {
+export function useSceneProgress(
+  section: RefObject<HTMLElement | null>,
+  span: number | ((r: number) => number),
+  onProgress: (p: number) => void,
+  ms = 0,
+) {
   useEffect(() => {
     if (reducedMotion()) return;
-    const paced = ms > 0 ? stopsMode() : null;
+    const paced = ms > 0 && stopsOn();
     // przed pierwszym ruchem użytkownika stronę przewija przeglądarka (pozycja po odświeżeniu, wejście z kotwicą): scena od razu w celu
     let user = false;
     let goal = 0; // postęp z przewinięcia
     let shown = 0; // postęp na scenie
+    let vel = 0; // prędkość sceny, postęp na ms
     let frame = 0;
     let last = 0; // czas poprzedniej klatki pętli; 0 po postoju
     let gap = 1000 / 60; // poprzednia przerwa między klatkami
-    let lastY = scrollY;
-    let dir = 0; // kierunek ostatniego ruchu strony
+    const vmax = 1 / ms;
+    const acc = vmax / 250;
     const loop = (t: number) => {
-      // po postoju krok jednej klatki, więc powolne ciągnięcie nie zostaje w tyle. Krok nie dłuższy niż poprzednia przerwa:
-      // długa klatka albo powrót z ukrytej karty nie przeskakuje przejścia, a przy 30 Hz (iPhone oszczędza baterię) trwa ono tyle samo
+      // krok nie dłuższy niż poprzednia przerwa: długa klatka albo powrót z ukrytej karty nie przeskakuje przejścia,
+      // a przy 30 Hz (iPhone oszczędza baterię) trwa ono tyle samo
       const dt = last ? t - last : 1000 / 60;
-      const d = Math.max(0, Math.min(dt, gap)) / ms;
+      const step = Math.max(0, Math.min(dt, gap));
       gap = dt;
-      shown = goal > shown ? Math.min(goal, shown + d) : Math.max(goal, shown - d);
+      const dist = goal - shown;
+      // najszybciej, jak się da, ale tak, żeby zdążyć wyhamować do celu
+      const want = Math.sign(dist) * Math.min(vmax, Math.sqrt(2 * acc * Math.abs(dist)));
+      vel = vel < want ? Math.min(want, vel + acc * step) : Math.max(want, vel - acc * step);
+      const next = Math.min(1, Math.max(0, shown + vel * step));
+      // cel osiągnięty albo minięty w stronę jazdy: stoi w celu
+      if (Math.abs(dist) < 1e-4 || (dist > 0 ? next >= goal : dist < 0 && next <= goal)) {
+        shown = goal;
+        vel = 0;
+      } else shown = next;
       onProgress(shown);
       if (shown === goal) frame = last = 0;
       else {
@@ -104,14 +121,18 @@ export function useSceneProgress(section: RefObject<HTMLElement | null>, span: n
       const el = section.current;
       const h = el?.firstElementChild?.getBoundingClientRect().height;
       if (!el || !h) return;
-      const d = scrollY - lastY;
-      if (d) dir = d > 0 ? 1 : -1;
-      lastY = scrollY;
-      const ahead = paced === 'mysz' && user ? aim(scrollY, h, dir) * h - scrollY : 0; // o ile przystanek, na którym strona stanie, wyprzedza pozycję
-      goal = Math.min(1, Math.max(0, (ahead - el.getBoundingClientRect().top) / (h * span)));
-      // pętla przy celu rysuje jedną klatkę i staje; tak po zmianie rozmiaru scena przelicza się, nawet gdy postęp stoi
-      if (paced && user) frame ||= requestAnimationFrame(loop);
-      else onProgress((shown = goal));
+      const ahead = paced && user && heading !== null ? heading * h - scrollY : 0; // o ile przystanek, do którego strona jedzie, wyprzedza jej pozycję
+      const box = el.getBoundingClientRect();
+      const r = (ahead - box.top) / h;
+      goal = Math.min(1, Math.max(0, typeof span === 'number' ? r / span : span(r)));
+      // pętla przy celu rysuje jedną klatkę i staje; tak po zmianie rozmiaru scena przelicza się, nawet gdy postęp stoi.
+      // Sekcji nie widać (skok o kilka ekranów): scena od razu w celu, bez grania poza ekranem
+      if (paced && user && box.bottom > 0 && box.top < innerHeight) frame ||= requestAnimationFrame(loop);
+      else {
+        cancelAnimationFrame(frame);
+        frame = last = vel = 0;
+        onProgress((shown = goal));
+      }
     };
     // skok do kotwicy (logo, „Umów spotkanie”), „Wstecz” i „Dalej” między kotwicami oraz klawisze Home i End (na Macu ⌘ ze
     // strzałką w górę albo w dół) przewija znowu przeglądarka: scena idzie z nimi 1:1, inaczej po dojeździe na górę stoper
@@ -142,17 +163,16 @@ export function useSceneProgress(section: RefObject<HTMLElement | null>, span: n
   }, [section, span, ms]);
 }
 
-// poniżej tylu pikseli ruch strony to drgnięcie palca przy stuknięciu, nie pociągnięcie
+// poniżej tylu pikseli ruch palca to drgnięcie przy stuknięciu, nie pociągnięcie
 const PULL = 24;
 
-// przystanek, na którym strona ostatnio stała (ustawia useSceneStops)
+// przystanek, na którym strona ostatnio stanęła
 let stood = 0;
 
 /**
- * Tryb „mysz”: przystanek, na którym strona stanie po tym ruchu (H = odstęp przystanków, dir = kierunek ruchu).
- * Jedno źródło dla dojazdu (useSceneStops) i scen (useSceneProgress), więc scena od razu gra to, do czego strona dojedzie.
- * Drgnięcie bliżej niż PULL od przystanku, na którym strona stała, wraca na niego; poza tym następny przystanek w stronę
- * ruchu, także gdy kółko minęło przystanek o włos: strona nie cofa się wtedy wbrew ruchowi.
+ * Przystanek po ruchu, którego nie zrobił skrypt (pasek przewijania, szukanie na stronie, rozpęd, któremu Chrome nie dał
+ * się zatrzymać; H = odstęp przystanków, dir = kierunek ruchu, 0 = nieznany, np. odtworzenie pozycji po odświeżeniu).
+ * Bliżej niż PULL od przystanku, na którym strona stała, wraca na niego; poza tym następny przystanek w stronę ruchu.
  */
 const aim = (y: number, H: number, dir: number) => {
   const near = Math.round(y / H);
@@ -161,241 +181,357 @@ const aim = (y: number, H: number, dir: number) => {
 };
 
 /**
- * Pierwsze ekrany przewijają się jak strony. Gdy przewijanie ustaje, strona sama dochodzi do pełnego ekranu,
- * więc animacji nie da się zostawić w połowie (pusta tarcza w pół drogi wyglądała jak zacięcie).
+ * Pierwsze ekrany przewijają się jak strony: jedno pociągnięcie palcem, jeden ruch kółka albo gładzika, jedna strzałka
+ * = jeden ekran, zawsze w tym samym tempie (ok. 0,9 s na ekran, z miękkim hamowaniem), niezależnie od siły machnięcia.
+ * Wcześniej dociągała przeglądarka (scroll-snap) albo skrypt po postoju, i mocne machnięcie przelatywało kilka scen
+ * naraz, a słabe dojeżdżało w 0,2 s i stawało jak wryte (nagrania 16.12.2026).
+ * Przystanki 0..stops() stoją co wysokość sceny (100svh); stops() czytane przy każdej zmianie rozmiaru okna.
+ * Za ostatnim strona przewija się swobodnie.
  *
- * Telefon i tablet (tryb „dotyk”):
- * Przystanki 0..count stoją co wysokość sceny (znaczniki w promo.css), dociąga do nich przeglądarka: scroll-snap
- * włączany klasą „przystanki” na <html>. Skrypt robi trzy rzeczy, których sam CSS nie umie:
- * zdejmuje klasę tam, gdzie strona ma się przewijać swobodnie (za ostatnim przystankiem, przy skoku do #termin,
- * przy powiększeniu palcami), po pociągnięciu puszczonym w miejscu jedzie dalej w stronę ruchu zamiast wracać
- * do bliższego przystanku, i domyka ruch, gdy przeglądarka stanęła między przystankami.
- * Na iPhonie i iPadzie klasa jest tylko pod palcem (powód przy stałej „ios”), poza tym działa to tak samo.
- *
- * Komputer (tryb „mysz”, także gładzik i klawiatura): bez scroll-snapa, bo po jednym ząbku kółka Chrome wraca na bliższy
- * przystanek, a Safari skacze. Po postoju strona sama dojeżdża do przystanku z aim. Nic nie jest blokowane: kółko w stronę
- * dojazdu (kolejny ząbek, rozpęd gładzika) dodaje się do niego, a każde inne wejście człowieka (poza kółkiem w bok) od razu go przerywa i po
- * kolejnym postoju dojazd rusza od nowa. Po dojechaniu przystanek wchłania jeszcze gasnący rozpęd (razem najwyżej PULL).
+ * W części z przystankami skrypt przejmuje wejście (preventDefault):
+ * - palec: strona idzie za palcem (najwyżej ekran w każdą stronę), po puszczeniu jedzie do następnego przystanku
+ *   w stronę ruchu, ruszając z prędkością palca. Drgnięcie do PULL px i cofnięcie palca zostają na miejscu.
+ * - kółko i gładzik: pierwsze zdarzenie gestu rusza dojazd, reszta gestu (rozpęd gładzika, ząbki w szybkiej serii) jest
+ *   połykana. Nowy gest to przerwa ponad 160 ms, zmiana kierunku albo wyraźny wzrost siły (nowe machnięcie w trakcie
+ *   gasnącego rozpędu). W trakcie dojazdu nowy gest zmienia cel najwyżej o jeden przystanek przed stroną.
+ * - strzałki, PageUp/PageDown i spacja: jak gest kółka.
+ * Z ostatniego przystanku ruch w dół oddaje stronę przeglądarce. Od dołu: gest kółka albo klawisz, który minąłby ostatni
+ * przystanek, staje na nim; rozpęd palca z dołu skrypt zatrzymuje na nim (na iOS przewinięcie skryptem przerywa rozpęd,
+ * w Chromie gasi go chwilowe overflow: hidden). Każdy inny ruch strony (pasek przewijania, szukanie na stronie,
+ * fokus, odtworzenie pozycji po odświeżeniu) domyka postój: dojazd do przystanku z aim.
+ * Nie przejmujemy: dwóch palców i powiększonego widoku, pociągnięcia w dół na samej górze (odświeżanie strony),
+ * Home/End, skoków do kotwic (useCurtainJump), ograniczonego ruchu.
  */
-export function useSceneStops(count: number) {
+export function useSceneStops(stops: () => number) {
   useEffect(() => {
-    const mode = stopsMode();
-    if (!mode) return;
-    const mouse = mode === 'mysz';
-    const root = document.documentElement;
+    if (!stopsOn()) return;
+    let count = stops(); // numer ostatniego przystanku (zależy od układu: telefon ma ich więcej)
     const scene = document.querySelector<HTMLElement>('.promo .scena');
     if (!scene) return;
-    // iPhone i iPad, każda przeglądarka (także ta w Instagramie). WebKit przed iOS 27 pamięta przystanek z ostatniego
-    // puszczenia palca i wraca na niego bez animacji, gdy strona stanie po ruchu zrobionym inaczej niż palcem
-    // (bugs.webkit.org 245722). Dlatego tam przystanki istnieją tylko pod palcem: wchodzą przy dotknięciu, schodzą przy puszczeniu.
-    const ios = CSS.supports('-webkit-touch-callout', 'none');
     const scale0 = visualViewport?.scale ?? 1; // „wersja na komputer” w telefonie startuje pomniejszona
     let H = 0; // wysokość sceny = odstęp przystanków
-    let on = false;
-    let fingers = 0;
     let dir = 0; // kierunek ostatniego ruchu strony
     let lastY = scrollY;
-    let origin: number | null = null; // przystanek, z którego ruszył palec
-    let want: number | null = null; // przystanek, do którego strona ma dojechać po puszczeniu
-    let jumping = false; // skok do kotwicy za przystankami: nie wtrącamy się, póki nie dojedzie albo ktoś nie dotknie ekranu
+    let glide = 0; // klatka dojazdu
+    let goingTo: number | null = null; // przystanek, do którego jedzie dojazd
+    let setY = 0; // pozycja ustawiona przez dojazd w ostatniej klatce
+    let speed = 0; // prędkość dojazdu w px/ms, > 0 w dół (zmiana celu w trakcie rusza z nią, bez szarpnięcia)
+    let fingers = 0;
+    let pinch = false; // w tym dotyku był drugi palec
+    // pivot, way: kierunek ostatniego ruchu palca o ponad 16 px (cofnięcie przy puszczeniu = rozmyślił się)
+    // start: gdzie palec dotknął (do odróżnienia stuknięcia od pociągnięcia)
+    let drag: { start: number; y0: number; s0: number; base: number; own: boolean | null; pts: [number, number][]; pivot: number; way: number } | null = null;
+    let touchAt = -1e9; // czas puszczenia ostatniego palca: po nim przewija jeszcze rozpęd
+    let wheelAt = -1e9; // czas ostatniego zdarzenia kółka
+    let wheelDir = 0;
+    let wheelOwn = false; // trwający gest kółka należy do przystanków
+    const recent: number[] = []; // siła ostatnich zdarzeń kółka
     let timer = 0;
     let frame = 0;
-    let held = false; // przycisk myszy wciśnięty (zaznaczanie, suwak paska przewijania): dojazd czeka na puszczenie
-    let glide = 0; // klatka dojazdu z myszą
-    let way = 0; // kierunek trwającego dojazdu, 0 = stoi
-    let target = 0; // przystanek, do którego jedzie dojazd
+    let held = false; // przycisk myszy wciśnięty (zaznaczanie, suwak paska przewijania): postój czeka na puszczenie
     let user = false; // człowiek już czegoś dotknął; wcześniej przewija przeglądarka (pozycja po odświeżeniu)
-    let waiting = false; // biegnie odliczanie postoju
-    let pushed = 0; // czas ostatniego zdarzenia kółka
-    let quick = false; // ostatnie było pojedynczym ząbkiem kółka
+    let free = false; // stronę przewija przeglądarka na prośbę człowieka (kotwica, Home/End): nie wtrącamy się do następnego wejścia
+    let jumping = false; // skok do kotwicy za przystankami: postój go nie domyka
 
-    const snap = (v: boolean) => {
-      if (!mouse && v !== on) root.classList.toggle('przystanki', (on = v));
+    const near = (y: number, k: number) => Math.abs(y - k * H) <= 2;
+    const stopAt = (y: number) => (H && near(y, Math.round(y / H)) ? Math.round(y / H) : null);
+    const inside = (y: number) => y < count * H - 1; // na którymś przystanku poza ostatnim albo między przystankami
+    const active = () => H > 0 && !reducedMotion() && (visualViewport?.scale ?? 1) < scale0 * 1.01;
+
+    const land = (k: number) => {
+      glide = 0;
+      goingTo = heading = null;
+      speed = 0;
+      stood = k;
     };
-    const stopAt = (y: number) => (H && Math.abs(y - Math.round(y / H) * H) <= 2 ? Math.round(y / H) : null);
-
-    // czy strona jest w części z przystankami (ograniczenie ruchu włączone w trakcie wizyty też je wyłącza)
-    const inStops = () => !reducedMotion() && scrollY < count * H - 1 && (visualViewport?.scale ?? 1) < scale0 * 1.01;
-
-    // Dojazd z myszą: własna animacja, bo tempo behavior 'smooth' jest inne w każdej przeglądarce i za szybkie na spokojny
-    // wjazd karty. Ok. 0,9 s na cały ekran, krócej na resztkę drogi; szybki start i miękkie wyhamowanie
-    const glideTo = (top: number) => {
-      const ms = 450 + 450 * Math.min(1, Math.abs(top - scrollY) / H);
-      const t0 = performance.now(); // settle biegnie w klatce, więc już pierwszy krok rusza stronę
-      let y = scrollY; // pozycja po ostatnim kroku
-      let e = 0; // przebyta część krzywej
-      let kept = 0; // ile ruchu za cel wchłonął przystanek
-      way = Math.sign(top - y);
-      target = Math.round(top / H);
+    const stopGlide = () => {
+      cancelAnimationFrame(glide);
+      glide = 0;
+      goingTo = heading = null;
+      speed = 0;
+    };
+    // Dojazd: własna animacja, bo tempo behavior 'smooth' i scroll-snapa jest inne w każdej przeglądarce i za szybkie.
+    // Ok. 0,9 s na cały ekran, krócej na resztkę drogi. Krzywa Hermite'a: rusza z prędkością v0 (palec, trwający dojazd),
+    // kończy z zerową, bez przestrzelenia
+    const glideTo = (k: number, v0 = 0) => {
+      cancelAnimationFrame(glide);
+      const from = scrollY;
+      const to = k * H;
+      const dist = to - from;
+      goingTo = heading = k;
+      if (Math.abs(dist) < 1) {
+        scrollTo({ top: to, behavior: 'instant' }); // na <html> jest scroll-behavior: smooth
+        return land(k);
+      }
+      const ms = 450 + 450 * Math.min(1, Math.abs(dist) / H);
+      const m0 = Math.min(3, Math.max(0, (v0 * ms) / Math.abs(dist)));
+      const t0 = performance.now();
+      setY = from;
       const step = (t: number) => {
         glide = 0;
-        const moved = (scrollY - y) * way; // ruch, którego dojazd nie zrobił (w jego stronę > 0)
-        const past = (scrollY - top) * way; // o ile człowiek przepchnął stronę za cel
-        if (past > 0) kept += past;
-        // ktoś cofnął stronę (np. suwak paska bez zdarzeń wskaźnika) albo przepchnął ją za cel: razem dalej niż drgnięcie,
-        // jednym ząbkiem (ponad PULL naraz) albo po dojechaniu mocniej niż gasnący rozpęd (ponad 2 px na klatkę).
-        // Ustępujemy, dalej decyduje postój
-        if (moved < -1 || kept > PULL || (past > 0 && moved > (y === top ? 2 : PULL))) {
-          way = 0;
-          return;
+        // ktoś inny ruszył stronę (pasek przewijania, rozpęd Chrome'a): ustępujemy, dalej decyduje postój
+        if (Math.abs(scrollY - setY) > 2) {
+          stopGlide();
+          return later();
         }
         const x = Math.min(1, Math.max(0, t - t0) / ms);
-        const k = 1 - (1 - x ** 1.5) ** 3;
-        // ruch człowieka w tę samą stronę dodaje się do dojazdu: krzywa biegnie dalej od bieżącej pozycji w tym samym czasie,
-        // bez skoku i bez rozpędzania od zera; cel minięty najwyżej o PULL = dojechany
-        y = past >= 0 || x === 1 ? top : top - ((top - scrollY) * (1 - k)) / (1 - e);
-        e = k;
-        scrollTo({ top: y, behavior: 'instant' }); // na <html> jest scroll-behavior: smooth
-        if (y === top) {
-          // dojechany: od razu jego przystanek, więc drgnięcie zaraz po nim wraca tutaj, a nie jedzie dalej
-          stood = Math.round(top / H);
-          // resztka rozpędu gładzika jeszcze spływa (na końcu pojedyncze piksele co ~170 ms, pod obciążeniem rzadziej):
-          // przystanek ją wchłania, zamiast odjechać o kilka pikseli i wracać
-          if (t - pushed >= 300) {
-            way = 0;
-            return;
-          }
-        } else y = scrollY;
+        const e = 3 * x ** 2 - 2 * x ** 3 + (x ** 3 - 2 * x ** 2 + x) * m0;
+        speed = ((6 * x - 6 * x ** 2 + (3 * x ** 2 - 4 * x + 1) * m0) * dist) / ms;
+        scrollTo({ top: x === 1 ? to : from + dist * e, behavior: 'instant' });
+        setY = scrollY; // przeglądarka zaokrągla do pikseli urządzenia
+        if (x === 1) return land(k);
         glide = requestAnimationFrame(step);
       };
       glide = requestAnimationFrame(step);
     };
-    const settle = () => {
-      if (fingers || held || jumping || way || !H) return;
-      want = null;
-      const stop = stopAt(scrollY);
-      const free = !inStops();
-      snap(!ios && !free && stop !== null);
-      if (stop !== null) stood = stop;
-      if (free || stop !== null || scrollY < 0) return;
-      // przywrócenie pozycji przez przeglądarkę (odświeżenie) to nie ruch w żadną stronę: najbliższy przystanek
-      if (mouse) return glideTo(aim(scrollY, H, user ? dir : 0) * H);
-      const at = scrollY / H;
-      const near = Math.round(at);
-      // tuż przy przystanku (drgnięcie) strona wraca na niego, inaczej jedzie dalej w stronę ruchu
-      scrollTo({ top: (Math.abs(scrollY - near * H) <= PULL ? near : dir > 0 ? Math.ceil(at) : dir < 0 ? Math.floor(at) : near) * H, behavior: 'smooth' });
+
+    // Rozpęd palca od dołu wjechał między przystanki: staje na ostatnim. Chrome nie przerywa rozpędu przewinięciem
+    // skryptem, a przy overflow: hidden rozpęd gaśnie (na dotyku pasek przewijania leży nad stroną, więc nic się nie przesuwa)
+    const fromBelow = () => {
+      const html = document.documentElement.style;
+      html.overflow = 'hidden';
+      requestAnimationFrame(() => requestAnimationFrame(() => (html.overflow = '')));
+      glideTo(count);
     };
-    // postój = 140 ms bez zdarzeń przewijania i ta sama pozycja przez dwie klatki (po przycięciu strony licznik potrafi wyprzedzić zdarzenia).
-    // Z myszą: 80 ms (przy 140 ms karta po ząbku kółka stała ~0,2 s przed dojazdem), po pojedynczym ząbku od razu i przez jedną klatkę,
-    // a postój to już ruch najwyżej 2 px przez dwie klatki (po pojedynczym ząbku przez jedną), sprawdzany do skutku; ruch o najwyżej 4 px nie odsuwa odliczania. Dojazd rusza więc,
-    // gdy rozpęd gładzika prawie wygasł (zostaje ~30 px, które dojazd wchłania), a nie dopiero po jego rzadkim ogonie
-    const later = (d = Infinity) => {
-      if (mouse && waiting && Math.abs(d) <= 4) return;
-      waiting = true;
+
+    // Jeden krok w stronę d (gest kółka, klawisz); next = gdzie strona byłaby po ruchu przeglądarki.
+    // Zwraca, czy ruch należy do przystanków (wtedy preventDefault)
+    const step = (d: number, next: number) => {
+      const y = scrollY;
+      const at = stopAt(y);
+      if (!inside(y) && at !== count) {
+        if (!inside(next)) return false; // pod przystankami: swobodnie
+        glideTo(count); // od dołu: staje na ostatnim przystanku
+        return true;
+      }
+      // od celu trwającego dojazdu, od przystanku, na którym strona stoi, a między przystankami (np. po pasku przewijania)
+      // od tego, za którym następny w stronę ruchu jest najbliższy
+      const base = goingTo ?? at ?? (d > 0 ? Math.floor(y / H) : Math.ceil(y / H));
+      const k = Math.min(count, Math.max(0, base + d));
+      if (k === goingTo) return true;
+      if (k === base) return !(k === count && d > 0); // na górze w górę: nic; z ostatniego w dół: przeglądarka
+      if (Math.abs(k - y / H) > 1.5) return true; // najwyżej jeden przystanek przed stroną
+      glideTo(k, Math.max(0, speed * Math.sign(k * H - y)));
+      return true;
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      // ctrlKey: szczypanie na gładziku (powiększanie)
+      if (e.ctrlKey || !active()) return;
+      const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? H : 1;
+      const dy = e.deltaY * unit;
+      if (!dy || Math.abs(e.deltaX * unit) > Math.abs(dy)) return; // przewijanie w bok niczego nie rusza
+      const d = Math.sign(dy);
+      const a = Math.abs(dy);
+      const prev = recent.slice(-3);
+      // szybkie kręcenie kółkiem to też jeden gest: rozpoznawanie ząbków po odstępach myliło się z gładzikiem przy
+      // przyciętych klatkach i przeskakiwało ekran
+      const fresh = e.timeStamp - wheelAt > 160 || d !== wheelDir || (prev.length === 3 && a > 6 && a > 1.6 * Math.max(...prev));
+      wheelAt = e.timeStamp;
+      if (fresh) recent.length = 0;
+      recent.push(a);
+      if (recent.length > 6) recent.shift();
+      if (fresh) {
+        wheelDir = d;
+        wheelOwn = step(d, scrollY + dy);
+      } else if (!wheelOwn && d < 0 && !inside(scrollY) && inside(scrollY + dy)) {
+        // rozpęd gładzika od dołu minąłby ostatni przystanek: staje na nim
+        wheelOwn = true;
+        glideTo(count);
+      }
+      if (wheelOwn) e.preventDefault();
+    };
+
+    const KEYS: Record<string, number> = { ArrowDown: 1, PageDown: 1, ' ': 1, ArrowUp: -1, PageUp: -1 };
+    const onKey = (e: KeyboardEvent) => {
+      const d = e.key === ' ' && e.shiftKey ? -1 : KEYS[e.key];
+      if (!d || e.altKey || e.ctrlKey || e.metaKey || !active()) return;
+      if ((e.target as Element).closest?.('input, textarea, select, button, [contenteditable]')) return;
+      if (step(d, scrollY + d * (e.key.startsWith('Arrow') ? 40 : 0.85 * innerHeight))) e.preventDefault();
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      fingers = e.touches.length;
+      if (fingers > 1) {
+        // drugi palec to powiększanie, nie pociągnięcie
+        pinch = true;
+        drag = null;
+        return;
+      }
+      if (!active()) return;
+      // dotyk w trakcie dojazdu: bez ruchu palca dojazd jedzie dalej; base = przystanek, na który strona wróci,
+      // jeśli pociągnięcie nic nie zmieni (ten, na którym stoi, albo cel dojazdu)
+      const base = goingTo ?? stopAt(scrollY) ?? Math.round(scrollY / H);
+      const y0 = e.touches[0].clientY;
+      drag = { start: y0, y0, s0: scrollY, base, own: null, pts: [], pivot: scrollY, way: 0 };
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      if (!drag || pinch || e.touches.length !== 1) return;
+      const dy = drag.y0 - e.touches[0].clientY; // > 0: palec w górę, strona w dół
+      if (drag.own === null) {
+        // do 4 px to jeszcze stuknięcie (przycisk ma zadziałać); przeglądarka zaczyna przewijać dopiero dalej
+        if (Math.abs(dy) < 4) return;
+        const s = drag.s0;
+        // nasze: start w części z przystankami albo na ostatnim przystanku w górę; nie: na samej górze w dół (odświeżanie)
+        drag.own = active() && e.cancelable && (inside(s) || (near(s, count) && dy < 0)) && !(s <= 1 && dy < 0);
+        if (!drag.own) return;
+        // palec łapie stronę w trakcie dojazdu: od tej chwili strona idzie za palcem z miejsca, w którym była
+        stopGlide();
+        drag.s0 = drag.pivot = scrollY;
+        drag.y0 = e.touches[0].clientY;
+        drag.pts.push([e.timeStamp, scrollY]);
+        return e.preventDefault();
+      }
+      if (!drag.own) return;
+      // przeglądarka mimo wszystko przewija: oddajemy jej ten dotyk
+      if (!e.cancelable) {
+        drag.own = false;
+        return later();
+      }
+      e.preventDefault();
+      // najwyżej do sąsiedniego przystanku w każdą stronę (złapana w trakcie dojazdu: do tych dwóch, między którymi stoi)
+      const lo = Math.max(0, (Math.ceil(drag.s0 / H - 0.01) - 1) * H);
+      const hi = Math.min(count * H, (Math.floor(drag.s0 / H + 0.01) + 1) * H);
+      scrollTo({ top: Math.min(hi, Math.max(lo, drag.s0 + dy)), behavior: 'instant' });
+      drag.pts.push([e.timeStamp, scrollY]);
+      if (drag.pts.length > 8) drag.pts.shift();
+      if (Math.abs(scrollY - drag.pivot) > 16) {
+        drag.way = Math.sign(scrollY - drag.pivot);
+        drag.pivot = scrollY;
+      }
+    };
+    const onTouchEnd = (e: TouchEvent) => {
+      fingers = e.touches.length;
+      if (fingers) return;
+      touchAt = performance.now();
+      const d = drag;
+      drag = null;
+      // pociągnięcie, nie stuknięcie: przycisk pod palcem nie klika (bez przystanków przeglądarka przewijałaby już stronę
+      // i też nie kliknęłaby); do 8 px to stuknięcie z drgnięciem i klika
+      if (d?.own && e.cancelable && Math.abs(e.changedTouches[0].clientY - d.start) > 8) e.preventDefault();
+      if (pinch || !d?.own) {
+        pinch = false;
+        // palec ciągnięty od dołu wjechał już między przystanki (przeglądarka przewijała, więc nie dało się go przejąć)
+        if (d && !inside(d.s0) && inside(scrollY) && active()) return fromBelow();
+        return later();
+      }
+      // prędkość strony z ostatnich 100 ms ruchu palca, px/ms (> 0 w dół strony); palec stał przed puszczeniem = 0
+      const pts = d.pts.length ? d.pts : [[e.timeStamp, scrollY] as [number, number]];
+      const [tEnd, yEnd] = pts[pts.length - 1];
+      let i = pts.length - 1;
+      while (i > 0 && tEnd - pts[i - 1][0] <= 100) i--;
+      const v = e.timeStamp - tEnd > 100 || tEnd === pts[i][0] ? 0 : (yEnd - pts[i][1]) / (tEnd - pts[i][0]);
+      const y = scrollY;
+      const moved = y - d.s0;
+      // bez wyraźnego ruchu, albo gdy palec na końcu cofał się (rozmyślił się): tam, gdzie strona stała albo dokąd jechała.
+      // Pociągnięcie ponad PULL albo krótkie szybkie machnięcie: następny przystanek w stronę ruchu
+      let k = d.base;
+      const back = d.way * moved < 0 || (v * moved < 0 && Math.abs(v) > 0.15);
+      if (!back && (Math.abs(moved) > PULL || (Math.abs(moved) > 10 && Math.abs(v) > 0.5)))
+        k = moved > 0 ? Math.ceil(y / H - 0.01) : Math.floor(y / H + 0.01);
+      k = Math.min(count, Math.max(0, k));
+      glideTo(k, Math.max(0, v * Math.sign(k * H - y)));
+    };
+
+    // postój = 140 ms bez zdarzeń przewijania i ta sama pozycja przez dwie klatki
+    const later = () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
-      timer = window.setTimeout(() => still(), mouse ? (quick ? 0 : 80) : 140);
+      timer = window.setTimeout(still, 140);
     };
-    const still = (frames = mouse && quick ? 1 : 2) => {
+    const still = () => {
       const y = scrollY;
+      let n = 2;
       const check = () => {
-        if (--frames) return (frame = requestAnimationFrame(check));
-        if (Math.abs(scrollY - y) > (mouse ? 2 : 0)) return mouse ? still() : later();
-        waiting = false;
+        if (--n) return (frame = requestAnimationFrame(check));
+        if (scrollY !== y) return later();
         settle();
       };
       frame = requestAnimationFrame(check);
     };
-    const measure = () => {
-      // dojazd liczył cel ze starej wysokości i stanąłby przystanek dalej: kończy się od razu na swoim przystanku
-      const was = way ? target : stopAt(lastY);
-      cancelAnimationFrame(glide);
-      way = 0;
-      H = scene.getBoundingClientRect().height;
-      // z myszą strona zostaje po zmianie rozmiaru okna na swoim przystanku (pod palcem pilnuje tego scroll-snap)
-      if (mouse && was !== null && was <= count) scrollTo({ top: was * H, behavior: 'instant' });
-      later();
+    const settle = () => {
+      if (fingers || held || jumping || glide || !active()) return;
+      const y = scrollY;
+      const at = stopAt(y);
+      if (at !== null) stood = at;
+      if (at !== null || !inside(y) || y < 0) return;
+      // przywrócenie pozycji przez przeglądarkę (odświeżenie) to nie ruch w żadną stronę: najbliższy przystanek
+      glideTo(aim(y, H, user ? dir : 0));
     };
     const onScroll = () => {
-      const d = scrollY - lastY;
+      const y = scrollY;
+      const d = y - lastY;
       if (d) dir = d > 0 ? 1 : -1;
-      lastY = scrollY;
-      // od razu, nie po postoju: z ostatniego przystanku następny ruch w dół ma być już swobodny
-      if (scrollY >= count * H - 1) {
-        snap(false);
-        jumping = false;
-      }
-      // przeglądarka cofa stronę do bliższego przystanku, a palec ciągnął w drugą stronę. Na iOS łapiemy też przelot
-      // za przystanek: tam skrypt zatrzymuje rozpęd, a w Chromie rozpęd wygrywa i strona tylko by mignęła
-      if (want !== null && origin !== null && !fingers && d * (ios ? want * H - scrollY : want - origin) < 0) {
-        const top = want * H;
-        want = null;
-        snap(false); // z przystankami przeglądarka cofnęłaby ten ruch; klasę oddaje settle
-        scrollTo({ top, behavior: 'smooth' });
-      }
-      later(d);
-    };
-    const onTouch = (e: TouchEvent) => {
-      const was = fingers;
-      fingers = e.touches.length;
-      if (e.type === 'touchstart') {
-        jumping = false;
-        want = null;
-        // drugi palec to powiększanie: to nie pociągnięcie i przystanek nie może ciągnąć powiększonego widoku.
-        origin = !was && fingers === 1 && inStops() ? stopAt(scrollY) : null;
-        // iOS: tylko równo na przystanku, bo stronę stojącą piksel obok WebKit poprawiłby skokiem
-        snap(fingers === 1 && (ios ? origin !== null && Math.abs(scrollY - origin * H) < 1 : on));
-        return;
-      }
-      if (fingers) return;
-      if (ios) snap(false);
-      const moved = origin === null ? 0 : scrollY - origin * H;
-      if (origin !== null && Math.abs(moved) > PULL && Math.sign(moved) === dir && origin + dir >= 0) want = origin + dir;
+      // rozpęd palca od dołu właśnie minął ostatni przystanek: staje na nim
+      const into = d < 0 && !inside(lastY) && inside(y) && performance.now() - touchAt < 3000;
+      lastY = y;
+      if (!inside(y)) jumping = false; // skok do kotwicy dojechał za przystanki
+      if (glide || drag?.own) return; // ruch zrobiony przez nas
+      if (into && !fingers && !held && !free && active()) return fromBelow();
       later();
     };
-    // człowiek ma pierwszeństwo: jego wejście zatrzymuje dojazd i przerwany skok do kotwicy; ruszy po następnym postoju.
-    // Wyjątek: kółko pchające w stronę dojazdu (ogon rozpędu, kolejny ząbek) zgadza się z nim i go nie zatrzymuje.
+    // człowiek ma pierwszeństwo: przycisk myszy wstrzymuje postój do puszczenia, każde wejście kończy skok do kotwicy.
     // Ruch myszy bez wciśniętego przycisku zwalnia „held”, gdyby puszczenie (np. po suwaku paska) nie doszło do strony
     const onInput = (e: Event) => {
       if (e.type === 'pointermove' && (!held || (e as PointerEvent).buttons)) return;
-      const w = e.type === 'wheel' ? (e as WheelEvent) : null;
-      if (w && !w.deltaY) return; // samo przewijanie w bok niczego nie przerywa ani nie uruchamia
-      const now = performance.now();
-      // pojedynczy ząbek, nie strumień zdarzeń gładzika (te przychodzą co klatkę)
-      quick = !!w && (w.deltaMode > 0 || Math.abs(w.deltaY) >= 50) && now - pushed > 100;
-      if (w) pushed = now;
+      const { key, metaKey } = e as KeyboardEvent;
       user = true;
-      held = e.type === 'pointerdown';
+      held = e.type === 'pointerdown' && (e as PointerEvent).pointerType === 'mouse';
       jumping = false;
-      // ctrlKey: szczypanie na gładziku (powiększanie)
-      if (!w || w.ctrlKey || Math.sign(w.deltaY) !== way) {
-        cancelAnimationFrame(glide);
-        way = 0;
-      }
-      later(w ? w.deltaY : Infinity);
+      free = e.type === 'keydown' && (['Home', 'End'].includes(key) || (metaKey && ['ArrowUp', 'ArrowDown'].includes(key)));
+      if (free) stopGlide();
+      if (e.type === 'pointerup' || e.type === 'pointercancel' || e.type === 'pointermove') later();
     };
     // skok do kotwicy (#termin, logo) ma dojechać do celu, a nie stanąć na najbliższym przystanku
     const onClick = (e: MouseEvent) => {
       const href = (e.target as Element).closest?.('a[href^="#"]')?.getAttribute('href');
       if (href == null) return;
       const target = href.length > 1 ? document.getElementById(href.slice(1)) : null;
+      stopGlide();
+      free = true;
       jumping = !!target && target.getBoundingClientRect().top + scrollY >= count * H;
-      snap(false);
       later();
     };
+    const measure = () => {
+      const h = scene.getBoundingClientRect().height;
+      if (h === H && stops() === count) return;
+      // dojazd liczył cel ze starej wysokości: strona staje od razu na swoim przystanku
+      const k = goingTo ?? stopAt(scrollY);
+      stopGlide();
+      H = h;
+      count = stops();
+      if (k !== null && k <= count) scrollTo({ top: k * H, behavior: 'instant' });
+      later();
+    };
+
     measure();
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', measure);
-    addEventListener('touchstart', onTouch, { passive: true });
-    addEventListener('touchend', onTouch, { passive: true });
-    addEventListener('touchcancel', onTouch, { passive: true });
+    addEventListener('wheel', onWheel, { passive: false });
+    addEventListener('keydown', onKey);
+    addEventListener('touchstart', onTouchStart, { passive: true });
+    addEventListener('touchmove', onTouchMove, { passive: false });
+    addEventListener('touchend', onTouchEnd, { passive: false });
+    addEventListener('touchcancel', onTouchEnd, { passive: true });
     addEventListener('click', onClick, true);
-    const INPUTS = [...INPUT, 'pointerup', 'pointercancel', 'pointermove', 'touchstart'];
-    if (mouse) for (const e of INPUTS) addEventListener(e, onInput, { passive: true });
+    const INPUTS = [...INPUT, 'pointerup', 'pointercancel', 'pointermove'];
+    for (const e of INPUTS) addEventListener(e, onInput, { passive: true, capture: true });
     return () => {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
-      cancelAnimationFrame(glide);
-      for (const e of INPUTS) removeEventListener(e, onInput);
+      stopGlide();
+      for (const e of INPUTS) removeEventListener(e, onInput, { capture: true });
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', measure);
-      removeEventListener('touchstart', onTouch);
-      removeEventListener('touchend', onTouch);
-      removeEventListener('touchcancel', onTouch);
+      removeEventListener('wheel', onWheel);
+      removeEventListener('keydown', onKey);
+      removeEventListener('touchstart', onTouchStart);
+      removeEventListener('touchmove', onTouchMove);
+      removeEventListener('touchend', onTouchEnd);
+      removeEventListener('touchcancel', onTouchEnd);
       removeEventListener('click', onClick, true);
-      root.classList.remove('przystanki');
     };
-  }, [count]);
+  }, [stops]);
 }
 
 /**

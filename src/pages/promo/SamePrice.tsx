@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useLayoutEffect, useReducer, useRef, type ReactNode } from 'react';
 import { Ic, StatusBar } from './AppScreens';
 import type { NazwaIkony } from './ikony';
+import { Slowa, useOdslona } from './odslona';
 import { asset, reducedMotion } from './shared';
 import './apka.css';
 import './cena.css';
@@ -246,17 +247,25 @@ function Wycinek({ cel, ostatnia, className, children }: { cel: string; ostatnia
 
 /** „W tej samej cenie macie też to.”: dwa ekrany z apki (karta klienta, linki i źródła) i dwie drobne funkcje pod kreską. */
 export default function SamePrice() {
+  const ref = useRef<HTMLElement>(null);
+  useOdslona(ref);
   return (
-    <section className="cena">
+    <section className="cena" ref={ref}>
       <div className="cena-glowa">
-        <p className="cena-nad">NA ODWROCIE RACHUNKU</p>
-        <h2>W tej samej cenie macie też to.</h2>
+        <p className="cena-nad" data-odsl="gora">
+          NA ODWROCIE RACHUNKU
+        </p>
+        <h2 data-odsl="slowa">
+          <Slowa>W tej samej cenie macie też to.</Slowa>
+        </h2>
       </div>
       <div className="cena-pozycje">
         <article className="cena-pozycja">
-          <p className="cena-nr">POZ. 01 · 0,00 ZŁ</p>
-          <h3>Widzicie, kto przestał przychodzić.</h3>
-          <p>
+          <p className="cena-nr" data-odsl="gora">
+            POZ. 01 · 0,00 ZŁ
+          </p>
+          <h3 data-odsl="gora">Widzicie, kto przestał przychodzić.</h3>
+          <p data-odsl="gora">
             Karta klienta zna jego zwykły rytm wizyt. Gdy przerwa jest ponad dwa razy dłuższa niż zwykle, karta to pokazuje,
             a&nbsp;obok macie SMS, telefon i&nbsp;„Umów wizytę”. Ktoś, kto bywa raz na kwartał, nie wypadnie po miesiącu.
           </p>
@@ -265,9 +274,11 @@ export default function SamePrice() {
           </Wycinek>
         </article>
         <article className="cena-pozycja">
-          <p className="cena-nr">POZ. 02 · 0,00 ZŁ</p>
-          <h3>Wiecie, czy Instagram coś daje.</h3>
-          <p>
+          <p className="cena-nr" data-odsl="gora">
+            POZ. 02 · 0,00 ZŁ
+          </p>
+          <h3 data-odsl="gora">Wiecie, czy Instagram coś daje.</h3>
+          <p data-odsl="gora">
             Robicie osobny link do rezerwacji na Instagram, na ulotkę z&nbsp;kodem QR i&nbsp;na Facebooka. Timelly liczy, ile osób
             weszło z&nbsp;każdego z&nbsp;nich.
           </p>
@@ -276,7 +287,7 @@ export default function SamePrice() {
           </Wycinek>
         </article>
       </div>
-      <div className="cena-dotego">
+      <div className="cena-dotego" data-odsl="kreska">
         <p>
           <b>DO TEGO</b>{' '}
           <span>Polskie święta są w&nbsp;kalendarzu od razu, a&nbsp;wolne bierzecie jednym stuknięciem.</span>

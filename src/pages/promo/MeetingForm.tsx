@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CONTACT_PHONE } from '../../lib/constants';
 import { isHoliday } from './AppScreens';
+import { Slowa, useOdslona } from './odslona';
 import { Countdown, pad, PHONE_SHOWN, PROMO_END } from './shared';
 
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
@@ -114,6 +115,7 @@ export default function MeetingForm() {
   const [status, setStatus] = useState<Status>('idle');
   const sectionRef = useRef<HTMLElement>(null);
   const cardRef = useRef<HTMLDivElement>(null);
+  useOdslona(sectionRef);
 
   // terminy wczytujemy, dopiero gdy formularz jest blisko ekranu
   useEffect(() => {
@@ -215,21 +217,25 @@ export default function MeetingForm() {
     <section className="spotkanie" id="termin" ref={sectionRef}>
       <div className="spotkanie-w">
         <div className="spotkanie-opis">
-          <p className="nadtytul">Pokaz Timelly u Was w salonie</p>
-          <h2>Wybierzcie termin.</h2>
-          <p>
+          <p className="nadtytul" data-odsl="gora">
+            Pokaz Timelly u Was w salonie
+          </p>
+          <h2 data-odsl="slowa">
+            <Slowa>Wybierzcie termin.</Slowa>
+          </h2>
+          <p data-odsl="gora">
             Wpadnę o godzinie, która Wam pasuje, choćby między wizytami. Na pokazanie wszystkiego wystarczy nawet 10 minut.
             Spotkanie może być w styczniu, ale umówić je trzeba do 31 grudnia.
           </p>
-          <span className="chip jasny">
+          <span className="chip jasny" data-odsl="gora">
             Zapisy kończą się za <Countdown />
           </span>
-          <p className="zadzwon">
+          <p className="zadzwon" data-odsl="gora">
             Wolicie zadzwonić? <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>
           </p>
         </div>
 
-        <div className="karta" ref={cardRef}>
+        <div className="karta" ref={cardRef} data-odsl="karta">
           {status === 'done' && day && hour !== null ? (
             <div className="potwierdzenie" role="status">
               <span className="ptaszek" aria-hidden="true">

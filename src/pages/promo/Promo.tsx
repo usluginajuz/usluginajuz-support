@@ -19,10 +19,14 @@ import './promo.css';
  * podgląd apki (rezerwacja, kalendarz, zlecenia) → dwa ekrany z apki „w tej samej cenie” → funkcje dołożone na prośbę firm →
  * przeniesienie danych → zapis na spotkanie → pytania. 1.01.2027 wraca sam landing dla klientów.
  */
+// Przystanki rachunku: tekst, paragon 1, (telefon: napis „Do tego wszystko…”,) paragon 2. Ta sama granica 820 px co
+// w Receipt.tsx (przystanki w --q) i w promo.css (wysokość .rachunek)
+const STOPS = () => (matchMedia('(max-width: 820px)').matches ? 6 : 5);
+
 export default function Promo() {
   const [scrolled, setScrolled] = useState(false);
-  // stoper → „10 minut” → ściana firm → początek rachunku; dalej strona przewija się swobodnie
-  useSceneStops(3);
+  // stoper → „10 minut” → ściana firm → rachunek (STOPS); dalej strona przewija się swobodnie
+  useSceneStops(STOPS);
   const curtainRef = useRef<HTMLDivElement>(null);
   useCurtainJump(curtainRef);
 

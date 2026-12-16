@@ -46,6 +46,21 @@
   .prosby .wasza:not(.zapalony)::before { background-color: var(--noc); border-color: #ffd9b866; }
 }
 
+/* „W APCE ✓” chwilę po zapaleniu wpisu rozjaśnia się z lekkim dobiciem jak pieczątka (bez obrotu; 1,15 ze środka mieści się
+   w odstępie przed zdaniem i w marginesie wpisu). Do zapalenia mocniej przygaszone, ale czytelne. Przygasza je klasa .stemple,
+   którą zakłada Requests.tsx, więc bez skryptu i przy ograniczonym ruchu napis stoi jak reszta wpisu.
+   0,25 s + 0,35 s = 600 ms, czyli tyle, ile Requests.tsx czeka, zanim uzna wpis za zapalony na stałe */
+.prosby .stempel { display: inline-block; }
+@media (prefers-reduced-motion: no-preference) {
+  .prosby .stemple .wpis:not(.zapalony) .stempel { opacity: .6; }
+  .prosby .stemple .wpis.zapalony .stempel { animation: stempel .35s ease-out calc(var(--opoznienie, 0s) + .25s) backwards; }
+}
+@keyframes stempel {
+  0% { opacity: .6; transform: none; }
+  40% { opacity: 1; transform: scale(1.15); }
+  100% { opacity: 1; transform: none; }
+}
+
 /* tablet i szersze: daty w osobnej kolumnie */
 @media (min-width: 701px) {
   .prosby .wpis { grid-template-columns: 110px minmax(0, 1fr); column-gap: 24px; padding-left: 34px; }

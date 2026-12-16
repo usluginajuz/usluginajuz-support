@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BookingsScreen, CalendarScreen, ClientScreen, demoDates } from './AppScreens';
+import { Slowa, useOdslona } from './odslona';
 import { reducedMotion } from './shared';
 import './apka.css';
 
@@ -34,6 +35,7 @@ export default function AppPreview() {
   const dates = useMemo(demoDates, []);
   const [jeden, setJeden] = useState(() => matchMedia(JEDEN).matches);
   const ster = useRef({ krok: (_: number) => {}, sync: () => {} });
+  useOdslona(ref);
 
   // przed pierwszym narysowaniem: po odświeżeniu z sekcją w kadrze telefony stoją bokiem już w pierwszej klatce
   useLayoutEffect(() => {
@@ -183,9 +185,13 @@ export default function AppPreview() {
   return (
     <section className="podglad" ref={ref}>
       <div className="podglad-glowa">
-        <p className="nadtytul">Tak to działa</p>
-        <h2>Klient klika, wizyta sama wpada do&nbsp;kalendarza.</h2>
-        <p>
+        <p className="nadtytul" data-odsl="gora">
+          Tak to działa
+        </p>
+        <h2 data-odsl="slowa">
+          <Slowa>{'Klient klika, wizyta sama wpada do\u00a0kalendarza.'}</Slowa>
+        </h2>
+        <p data-odsl="gora">
           Nikt nie odbiera telefonu w trakcie zabiegu. Klient wybiera usługę i godzinę, wizyta od razu trafia do
           kalendarza właściwej osoby, a Wy dostajecie powiadomienie.
         </p>

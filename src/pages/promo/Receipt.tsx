@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useCallback, useEffect, useRef } from 'react';
 import { Countdown, LogoMark, pad, PHONE_SHOWN, useSceneProgress, useSecondsLeft } from './shared';
 
 type Item = { name: string; note?: string };
@@ -33,6 +33,7 @@ const ITEMS: Item[] = [
 
 const WEEKDAYS = ['nd', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
 
+
 /** Data i godzina „wydruku”; useSecondsLeft tylko po to, żeby godzina szła. */
 function PrintedAt() {
   useSecondsLeft();
@@ -59,8 +60,8 @@ function Rows({ items }: { items: Item[] }) {
 }
 
 /**
- * Jedna drukarka, dwa paragony. Przewijanie drukuje pierwszy („czego nie zapłacicie”), potem kartka się odrywa
- * i odjeżdża (na szerokim ekranie zostaje obok drukarki), a drukarka drukuje drugi: każda funkcja po 0,00 zł.
+ * Jedna drukarka, dwa paragony. Przewinięcie o ekran drukuje pierwszy („czego nie zapłacicie”), następne odrywa kartkę,
+ * która odjeżdża (na szerokim ekranie zostaje obok drukarki), a drukarka drukuje drugi: każda funkcja po 0,00 zł.
  */
 export default function Receipt() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -68,8 +69,18 @@ export default function Receipt() {
   const firstRef = useRef<HTMLDivElement>(null);
   const secondRef = useRef<HTMLDivElement>(null);
 
-  // 2,8 wysokości sceny: paragon 1 do 1,3, paragon 2 od --s2 (1 albo 1,3) do 2,8 (rozpiska w promo.css przy .rachunek .p1)
-  useSceneProgress(sectionRef, 2.8, (p) => sceneRef.current?.style.setProperty('--p', p.toFixed(4)));
+  // Przystanki rachunku co ekran, w --q (ruch paragonów, rozpiska w promo.css przy .rachunek .p1): tekst z głową paragonu 1 (0),
+  // paragon 1 wydrukowany (0,78), paragon 2 wydrukowany (2,8). Na telefonie przed ostatnim jeszcze jeden: paragon 1 odjechał,
+  // a napis „Do tego wszystko…” stoi w całości nad drukującym się paragonem 2 (inaczej mignąłby tylko w trakcie przejścia).
+  // Ile przystanków, mówi też STOPS w Promo.tsx i wysokość .rachunek w promo.css
+  const stops = useRef([0, 0.78, 2.8]);
+  // r: o ile ekranów sekcja minęła górę okna; postęp sceny = --q / 2,8, w tempie całość w 2,8 s (paragon 1 ok. 0,8 s)
+  const shape = useCallback((r: number) => {
+    const q = stops.current;
+    const i = Math.min(q.length - 2, Math.max(0, Math.floor(r)));
+    return (q[i] + (q[i + 1] - q[i]) * (r - i)) / 2.8;
+  }, []);
+  useSceneProgress(sectionRef, shape, (p) => sceneRef.current?.style.setProperty('--q', (2.8 * p).toFixed(4)), 2800);
 
   useEffect(() => {
     const first = firstRef.current;
@@ -117,18 +128,22 @@ export default function Receipt() {
         // „Do tego wszystko…”, ledwie ten się zapali. H to 100svh, więc nie skacze, gdy Safari chowa pasek adresu
         const s2 = H <= 600 ? 1.3 : 1;
         scene.style.setProperty('--s2', String(s2));
-        scene.classList.toggle('pozny-druk', s2 > 1);
         scene.style.setProperty('--qa', Math.max(0.12, (0.78 * (room(text.querySelector('.a p')) - head)) / (h1 - head)).toFixed(3));
-        scene.style.setProperty('--qb', (s2 + ((2.8 - s2) * room(text.querySelector('.b p'))) / h2).toFixed(3));
+        const qb = s2 + ((2.8 - s2) * room(text.querySelector('.b p'))) / h2;
+        scene.style.setProperty('--qb', qb.toFixed(3));
         // tekst .b zapala się dopiero, gdy dół odjeżdżającego paragonu 1 minie górę tekstu: dół jedzie liniowo od -18 px
         // (szarpnięcie, --q 0,91) do --fy (--q 1,3), a przechył do 8° opuszcza jego róg o najwyżej szerokość/2 · sin 8°
         const textTop = (text.querySelector('.b h2')?.getBoundingClientRect().top ?? 0) - top;
         const dip = (first.offsetWidth / 2) * Math.sin((8 * Math.PI) / 180) - 18;
         const f = (H - bottom * sk + dip * sk - textTop) / (-(fy + 18) * sk);
-        scene.style.setProperty('--qb0', Math.max(1.06, 0.91 + 0.39 * f).toFixed(3));
+        const qb0 = Math.max(1.06, 0.91 + 0.39 * f);
+        scene.style.setProperty('--qb0', qb0.toFixed(3));
+        // przystanek z napisem „Do tego wszystko…”: napis już w pełni (10 · (q − qb0) ≥ 1), paragon 2 jeszcze go nie gasi
+        // (8 · (qb − q) ≥ 1); gdzie takiego miejsca nie ma, w połowie między zapaleniem a zgaszeniem
+        stops.current = [0, 0.78, qb - 0.125 >= qb0 + 0.1 ? qb - 0.125 : (qb0 + qb) / 2, 2.8];
       } else {
+        stops.current = [0, 0.78, 2.8];
         scene.style.removeProperty('--s2');
-        scene.classList.remove('pozny-druk');
         scene.style.removeProperty('--qa');
         scene.style.removeProperty('--qb');
         scene.style.removeProperty('--qb0');

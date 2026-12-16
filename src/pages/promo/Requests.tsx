@@ -1,13 +1,15 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type CSSProperties } from 'react';
+import { useOdslona } from './odslona';
 import './prosby.css';
 
 // [data, prośba salonu, co jest w apce]
 const WPISY = [
-  ['PAŹ 2026', <>Każda stylizacja trwa inaczej, a&nbsp;zdobienia zmieniają cenę.</>, <>Przy wpisywaniu wizyty zmieniacie jej czas i&nbsp;cenę, a&nbsp;zdobienia dodajecie jako dodatek.</>],
-  ['LIS 2026', <>Tydzień rano, tydzień po południu. Grafik trzeba było przepisywać co tydzień.</>, <>Grafik zmianowy: cykl 2–4 tygodni ustawiacie raz i&nbsp;powtarza się sam.</>],
-  ['LIS 2026', <>Klienci zostawiali w&nbsp;grafiku krótkie okienka, w&nbsp;które nikt już nie wchodził.</>, <>Możecie ustawić, żeby między wizytami nie zostawały krótkie dziury.</>],
-  ['GRU 2026', <>Kalendarz miesiąca z&nbsp;boku i&nbsp;osobny kolor dla każdej osoby.</>, <>Na komputerze kalendarz miesiąca stoi po lewej, a&nbsp;każda osoba ma swój kolor.</>],
-  ['GRU 2026', <>Osobny rodzaj usługi dla pedicure.</>, <>Kto szuka pedicure, nie trafia już na manicure.</>],
+  ['PAŹ 2026', <>Każda stylizacja trwa inaczej, a&nbsp;zdobienia zmieniają&nbsp;cenę.</>, <>Przy wpisywaniu wizyty zmieniacie jej czas i&nbsp;cenę, a&nbsp;zdobienia dodajecie jako dodatek.</>],
+  ['LIS 2026', <>Tydzień rano, tydzień po południu. Grafik trzeba było przepisywać co tydzień.</>, <>Grafik zmianowy: cykl 2–4 tygodni ustawiacie raz i&nbsp;powtarza się&nbsp;sam.</>],
+  ['LIS 2026', <>Klienci zostawiali w&nbsp;grafiku krótkie okienka, w&nbsp;które nikt już nie wchodził.</>, <>Ustawiacie najkrótszą dopuszczalną przerwę, a&nbsp;przy zapisie online apka nie da klientowi godziny, która zostawiłaby krótszą.</>],
+  ['LIS 2026', <>W&nbsp;kalendarzu wizyty wyglądały podobnie, a&nbsp;usługę trzeba było doczytać.</>, <>Każda usługa ma w&nbsp;kalendarzu swój kolor, a&nbsp;zmienić go możecie w&nbsp;edycji usługi.</>],
+  ['GRU 2026', <>Klienci chcieli do strzyżenia dobrać depilację, a&nbsp;przy zapisie online nie mieli jak.</>, <>Przy zapisie online klient sam dobiera dodatek do usługi, a&nbsp;apka dolicza czas i&nbsp;cenę.</>],
+  ['GRU 2026', <>Pierwszej klientce schną paznokcie, a&nbsp;my w&nbsp;tym czasie robimy drugą.</>, <>Przeciągacie wizytę na zajętą godzinę, chwilę przytrzymujecie i&nbsp;staje obok tamtej.</>],
 ] as const;
 
 /**
@@ -15,9 +17,14 @@ const WPISY = [
  * Węzły osi zapalają się po kolei, gdy wpis wjedzie w kadr, i zostają zapalone; do tego czasu wpis jest przygaszony, ale czytelny.
  */
 export default function Requests() {
+  const ref = useRef<HTMLElement>(null);
   const osRef = useRef<HTMLOListElement>(null);
+  useOdslona(ref);
 
   useEffect(() => {
+    const os = osRef.current!;
+    // „W APCE ✓” przygasza do zapalenia dopiero ta klasa (prosby.css), więc bez skryptu napis stoi jak reszta wpisu
+    os.classList.add('stemple');
     // przy ograniczonym ruchu przygaszenie wyłącza CSS (prosby.css), więc klasa niczego tam nie zmienia
     // wpis w trakcie zapalania → jego licznik; zapala się na stałe dopiero, gdy przejście dograło się w kadrze
     const zapalaSie = new Map<Element, number>();
@@ -48,26 +55,33 @@ export default function Requests() {
       // wpis musi wejść kawałek nad dolną krawędź okna, żeby było widać, jak się zapala
       { rootMargin: '0px 0px -12% 0px' },
     );
-    for (const el of osRef.current!.children) io.observe(el);
+    for (const el of os.children) io.observe(el);
     return () => {
       io.disconnect();
+      os.classList.remove('stemple');
       zapalaSie.forEach((t) => clearTimeout(t));
     };
   }, []);
 
   return (
-    <section className="prosby">
+    <section className="prosby" ref={ref}>
       <div className="prosby-w">
         <div className="prosby-opis">
-          <p className="nadtytul">Funkcje na Waszą prośbę</p>
-          <h2>
-            Prosicie.
+          <p className="nadtytul" data-odsl="gora">
+            Funkcje na Waszą prośbę
+          </p>
+          <h2 data-odsl="slowa">
+            <span className="slowo" style={{ '--i': 0 } as CSSProperties}>
+              Prosicie.
+            </span>
             <br />
-            Dokładamy.
+            <span className="slowo" style={{ '--i': 2 } as CSSProperties}>
+              Dokładamy.
+            </span>
           </h2>
-          <p>
+          <p data-odsl="gora">
             Timelly robi mały zespół z&nbsp;Białegostoku. Prośba salonu nie czeka w&nbsp;kolejce zgłoszeń, tylko trafia prosto do osoby,
-            która pisze aplikację. Tak było tej jesieni:
+            która pisze aplikację. Tak było tej&nbsp;jesieni:
           </p>
         </div>
         <ol className="prosby-os" ref={osRef}>
@@ -80,7 +94,9 @@ export default function Requests() {
                   {prosba}
                 </p>
                 <p className="w-apce">
-                  <span className="et">W APCE ✓ </span>
+                  <span className="et">
+                    <span className="stempel">W APCE ✓</span>{' '}
+                  </span>
                   {wApce}
                 </p>
               </div>
@@ -92,7 +108,7 @@ export default function Requests() {
           </li>
         </ol>
         {/* od 1181 px w lewej kolumnie pod opisem, w węższych oknach pod osią */}
-        <div className="prosby-cta">
+        <div className="prosby-cta" data-odsl="gora">
           <p>Nie każdą prośbę zrobimy od ręki.</p>
           <a className="btn" href="#termin">
             Powiedzcie, czego Wam brakuje
