@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type MouseEvent, type RefObject } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from 'react';
 import { CONTACT_PHONE } from '../../lib/constants';
 import { FIRMS } from './firms';
 import { mountGalaxy } from './galaktyka/galaktyka.js';
@@ -15,6 +15,15 @@ const SALONS = FIRMS.flatMap((f, i) => (BEAUTY.includes(f.kind) ? [i] : []));
 // tempo sceny (useSceneProgress, ms na cały postęp 0..1): przejście ~1,2 s, a „Oni już są w Timelly” w przód ~3 s, bo gra
 // po kolei planetę, kamerę z gwiazdami, linie, czubek i podpis (promo.css, --p2); cofanie zawsze szybkie
 const PACE = (r: number, dir: number) => (dir > 0 && r > 1 / 3 - 1e-3 && r < 2 / 3 ? 9000 : 3600);
+
+// podpis Staśka pod „10 minut”: kreski pióra w kolejności pisania [ścieżka, opóźnienie ms, czas ms]; czas proporcjonalny do
+// długości kreski, między kreskami oderwanie pióra. Rysuje go promo.css (.podpis .reka), gdy ekran wjeżdża
+const PODPIS: [string, number, number][] = [
+  ['M83.5 92.4C94.3 79.2 117.3 65.1 141.3 60.4C159 57.3 161.2 66.7 143.6 69.8C123.6 72.9 100.4 69.8 102.7 79.2C104.6 90.1 140.9 97.9 135.5 118.2C129.6 140 95.9 149.4 68.6 143.9C48 140 48.9 127.5 64.2 124.4', 0, 396],
+  ['M133.7 133.8C148.2 124.4 164.4 108.8 176.6 90.1C166.8 108.8 156.5 129.1 156.8 136.9C157.6 143.1 170 141.6 181.7 133.8C191 126 203.1 116.6 205.5 116.6C197.7 111.9 183 119.7 181.5 132.2C180.4 143.1 193.8 140 202.5 127.5C204.2 121.3 205.5 116.6 207.9 116.6C203.4 124.4 197.6 136.9 204 140C210.8 141.6 220.1 133.8 226.5 127.5C232.7 118.2 240.7 110.4 245.5 110.4C251.1 116.6 250.1 129.1 240.8 136.9C234.4 143.1 222.8 141.6 221.6 136.9C230.4 140 243.7 135.3 252.5 129.1C259 122.8 262.7 118.2 265.5 116.6C261 124.4 253.3 135.3 259.2 140C266 141.6 274.9 135.3 280.9 130.6C290.9 129.1 301.8 124.4 301.1 118.2C300.3 111.9 285.5 113.5 280.6 122.8C275.3 133.8 280.4 141.6 292.8 140C302.8 138.4 312.5 129.1 323.5 115C334.9 99.4 344.3 82.3 338.7 76C333.2 69.8 323.5 79.2 319.7 93.2C315.6 108.8 308.1 127.5 302.4 140C310.1 129.1 321.8 121.3 334.2 119.7C346.7 118.2 346.5 127.5 334.1 129.1C324.1 130.6 314.9 129.1 315.3 127.5C321.3 132.2 326 141.6 340.4 141.6C359.6 141.6 373.1 144.7 374.3 149.4C375 155.6 331 158.7 271.4 157.2C223.8 155.6 175.8 155.6 148.6 158.7', 536, 1397],
+  ['M161.4 106.5C172.6 104.9 186.1 103.7 199.5 103', 2053, 90],
+  ['M271.2 102.8C273.2 101.6 275.4 100.6 277.4 100.2', 2243, 90],
+];
 
 // napis aktywny (klikalny, w kolejności klawisza Tab) tylko na swoim ekranie; niewidoczne są inert
 const layer = (ref: RefObject<HTMLElement | null>, on: boolean) => {
@@ -215,7 +224,11 @@ export default function HeroCountdown() {
             pytania. Zapiszę też, czego Wam brakuje.
           </p>
           <p className="podpis">
-            <span className="reka">Stasiek</span>
+            <svg className="reka" viewBox="48 55 331 108" strokeWidth={3.6} role="img" aria-label="Stasiek">
+              {PODPIS.map(([d, delay, t]) => (
+                <path key={delay} d={d} pathLength={1} style={{ '--d': `${delay}ms`, '--t': `${t}ms` } as CSSProperties} />
+              ))}
+            </svg>
             <small>twórca Timelly</small>
           </p>
           <a className="btn" href="#termin">
@@ -247,7 +260,7 @@ export default function HeroCountdown() {
           <h2>Oni już są w&nbsp;Timelly.</h2>
           <p>
             Barberzy, fryzjerzy, studia urody, podologia, solarium, restauracje i&nbsp;kluby bilardowe z&nbsp;Białegostoku
-            i&nbsp;okolic. Timelly powstało tutaj, w&nbsp;naszym mieście.
+            i&nbsp;okolic.
           </p>
           <div className="rzad">
             <a className="btn" href="#termin">
@@ -266,8 +279,7 @@ export default function HeroCountdown() {
           </a>
           <h2>Tu jest miejsce na Twój salon.</h2>
           <p>
-            Dołączcie do firm, które już nam zaufały. Umówcie spotkanie do 31 grudnia: pół roku za 0 zł od startu systemu,
-            potem 50 zł miesięcznie za cały salon. Przyjadę, pokażę wszystko w 10 minut i przeniosę Wasze dane.
+            Dołączcie do firm, które już nam zaufały.
           </p>
           <a className="btn" href="#termin">
             Wybierz termin

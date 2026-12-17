@@ -5,7 +5,7 @@ import { Countdown } from './shared';
 
 /**
  * Jak przejść do Timelly: co przenosimy i że stary system może jeszcze chwilę działać, obok telefon, w którym wizyty
- * z poprzedniego systemu wskakują do kalendarza; pod spodem oś: umówienie spotkania do końca roku, przeniesienie, start w styczniu albo lutym.
+ * z poprzedniego systemu wskakują do kalendarza; pod spodem oś: umówienie spotkania do końca roku, przeniesienie, start od razu.
  */
 export default function Steps() {
   const ref = useRef<HTMLElement>(null);
@@ -44,7 +44,7 @@ export default function Steps() {
           <p>Przenosimy dane za Was.</p>
         </li>
         <li>
-          <span className="kiedy">Styczeń albo luty</span>
+          <span className="kiedy">Od razu</span>
           <p>Startujecie. Od tego dnia liczymy pół&nbsp;roku za 0&nbsp;zł.</p>
         </li>
       </ol>
