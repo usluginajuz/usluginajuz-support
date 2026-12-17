@@ -198,18 +198,16 @@ img { max-width: 100%; }
 
 
 /* ———————————————— wejścia treści kart ————————————————
-   Gdy element karty wjedzie w okno, wchodzi sam, raz, na zegarze (przewijanie decyduje tylko, kiedy): napisy i wiersze
-   podjeżdżają, a okrągłe „otwory” otwierają się od środka jak okno pierwszego ekranu. Atrybut data-wej i klasę .wej-on
-   dodaje skrypt — bez skryptu i przy ograniczonym ruchu wszystko po prostu jest. Po wejściu skrypt zdejmuje atrybut,
-   więc elementom wracają ich własne przejścia (najechanie myszą itd.). */
-.wej-on [data-wej="tekst"], .wej-on [data-wej="zanik"] { transition: opacity .7s var(--ruch) var(--wej-o, 0ms), transform .9s var(--ruch) var(--wej-o, 0ms); }
-.wej-on [data-wej="tekst"]:not(.wej) { opacity: 0; transform: translateY(26px); }
-.wej-on [data-wej="zanik"]:not(.wej) { opacity: 0; }
-.wej-on [data-wej="otwor"] { clip-path: circle(100% at 50% 50%); transition: clip-path var(--wej-t, 1.2s) cubic-bezier(.45, 0, .15, 1) var(--wej-o, 0ms), opacity .3s ease var(--wej-o, 0ms); }   /* koło rośnie poza własną krawędź: po otwarciu rozchodzi się jeszcze poświata */
-.wej-on [data-wej="otwor"]:not(.wej) { clip-path: circle(1px at 50% 50%); opacity: 0; }   /* 1 px, nie zero: elementu przyciętego do zera przeglądarka nie zgłasza jako widocznego i koło nigdy by się nie otworzyło */
-.wej-on [data-wej="otwor"]:not(.wej) img { scale: 1.18; }   /* zdjęcie w otworze lekko odjeżdża, gdy koło się otwiera */
-.rez__otwor { --wej-t: 2s; }   /* duże koło rezerwacji otwiera się wolniej — to ono gra na tej karcie */
-.wej-on .rez .karta__w::before { opacity: 0; transition: opacity 1.6s ease .3s; }   /* otwory w ściance dochodzą po kole ze zdjęciem */
+   Treść karty wchodzi razem z przewijaniem: postęp każdego elementu (--p, od 0 do 1) liczy skrypt z tego, ile element już
+   wjechał w okno, więc ruch idzie za palcem albo kółkiem i kończy się, zanim karta stanie — po dojechaniu gość na nic nie czeka.
+   Napisy i wiersze podjeżdżają, okrągłe „otwory” otwierają się od środka. Żadnego zegara ani domykania: gdy przewijanie stanie,
+   ruch stoi razem z nim. Atrybut data-wej i klasę .wej-on dodaje skrypt — bez skryptu i przy ograniczonym ruchu wszystko
+   po prostu jest. Po wejściu skrypt zdejmuje atrybut, więc elementom wracają ich własne przejścia (najechanie myszą itd.). */
+.wej-on [data-wej="tekst"] { opacity: var(--p, 0); transform: translateY(calc((1 - var(--p, 0)) * 26px)); }
+.wej-on [data-wej="zanik"] { opacity: var(--p, 0); }
+.wej-on [data-wej="otwor"] { clip-path: circle(calc(1px + var(--p, 0) * 100%) at 50% 50%); opacity: min(1, calc(var(--p, 0) * 8)); }   /* koło rośnie poza własną krawędź: na końcu rozchodzi się jeszcze poświata */
+.wej-on [data-wej="otwor"] img { scale: calc(1.18 - var(--p, 0) * .18); }   /* zdjęcie w otworze lekko odjeżdża, gdy koło się otwiera */
+.wej-on .rez .karta__w::before { opacity: var(--pk, 0); }   /* otwory w ściance dochodzą razem z kołem ze zdjęciem */
 .wej-on .rez.wej-k .karta__w::before { opacity: 1; }
 /* zdjęcia wczytują się z wyprzedzeniem (skrypt) i wchodzą łagodnie dopiero, gdy są gotowe — przy szybkim przewijaniu nic nie wyskakuje nagle */
 .zdj-on .karta__foto img { transition: opacity .6s ease; }
@@ -219,7 +217,10 @@ img { max-width: 100%; }
 .kurtyna.jest { opacity: 1; pointer-events: auto; transition-duration: .26s; }
 
 /* ———————————————— 1. wejście ———————————————— */
-.wejscie .karta__w { background: var(--noc); }   /* bez zapasu przewijania: okno otwiera się samo (zegar w skrypcie), a następna karta rusza po zwykłym postoju, jak wszędzie */
+.wejscie .karta__w { background: var(--noc); }
+/* zapas przewijania po otwarciu okna (okno otwiera się samo, na zegarze): scena stoi jeszcze przez 30% ekranu, zanim zacznie się zwykły
+   postój i wjazd następnej karty — Mateusz 17.12.2026: „po animacji troszkę trzeba podscrollować, by dalej zobaczyć” (3.12 miało 60%) */
+@media (prefers-reduced-motion: no-preference) { .stos--zywy .wejscie .karta__w { min-height: 130svh; } }
 /* koło i kadr ograniczone także szerokością okna — w oknie kwadratowym albo pionowym koło nie wchodzi na nagłówek; scena stoi pod górnym bezpiecznym obszarem, więc jej dół nie chowa się pod dolnym paskiem */
 .scena { position: sticky; top: env(safe-area-inset-top, 0px); height: calc(100svh - env(safe-area-inset-top, 0px)); overflow: clip; --iris: 0; --cx: calc(100% - max(22vw, min(33.3svh, 26vw))); --cy: 47%; --r0: min(32svh, 24vw); }
 .scena__poswiata, .scena__in { position: absolute; inset: 0; }
@@ -704,10 +705,8 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
 .zam__odbior-info { margin-top: 12px; max-width: 46em; }
 .zam__odbior-info p { margin: 0; }
 .strefy { display: flex; flex-wrap: wrap; gap: 4px 22px; margin-top: 8px; }
-.strefy label, .stolik { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
+.strefy label { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; cursor: pointer; }
 .strefy input { width: 18px; height: 18px; margin: 0; accent-color: var(--tusz); }
-.stolik { margin-top: 8px; font-weight: 600; }
-.stolik input { width: 96px; height: 44px; padding: 0 12px; border: 0; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--linia-j); background: var(--papier); color: inherit; font: 400 24px/1 var(--k-nagl); }
 .miejscowosci { margin-top: 6px; }
 .miejscowosci summary { display: inline-block; padding: 6px 0; cursor: pointer; color: var(--rdza); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .miejscowosci summary::-webkit-details-marker { display: none; }
@@ -729,9 +728,8 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
 .zam__dzialy button:hover { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .zam__dzialy button + button::before { content: "/"; display: inline-block; margin: 0 10px; opacity: .4; }
 .dzial { margin-top: 36px; }
-.dzial__h, .napoje__h { font-size: var(--f-h3); padding-bottom: 10px; border-bottom: 1px solid var(--linia-j); scroll-margin-top: calc(var(--pasek) + 96px); outline: 0; }
-.napoje__h { margin-top: 48px; }
-@media (max-width: 899px) { .dzial__h, .napoje__h { scroll-margin-top: calc(var(--pasek) + 124px); } }   /* zakładki na telefonie są wyższe (dwa wiersze podpisu) */
+.dzial__h { font-size: var(--f-h3); padding-bottom: 10px; border-bottom: 1px solid var(--linia-j); scroll-margin-top: calc(var(--pasek) + 96px); outline: 0; }
+@media (max-width: 899px) { .dzial__h { scroll-margin-top: calc(var(--pasek) + 124px); } }   /* zakładki na telefonie są wyższe (dwa wiersze podpisu) */
 .wiersze { margin: 0; padding: 0; list-style: none; }
 .wiersz { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto 44px; column-gap: 14px; align-items: center; padding: 12px 0; border-bottom: 1px solid rgb(var(--tusz-rgb) / .2); }
 .wiersz--napoj { grid-template-columns: minmax(0, 1fr) auto 44px; }
@@ -740,15 +738,6 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
 .wiersz__gl:hover .wiersz__nazwa { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
 .wiersz__opis { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; margin-top: 5px; color: rgb(var(--tusz-rgb) / .78); }
 .wiersz__cena { font: 400 24px/1 var(--k-nagl); white-space: nowrap; text-align: right; }
-.dzial-napoje { border-bottom: 1px solid var(--linia-j); }
-.dzial-napoje summary { display: flex; align-items: baseline; gap: 14px; padding: 16px 0 14px; cursor: pointer; list-style: none; }
-.dzial-napoje summary::-webkit-details-marker { display: none; }
-.dzial-napoje summary .h { font-size: 30px; }
-.dzial-napoje summary::after { content: "+"; margin-left: auto; font: 400 30px/.8 var(--k-nagl); }
-.dzial-napoje[open] summary::after { content: "−"; }
-.dzial-napoje[open] summary { border-bottom: 1px solid rgb(var(--tusz-rgb) / .2); }
-.dzial-napoje .wiersz:last-child { border-bottom: 0; }
-.dzial-napoje__dop { margin: 0; padding: 4px 0 16px; max-width: 46em; }
 
 /* —— bon —— */
 .zam__bon { position: sticky; top: calc(var(--pasek) + 16px); max-height: calc(100svh - var(--pasek) - 32px); overflow: auto; filter: drop-shadow(0 16px 18px rgb(var(--tusz-rgb) / .26)); }
@@ -897,7 +886,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       <div class="pory-uklad">
         <div class="pory-uklad__lewa">
           <span class="et">kuchnia od rana do wieczora</span>
-          <h2 class="h h2">w środku obowiązuje<br>czas lokalny.</h2>
+          <h2 class="h h2">każda pora<br>ma tu swój smak.</h2>
           <p class="lead">Enklawa ma własny rytm dnia. Zobacz, co podajemy o tej porze.</p>
           <p class="stan" data-stan-kuchni></p>
         </div>
@@ -937,8 +926,8 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
               <span class="pora__godz" data-w>wieczór</span>
               <div class="pora__tekst">
                 <div class="pora__gl"><h3 class="h pora__nazwa">bar</h3></div>
-                <span class="et pora__kiedy"><span class="nw">pon.–czw. i niedz. do 21:00 ·</span> <span class="nw">pt.–sob. do 23:00</span></span>
-                <p class="maly pora__opis">Koktajle z ogniem, w krysztale i w kieliszku wielkości misy.</p>
+                <span class="et pora__kiedy"><span class="nw">pon.–czw. i niedz. do 21:00 ·</span> <span class="nw">pt.–sob. do 22:00</span></span>
+                <p class="maly pora__opis">Autorskie kompozycje, klasyczne smaki i koktajle XXL — serwowane w wyjątkowych formach, od efektownych torebek po imponujące szkło.</p>
                 <a class="lacze pora__dalej" href="#bar">Zobacz bar →</a>
               </div>
               <span class="otwor pora__kolo"><img src="/enklawa/assets/foto/u-061.jpg" width="1600" height="1142" loading="lazy" decoding="async" alt="" style="object-position: 52% 78%"></span>
@@ -1027,7 +1016,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       <div class="bar__tekst">
         <span class="et">bar</span>
         <h2 class="h h2">wieczorem światło<br>robi się bursztynowe.</h2>
-        <p class="lead">Koktajle na bazie lodów, bąbelków i świeżych owoców — z alkoholem i bez. Na półkach ponad sto alkoholi: rumy, whisky, giny, wódki; do tego piwo z beczki. Jest też SVOYO, manufakturowa wódka z regionu Puszczy Białowieskiej, rozlewana ręcznie.</p>
+        <p class="lead">Autorskie koktajle, oryginalne połączenia i smaki, które szybko podbiły serca naszych gości. Większość naszych koktajli zamówisz również w wersji bezalkoholowej. Na półkach ponad sto alkoholi: rumy, whisky, giny, wódki; do tego piwo z beczki. Jest też SVOYO, manufakturowa wódka z regionu Puszczy Białowieskiej, rozlewana ręcznie.</p>
         <div class="bar__kola" aria-hidden="true">
           <span class="otwor"><img src="/enklawa/assets/foto/u-002.jpg" width="1280" height="1600" loading="lazy" decoding="async" alt="" style="object-position: 55% 45%"></span>
           <span class="otwor"><img src="/enklawa/assets/foto/u-027.jpg" width="1600" height="1142" loading="lazy" decoding="async" alt="" style="object-position: 62% 40%"></span>
@@ -1052,8 +1041,8 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       <div class="otwor rez__otwor"><img src="/enklawa/assets/foto/u-076.jpg" width="1142" height="1600" loading="lazy" decoding="async" alt="Taca z kieliszkami prosecco"></div>
       <div class="rez__tekst">
         <span class="et">rezerwacje · stolik albo loża</span>
-        <h2 class="h h2">wizy nie wydajemy.<br>stolik warto zarezerwować.</h2>
-        <p>Rezerwujesz online, bez dzwonienia. Stolik czeka 15 minut od umówionej godziny. Na spotkania biznesowe i towarzyskie mamy lożę.</p>
+        <h2 class="h h2">planujesz spotkanie?<br>zarezerwuj stolik.</h2>
+        <p>Zarezerwuj stolik online — szybko, wygodnie i bez telefonów. Czekają na Ciebie wyjątkowe smaki, autorskie koktajle i niepowtarzalna atmosfera. Rezerwację utrzymujemy przez 15 minut od ustalonej godziny. Na większe spotkania polecamy naszą lożę.</p>
         <a class="btn btn--tusz" href="https://app.timelly.pl/enklawa" target="_blank" rel="noopener">Zarezerwuj stolik ↗</a>
         <div class="maly rez__druk">
           <p>Rezerwacja otworzy się w nowej karcie.</p>
@@ -1073,7 +1062,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
           <span class="et">zamówienia online</span>
           <h2 class="h h2">zamów z karty.</h2>
         </div>
-        <p class="lead">Z dostawą, z odbiorem osobistym albo prosto do stolika.</p>
+        <p class="lead">Z dostawą albo z odbiorem osobistym.</p>
       </div>
       <div class="rama__app">
         <div id="zamowienia-app">
@@ -1099,8 +1088,8 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
             <caption class="et">godziny otwarcia</caption>
             <tbody>
               <tr data-dni="1 2 3 4"><th scope="row">poniedziałek–czwartek</th><td>8:00–21:00</td></tr>
-              <tr data-dni="5"><th scope="row">piątek</th><td>8:00–23:00</td></tr>
-              <tr data-dni="6"><th scope="row">sobota</th><td>9:00–23:00</td></tr>
+              <tr data-dni="5"><th scope="row">piątek</th><td>8:00–22:00</td></tr>
+              <tr data-dni="6"><th scope="row">sobota</th><td>9:00–22:00</td></tr>
               <tr data-dni="0"><th scope="row">niedziela</th><td>9:00–21:00</td></tr>
             </tbody>
           </table>
@@ -1113,7 +1102,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
         <div>
           <p class="kontakt__duzy"><a href="tel:+48664695075">+48 664 695 075</a></p>
           <p class="kontakt__duzy"><a href="mailto:biuro@enklawacafe.pl">biuro@enklawacafe.pl</a></p>
-          <p class="kontakt__dojscie">Jesteśmy na samym Rynku Kościuszki. Wejście poznasz po napisie enklawa na szybie.</p>
+          <p class="kontakt__dojscie">Odwiedź nas w samym sercu Białegostoku, przy Rynku Kościuszki 26A. Czekamy na Ciebie w Enklawie!</p>
           <div class="cta">
             <a class="btn btn--obrys" href="https://goo.gl/maps/G3KQ15Qg5H2noyrBA" target="_blank" rel="noopener">Otwórz w Mapach Google ↗</a>
             <a class="btn btn--zloto" href="https://app.timelly.pl/enklawa" target="_blank" rel="noopener">Zarezerwuj stolik ↗</a>
@@ -1143,14 +1132,12 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
   <div class="onas__uklad">
     <div class="onas__foto"><img src="/enklawa/assets/foto/img-7375-r.jpg" width="1066" height="1600" alt="Sala Enklawy widziana przez okrągły otwór w pomarańczowej ściance"></div>
     <div class="onas__tekst">
-      <span class="et">enklawa, rzecz. r. ż.</span>
-      <h2 class="h" id="onas-tytul">otoczona.<br>i dobrze jej z tym.</h2>
-      <p>Słownik mówi krótko: enklawa to terytorium ze wszystkich stron otoczone cudzym. Na mapie wygląda jak pomyłka kartografa — plamka jednego koloru pośrodku innego. A jednak ma własne granice i własne zwyczaje.</p>
-      <p>Nasza leży przy Rynku Kościuszki 26a. Dookoła, drzwi w drzwi, restauracje, puby, kawiarnie i lodziarnie; z każdej strony ktoś karmi i nalewa. Można było wtopić się w ten krajobraz. Woleliśmy zostać osobno.</p>
-      <p>Granica biegnie progiem. Po naszej stronie chleb piecze się na miejscu, a kartacze, babka ziemniaczana i pierogi stoją w jednej karcie z udonem i arancini — i nikt się o to nie obraża. Rano pachnie tu kawą, w południe zupą, a wieczorem światło robi się bursztynowe i salę przejmują barmani.</p>
-      <p>Podłoga jest w szachownicę, sufit odbija każdą lampę, a przez okrągłe okna w pomarańczowej ścianie widać, kto już siedzi.</p>
-      <p>Enklawy nie da się powiększyć. Można do niej tylko wejść.</p>
-      <p class="h onas__koniec">enklawa. jedyna taka na rynku.</p>
+      <h2 class="h" id="onas-tytul">enklawa.<br>nasz własny świat na rynku.</h2>
+      <p>W samym sercu Białegostoku, przy Rynku Kościuszki 26A, stworzyliśmy miejsce z własnym charakterem. Otoczeni miejskim gwarem, zapraszamy do przestrzeni, w której można na chwilę zwolnić, dobrze zjeść i spędzić czas w miłej atmosferze.</p>
+      <p>Enklawa to połączenie różnych smaków, inspiracji i tradycji. Na naszych stołach spotykają się dobrze znane regionalne, podlaskie dania z kuchnią z różnych stron świata. Dbamy o jakość, detale i smak, a pieczywo wypiekamy na miejscu.</p>
+      <p>Każda pora dnia ma u nas swój rytm — od spokojnych poranków przy kawie, przez wspólne lunche, aż po wieczory przy pysznym jedzeniu i barze.</p>
+      <p>Tworzymy miejsce, do którego chce się wracać. Na spotkania, ważne okazje i zupełnie zwyczajne chwile.</p>
+      <p class="h onas__koniec">enklawa. twoje miejsce na rynku.</p>
       <div class="onas__kadry">
         <span><img src="/enklawa/assets/foto/u-069.jpg" width="1600" height="1142" loading="lazy" decoding="async" alt="" style="object-position: 90% 50%; transform: scale(1.36); transform-origin: 60% 100%"></span>
         <span><img src="/enklawa/assets/foto/u-018-k.jpg" width="1100" height="828" loading="lazy" decoding="async" alt=""></span>
@@ -1224,7 +1211,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
 
   /* —— godziny i „teraz podajemy” —— */
   var GODZINY = {
-    otwarte: [[9, 21], [8, 21], [8, 21], [8, 21], [8, 21], [8, 23], [9, 23]],   // indeks = dzień tygodnia, 0 = niedziela; [od, do]
+    otwarte: [[9, 21], [8, 21], [8, 21], [8, 21], [8, 21], [8, 22], [9, 22]],   // indeks = dzień tygodnia, 0 = niedziela; [od, do]
     sniadaniaDo: 12, lunchOd: 11, lunchDo: 16, glowneOd: 12,                      // lunch tylko pon.–pt.
     glowneDo: 22                                                                  // „Menu główne: 12:00-22:00” ze strony lokalu; później nie obiecujemy, że kuchnia jeszcze podaje
   };
@@ -1309,7 +1296,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
     karty.slice(1).forEach(function (k) { k._cien = k.insertBefore(d.createElement('div'), k.firstChild); k._cien.className = 'karta__cien'; });
 
     // --h = wysokość karty; karta wyższa niż okno przewija się normalnie i przykleja dopiero dolną krawędzią
-    var ro = new ResizeObserver(function (es) { es.forEach(function (e) { e.target.parentElement.style.setProperty('--h', e.target.offsetHeight + 'px'); }); klatka(); });
+    var ro = new ResizeObserver(function (es) { es.forEach(function (e) { e.target.parentElement.style.setProperty('--h', e.target.offsetHeight + 'px'); e.target.parentElement._wejOff = false; }); klatka(); });
     karty.forEach(function (k) { ro.observe(k._w); });
 
     /* —— zdjęcia: wczytują się w tle z wyprzedzeniem (bieżąca karta i następna, duże kadry o dwie karty naprzód) i wchodzą
@@ -1346,31 +1333,44 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       setTimeout(koniec, 15000);   // zawieszone pobieranie nie blokuje kolejki
     }
 
-    /* —— wejścia treści kart: element wchodzi sam, gdy wjedzie w okno (przewijanie decyduje tylko, kiedy); raz, potem zostaje.
-          Po skoku z paska wejścia czekają, aż zejdzie kurtyna —— */
+    /* —— wejścia treści kart: idą za przewijaniem. Postęp elementu = ile już wjechał w okno, liczony z położenia karty i miejsca
+          elementu w karcie (bez pomiarów w każdej klatce); dochodzi do końca, zanim karta stanie, więc po dojechaniu nic już nie gra.
+          Raz: postęp tylko rośnie, a skończony element wraca do własnych stylów. Bez zegara i bez domykania po postoju —
+          Mateusz 17.12.2026: „idzie za palcem (…) nic nie zatrzymuje nas sztucznie”. —— */
     var WEJ = '.pory-uklad__lewa > *, .pora, .pory__przypis, .kartka-obiekt, .tresc--dol > :not(.dania-kola):not(.kontakt__kol):not(.bar__tekst):not(.rez__tekst):not(.rez__otwor), .dania-kola > li, ' +
               '.rama__gora > div > *, .rama__gora > .lead, .rama__app, .rama__druk, .bar__tekst > :not(.bar__kola), .rez__tekst > *, .kontakt__kol > div';
-    var czekaja = [], wSkoku = false;
-    function wejdz(el, i) {
-      var k = el.closest('.karta'); if (k) k.classList.add('wej-k');
-      el.style.setProperty('--wej-o', Math.min(i, 6) * 70 + 'ms'); el.classList.add('wej');
-      setTimeout(function () { el.removeAttribute('data-wej'); el.classList.remove('wej'); el.style.removeProperty('--wej-o'); }, 2700 + Math.min(i, 6) * 70);   // element wraca do własnych przejść
+    var wSkoku = false;
+    function wejKoniec(e) { e.p = 2; e.el.removeAttribute('data-wej'); e.el.style.removeProperty('--p'); }
+    function wejKlatka(tops, vh) {
+      karty.forEach(function (k, i) {
+        var lista = k._wej; if (!lista || !lista.length || tops[i] >= vh) return;   // nic do zrobienia albo karta jeszcze pod oknem
+        var stoi = Math.min(0, vh - k._w.offsetHeight);                              // tu karta się przykleja (wyższa niż okno — dolną krawędzią)
+        if (!k._wejOff) { lista.forEach(function (e) { e.off = wKarcie(e.el); }); k._wejOff = true; }
+        lista.forEach(function (e, n) {
+          if (e.p >= 1) return;
+          var naMiejscu = e.off + stoi;                                                  // góra elementu, gdy karta już stoi
+          var zwloka = Math.min(Math.min(n, 6) * 6, Math.max(0, vh - naMiejscu - 8));   // kolejne elementy o włos później, ale nigdy tak, żeby nie zdążyły
+          var droga = vh - (tops[i] + e.off) - zwloka;                                   // tyle elementu już wjechało
+          var D = Math.max(1, Math.min(vh * (e.typ === 'otwor' ? 0.32 : 0.2), 0.9 * (vh - naMiejscu - zwloka)));   // wejście trwa piątą część okna (koło — trzecią) i kończy się najpóźniej tuż przed postojem karty
+          var x = clamp(droga / D), p = 1 - (1 - x) * (1 - x);                           // szybki początek, miękki koniec
+          if (p >= 0.985) wejKoniec(e); else if (p > e.p + 0.004) { e.p = p; e.el.style.setProperty('--p', p.toFixed(3)); }
+        });
+        k._wej = lista = lista.filter(function (e) { return e.p < 1; });
+        if (k._kolo) { if (k._kolo.p >= 1) { k.classList.add('wej-k'); k.style.removeProperty('--pk'); k._kolo = null; } else k.style.setProperty('--pk', k._kolo.p.toFixed(3)); }
+      });
     }
-    function puscWejscia() { czekaja.splice(0).forEach(wejdz); }
-    if (!redukcja && 'IntersectionObserver' in window) {
-      var ioW = new IntersectionObserver(function (es) {
-        var nowe = es.filter(function (e) {
-          if (!e.isIntersecting) return false;
-          var r = e.boundingClientRect;
-          if (e.target.getAttribute('data-wej') === 'otwor') return r.top + r.height / 2 <= innerHeight + 2;   // koło: gdy jego środek jest w oknie (zamknięte koło to punkt w środku — innego sygnału nie będzie)
-          return e.intersectionRatio >= 0.12 || e.intersectionRect.height >= 100;                               // próg także w pikselach: bardzo wysoki element (lista zamówień) nigdy nie pokaże 12% siebie naraz
-        }).map(function (e) { ioW.unobserve(e.target); return e.target; });
-        nowe.sort(function (a, b) { return a.compareDocumentPosition(b) & 4 ? -1 : 1; });   // w kolejności czytania
-        if (wSkoku) czekaja = czekaja.concat(nowe); else nowe.forEach(wejdz);
-      }, { threshold: [0, 0.02, 0.12, 0.5], rootMargin: '0px 0px -6% 0px' });
+    if (!redukcja) {
       karty.slice(1).forEach(function (k) {
-        [].forEach.call(k.querySelectorAll(WEJ), function (el) { el.setAttribute('data-wej', el.matches('.rama__app') || getComputedStyle(el).transform !== 'none' ? 'zanik' : 'tekst'); ioW.observe(el); });
-        [].forEach.call(k.querySelectorAll('.otwor'), function (el) { el.setAttribute('data-wej', 'otwor'); ioW.observe(el); });
+        var mapa = [];
+        [].forEach.call(k.querySelectorAll(WEJ), function (el) { mapa.push({ el: el, typ: el.matches('.rama__app') || getComputedStyle(el).transform !== 'none' ? 'zanik' : 'tekst', p: 0 }); });
+        [].forEach.call(k.querySelectorAll('.otwor'), function (el) {
+          var jest = mapa.filter(function (e) { return e.el === el; })[0];
+          if (jest) jest.typ = 'otwor'; else mapa.push({ el: el, typ: 'otwor', p: 0 });
+        });
+        mapa.sort(function (a, b) { return a.el.compareDocumentPosition(b.el) & 4 ? -1 : 1; });   // w kolejności czytania
+        mapa.forEach(function (e) { e.el.setAttribute('data-wej', e.typ); });
+        k._wej = mapa;
+        if (k.classList.contains('rez')) k._kolo = mapa.filter(function (e) { return e.typ === 'otwor'; })[0] || null;
       });
       stos.classList.add('wej-on');
     }
@@ -1395,7 +1395,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
         var pierwsze = ki >= 0 && [].filter.call(karty[ki].querySelectorAll('.karta__foto img'), function (im) { return im.offsetParent; })[0], t0 = performance.now();
         (function czekaj() {   // odsłoń, gdy duże zdjęcie celu jest gotowe (najdłużej 1,2 s)
           var ile = performance.now() - t0;
-          if (ile > 1200 || (ile > 90 && (!pierwsze || pierwsze._jest))) { kurtyna.classList.remove('jest'); wSkoku = false; setTimeout(puscWejscia, 180); return; }
+          if (ile > 1200 || (ile > 90 && (!pierwsze || pierwsze._jest))) { kurtyna.classList.remove('jest'); wSkoku = false; return; }
           requestAnimationFrame(czekaj);
         })();
       }, 300);
@@ -1432,7 +1432,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       pasek.classList.toggle('pasek--tlo', ruszyla);   // tło paska razem z otwarciem okna — rosnące zdjęcie nie wchodzi pod logo i nawigację
       var akt = '', ak = 0; kotwice.forEach(function (k, i) { if (k.offsetTop <= scrollY + vh * 0.5) { akt = k.id; ak = i; } });
       nav.forEach(function (a) { if (a.getAttribute('href') === '#' + akt) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
-      scena.classList.toggle('scena--bez-dalej', scrollY > vh * 0.28);   // podpowiedź „przewiń” gaśnie, gdy następna karta zaczyna wjeżdżać
+      scena.classList.toggle('scena--bez-dalej', scrollY > vh * 0.58);   // podpowiedź „przewiń” gaśnie, gdy następna karta zaczyna wjeżdżać
       if (ak !== aktK) { aktK = ak; pompuj(); }
       if (redukcja) return;
 
@@ -1451,6 +1451,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
         k._foto.forEach(function (f) { f.style.transform = 'scale(' + (1.1 - 0.1 * q) + ')'; });   // odjazd kamery przy wjeździe
         k.classList.toggle('karta--pod', p >= 1);                                          // całkiem przykryta karta nie jest malowana, ale Tab nadal do niej trafia
       });
+      wejKlatka(tops, vh);
     }
 
     // Klawiatura: przeglądarka przewija do elementu z fokusem tak, jakby kart nie było — element u dołu karty ląduje pod następną kartą,
@@ -1594,7 +1595,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
   console.assert(rozbierzOpis('400 g · Z okrasą. Szef kuchni poleca').miara === '400 g' && rozbierzOpis('400 g · Z okrasą. Szef kuchni poleca').opis === 'Z okrasą.'
     && rozbierzOpis('1 g · Ostre. Pikantne').oznaczenia[0] === 'Pikantne' && rozbierzOpis('Sam opis').opis === 'Sam opis.', 'opis dania');
   console.assert(sumy([{ cena: 20, ile: 2, opcje: [] }], { tryb: 'dostawa', strefa: 'okolice' }).razem === 60 && sumy([{ cena: 20, ile: 2, opcje: [] }], { tryb: 'dostawa', strefa: 'miasto' }).brak === 10
-    && sumy([{ cena: 20, ile: 2, opcje: [] }], { tryb: 'stolik' }).razem === 40 && !sumy([], { tryb: 'odbior' }).mozna, 'sumy koszyka');
+    && sumy([{ cena: 20, ile: 2, opcje: [] }], { tryb: 'odbior' }).razem === 40 && !sumy([], { tryb: 'odbior' }).mozna, 'sumy koszyka');
   function szer44(s) {   // szerokość kartki, przy której najniższy pas dania na tej stronie ma 44 px — wygodne pole pod palcem
     return s.pasy.length ? Math.ceil(44 / (Math.min.apply(null, s.pasy.map(function (b) { return b.height; })) / 100) * s.width / s.height) : 0;
   }
@@ -1602,7 +1603,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
   console.assert(STRONY.every(function (s) { return s.pasy.every(function (b, i) { return b.height > 3 && (!i || b.top >= s.pasy[i - 1].top + s.pasy[i - 1].height - 0.001); }); }), 'pasy na karcie nachodzą na siebie');
 
   /* —— koszyk —— */
-  var koszyk = [], odbior = { tryb: 'dostawa', strefa: 'miasto', stolik: '' };
+  var koszyk = [], odbior = { tryb: 'dostawa', strefa: 'miasto' };
   try {   // pamięć przeglądarki jest niepewna: pozycje spoza menu odpadają, nazwy i ceny zawsze z aktualnych danych
     koszyk = JSON.parse(localStorage.getItem(KLUCZ) || '[]').filter(function (l) { return l && POZ[l.id]; }).map(function (l, i) {
       var p = POZ[l.id];
@@ -1615,7 +1616,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
   function dodaj(l) { l.lid = ++nrLinii; koszyk.push(l); zapisz(); komunikat('Dodano: ' + l.nazwa); }
   function opisOdbioru() {
     return odbior.tryb === 'dostawa' ? 'Dostawa · ' + (odbior.strefa === 'okolice' ? 'okolice Białegostoku' : 'Białystok')
-      : odbior.tryb === 'odbior' ? 'Odbiór osobisty · Rynek Kościuszki 26a' : 'Do stolika' + (odbior.stolik ? ' · stolik nr ' + odbior.stolik : '');
+      : 'Odbiór osobisty · Rynek Kościuszki 26a';
   }
 
   var kom = warstwy.appendChild(d.createElement('div')), komCzas;
@@ -1781,7 +1782,7 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       }).join('') +
       (podpowiedz && s.pasy.length ? '<span class="plakietka pas-metka" style="top:' + s.pasy[0].top.toFixed(2) + '%;--druk-p:' + ((1 - s.druk[1]) * 100).toFixed(1) + '%" aria-hidden="true">kliknij w danie</span>' : '');
   }
-  var UWAGA = 'Ta strona jest do czytania. Napoje dodasz do koszyka z listy w Zamówieniach.';
+  var UWAGA = 'Ta strona jest do czytania. Napoje zamówisz na miejscu.';
 
   /* —— klikalna karta w #menu-app —— */
   var mk = { nr: E.teraz().min < 720 ? 3 : 1, przypiete: null, podglad: null };
@@ -1791,15 +1792,15 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       '<div class="mk__strony" role="tablist" aria-label="Strony karty">' + STRONY.map(function (s, i) { return '<button type="button" role="tab" id="mk-strona-' + i + '" aria-controls="mk-kartka" data-strona="' + i + '">' + esc(s.etykieta) + '</button>'; }).join('') + '</div>' +
       '<div class="mk__uklad"><div class="mk__lewa">' +
         '<div class="mk__podp"><span class="et">Kliknij w danie na karcie</span><button type="button" class="btn btn--obrys" data-powieksz>Powiększ kartę</button></div>' +
-        '<p class="maly mk__uwaga" hidden>' + UWAGA + ' <a class="lacze" href="#zamowienia">Przejdź do zamówień →</a></p>' +
+        '<p class="maly mk__uwaga" hidden>' + UWAGA + '</p>' +
         '<div class="kartka mk__kartka" id="mk-kartka" role="tabpanel" tabindex="-1"></div>' +
       '</div><aside class="mk__panel" tabindex="-1" aria-label="Wybrane danie"></aside></div>' +
       '<a class="lacze mk__kosz" href="#zamowienia" hidden></a></div>';
     var karty = [].slice.call(app.querySelectorAll('[role="tab"]')), kartka = app.querySelector('.mk__kartka'), uwaga = app.querySelector('.mk__uwaga'), panel = app.querySelector('.mk__panel');
 
-    function pusty() {   // strona bez klikalnych dań (napoje do śniadania): panel mówi, że jest do czytania, i prowadzi do Zamówień
+    function pusty() {   // strona bez klikalnych dań (napoje do śniadania): panel mówi, że jest do czytania
       mk.podglad = null;
-      panel.innerHTML = '<div class="mk__pusty"><img src="/enklawa/assets/logo-znak.png" width="1084" height="859" alt=""><p>' + (STRONY[mk.nr].pasy.length ? 'Najedź na danie na karcie albo w nie kliknij.' : UWAGA + ' <a class="lacze" href="#zamowienia">Przejdź do zamówień →</a>') + '</p></div>';
+      panel.innerHTML = '<div class="mk__pusty"><img src="/enklawa/assets/logo-znak.png" width="1084" height="859" alt=""><p>' + (STRONY[mk.nr].pasy.length ? 'Najedź na danie na karcie albo w nie kliknij.' : UWAGA) + '</p></div>';
     }
     function spoczynek(id) {   // nic nie jest przypięte: w panelu podgląd (ostatnio wybranego dania albo pierwszego na stronie) — od razu widać, co da kliknięcie
       id = id || (STRONY[mk.nr].pasy[0] || {}).itemId;
@@ -1973,7 +1974,6 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
   /* —— zamówienia w #zamowienia-app —— */
   var MIEJSCOWOSCI = 'Choroszcz, Dąbrówki, Dobrzyniewo Fabryczne, Fasty, Grabówka, Hryniewicze, Ignatki, Ignatki Osiedle, Izabelin, Jeroniki, Jurowce, Karakule, Kleosin, Klepacze, Krupniki, Księżyno, Księżyno Kolonia, Kuriany, Leńce, Łyski, Niewodnica Korycka, Niewodnica Kościelna, Niewodnica Nargilewska, Nowe Aleksandrowo, Nowodworce, Ogrodniczki, Olmonty, Osowicze, Porosły, Porosły Kolonia, Sielachowskie, Sobolewo, Solniczki, Sowlany, Stanisławowo, Śródlesie, Turczyn, Wasilków, Zaścianki.';
   var ZAKLADKI = [['sniadania', 'śniadania', '<span class="nw">pon.–pt. 8:00–12:00 ·</span> <span class="nw">sob.–niedz. 9:00–12:00</span>'], ['obiady', 'obiady', 'codziennie od 12:00']];
-  var NAPOJE = ['Herbata / kawa', 'Zimowa herbata / kawa', 'Napoje', 'Piwo 0%'].map(function (n) { return dzialy('napoje').filter(function (k) { return k.name === n; })[0]; }).filter(Boolean);
   var ustawZakladke;
 
   function wierszHTML(p) {
@@ -1985,22 +1985,12 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       '<button type="button" class="kolo-btn kolo-btn--scianka" data-dodaj="' + p.id + '" aria-label="Dodaj: ' + esc(nazwaLinii(p)) + '">+</button></li>';
   }
   function dzialHTML(k) { return '<section class="dzial"><h3 class="h dzial__h" id="dzial-' + k.sort + '" tabindex="-1">' + w(k.name) + '</h3><ul class="wiersze">' + wDziale[k.id].map(wierszHTML).join('') + '</ul></section>'; }
-  function napojeHTML(doSniadania) {   // w „Obiadach” bez pozycji z dopiskiem „(do śniadania)”; dopłaty do kawy nigdy nie są wierszami
-    return '<h3 class="h napoje__h" id="dzial-napoje" tabindex="-1">' + w(doSniadania ? 'napij się przy śniadaniu' : 'napoje') + '</h3>' +
-      (doSniadania ? '<p class="maly dzial-napoje__dop">Ceny z karty śniadań.</p>' : '') + NAPOJE.map(function (k) {
-      var DS = ' (do śniadania)', blizniak = {};   // w „Śniadaniach” pozycja z dopiskiem zastępuje zwykłą o tej samej nazwie — inaczej ta sama herbata stała dwa razy z różną ceną
-      wDziale[k.id].forEach(function (p) { if (p.name.slice(-DS.length) === DS) blizniak[p.name.slice(0, -DS.length)] = 1; });
-      var poz = wDziale[k.id].filter(function (p) { return !p.addonOnly && (doSniadania ? !blizniak[p.name] : p.name.indexOf(DS) < 0); }), dop = wDziale[k.id].filter(function (p) { return p.addonOnly; });
-      return '<details class="dzial-napoje"><summary><span class="h">' + w(k.name) + '</span> <span class="maly">' + pozycji(poz.length) + '</span></summary><ul class="wiersze">' + poz.map(wierszHTML).join('') + '</ul>' +
-        (dop.length ? '<p class="maly dzial-napoje__dop">Dopłaty do kawy: ' + dop.map(function (p) { return esc(p.name.toLowerCase()) + ' ' + zl(p.price); }).join(' · ') + ' — napisz o nich w uwagach.</p>' : '') + '</details>';
-    }).join('');
-  }
   function listaHTML(z) {
     return z === 'sniadania'
-      ? '<p class="maly zam__info">Kawa i herbata −50% do dowolnego śniadania, od poniedziałku do piątku (nie w dni świąteczne). W tym szkicu koszyk nie nalicza rabatu.' + (E.teraz().min >= 720 ? ' Śniadania podajemy do 12:00.' : '') + '</p>' +
-        dzialy('sniadania').map(dzialHTML).join('') + napojeHTML(true)
+      ? '<p class="maly zam__info">Na miejscu kawa i herbata −50% do dowolnego śniadania, od poniedziałku do piątku (nie w dni świąteczne).' + (E.teraz().min >= 720 ? ' Śniadania podajemy do 12:00.' : '') + '</p>' +
+        dzialy('sniadania').map(dzialHTML).join('')
       : '<p class="maly zam__info">Lunch dnia · pon.–pt. 11:00–16:00 · zupa i danie główne, zestaw mięsny albo bezmięsny · 38 zł. O dzisiejszy zestaw zapytaj: ' + TEL + '.</p>' +
-        dzialy('kuchnia').map(dzialHTML).join('') + napojeHTML(false);
+        dzialy('kuchnia').map(dzialHTML).join('');
   }
   function odbiorHTML() {
     return odbior.tryb === 'dostawa'
@@ -2009,17 +1999,16 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
           '<label><input type="radio" name="strefa" value="miasto"' + (odbior.strefa === 'miasto' ? ' checked' : '') + '>Białystok (+' + zl(DOSTAWA.miasto) + ')</label>' +
           '<label><input type="radio" name="strefa" value="okolice"' + (odbior.strefa === 'okolice' ? ' checked' : '') + '>Okolice Białegostoku (+' + zl(DOSTAWA.okolice) + ')</label></div>' +
         '<details class="miejscowosci"><summary>Gdzie dowozimy w okolicach Białegostoku</summary><p>' + MIEJSCOWOSCI + '</p></details>'
-      : odbior.tryb === 'odbior' ? '<p>Odbierasz u nas: Rynek Kościuszki 26a.</p>'
-      : '<p>Jesteś już u nas? Zamów ze swojego miejsca.</p><label class="stolik">Numer stolika <input name="stolik" inputmode="numeric" maxlength="3" autocomplete="off" value="' + esc(odbior.stolik) + '"></label>';
+      : '<p>Odbierasz u nas: Rynek Kościuszki 26a.</p>';
   }
   (function () {
     var app = d.getElementById('zamowienia-app'), zakladka = E.teraz().min < 720 ? 'sniadania' : 'obiady';
     app.innerHTML = '<div class="zam"><div class="zam__lewa">' +
       '<fieldset class="zam__odbior"><legend class="et">jak odbierasz?</legend><div class="przegrodki">' +
-        [['dostawa', 'Dostawa'], ['odbior', 'Odbiór osobisty'], ['stolik', 'Do stolika']].map(function (o) { return '<label><input type="radio" name="odbior" value="' + o[0] + '"' + (o[0] === odbior.tryb ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') +
+        [['dostawa', 'Dostawa'], ['odbior', 'Odbiór osobisty']].map(function (o) { return '<label><input type="radio" name="odbior" value="' + o[0] + '"' + (o[0] === odbior.tryb ? ' checked' : '') + '><span>' + o[1] + '</span></label>'; }).join('') +
       '</div><div class="maly zam__odbior-info">' + odbiorHTML() + '</div></fieldset>' +
       '<div class="zam__zakladki" role="tablist" aria-label="Pora dnia">' + ZAKLADKI.map(function (z) { return '<button type="button" role="tab" id="zam-zakladka-' + z[0] + '" aria-controls="zam-lista" data-zak="' + z[0] + '"><span class="h">' + w(z[1]) + '</span><span class="maly">' + z[2] + '</span></button>'; }).join('') + '</div>' +
-      '<div class="zam__dzialy">' + dzialy('kuchnia').map(function (k) { return '<button type="button" data-dzial="' + k.sort + '">' + w(k.name) + '</button>'; }).join('') + '<button type="button" data-dzial="napoje">' + w('napoje') + '</button></div>' +
+      '<div class="zam__dzialy">' + dzialy('kuchnia').map(function (k) { return '<button type="button" data-dzial="' + k.sort + '">' + w(k.name) + '</button>'; }).join('') + '</div>' +
       '<div class="zam__lista" id="zam-lista" role="tabpanel"></div>' +
       '</div><aside class="zam__bon" aria-label="Twoje zamówienie"><div class="bon bon--kartka" data-bon></div></aside></div>';
     var fs = app.querySelector('.zam__odbior'), zakladki = app.querySelector('.zam__zakladki'), dzialyEl = app.querySelector('.zam__dzialy'), lista = app.querySelector('.zam__lista');
@@ -2049,7 +2038,6 @@ html.bez-przewijania .komunikat--gora { top: calc(68px + env(safe-area-inset-top
       else if (e.target.name === 'strefa') odbior.strefa = e.target.value;
       odswiezKoszyk();
     });
-    fs.addEventListener('input', function (e) { if (e.target.name === 'stolik') odbior.stolik = e.target.value = e.target.value.replace(/\D/g, ''); });
     ustawZakladke(zakladka);
   })();
 
