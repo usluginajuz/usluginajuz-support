@@ -60,7 +60,7 @@ export const stopsOn = () => !reducedMotion() && CSS.supports('height', '1svh');
 // po tych zdarzeniach stronę przewija już człowiek, a nie sama przeglądarka
 const INPUT = ['pointerdown', 'wheel', 'keydown', 'touchstart'];
 
-// przystanek, do którego strona właśnie dojeżdża (ustawia useSceneStops na czas dojazdu): sceny grają od razu do niego
+// pozycja w px przystanku, do którego strona właśnie dojeżdża (ustawia useSceneStops na czas dojazdu): sceny grają od razu do niego
 let heading: number | null = null;
 
 /**
@@ -124,7 +124,7 @@ export function useSceneProgress(
       const el = section.current;
       const h = el?.firstElementChild?.getBoundingClientRect().height;
       if (!el || !h) return;
-      const ahead = paced && user && heading !== null ? heading * h - scrollY : 0; // o ile przystanek, do którego strona jedzie, wyprzedza jej pozycję
+      const ahead = paced && user && heading !== null ? heading - scrollY : 0; // o ile przystanek, do którego strona jedzie, wyprzedza jej pozycję
       const box = el.getBoundingClientRect();
       const r = (ahead - box.top) / h;
       goal = Math.min(1, Math.max(0, typeof span === 'number' ? r / span : span(r)));
@@ -172,52 +172,48 @@ export function useSceneProgress(
 // poniżej tylu pikseli ruch palca to drgnięcie przy stuknięciu, nie pociągnięcie
 const PULL = 24;
 
-// przystanek, na którym strona ostatnio stanęła
-let stood = 0;
+// zdarzenie kółka mocniejsze niż tyle px to wyraźne machnięcie; delikatny gładzik daje kilka-kilkanaście px na zdarzenie
+const FLICK = 20;
 
-/**
- * Przystanek po ruchu, którego nie zrobił skrypt (pasek przewijania, szukanie na stronie, rozpęd, któremu Chrome nie dał
- * się zatrzymać; H = odstęp przystanków, dir = kierunek ruchu, 0 = nieznany, np. odtworzenie pozycji po odświeżeniu).
- * Bliżej niż PULL od przystanku, na którym strona stała, wraca na niego; poza tym następny przystanek w stronę ruchu.
- */
-const aim = (y: number, H: number, dir: number) => {
-  const near = Math.round(y / H);
-  if (Math.abs(y - stood * H) <= PULL) return stood;
-  return Math.abs(y - near * H) <= 2 || !dir ? near : dir > 0 ? Math.ceil(y / H) : Math.floor(y / H);
-};
+// przystanek (numer na liście), na którym strona ostatnio stanęła
+let stood = 0;
 
 /**
  * Pierwsze ekrany przewijają się jak strony: jedno pociągnięcie palcem, jeden ruch kółka albo gładzika, jedna strzałka
  * = jeden ekran, zawsze w tym samym tempie (ok. 0,9 s na ekran, z miękkim hamowaniem), niezależnie od siły machnięcia.
  * Wcześniej dociągała przeglądarka (scroll-snap) albo skrypt po postoju, i mocne machnięcie przelatywało kilka scen
  * naraz, a słabe dojeżdżało w 0,2 s i stawało jak wryte (nagrania 16.12.2026).
- * Przystanki 0..count stoją co wysokość sceny (100svh). Za ostatnim strona przewija się swobodnie, ale sekcja z atrybutem
- * data-bramka zatrzymuje ją na swojej górze (bramka): ruch w dół, który by ją minął (kółko, gładzik, klawisz, palec, rozpęd),
- * kończy się na niej, strona stoi zablokowana (overflow: hidden), a sekcja dostaje zdarzenie 'bramka' i gra swoją scenę.
- * Gdy ją zagra, zdejmuje atrybut i strona przewija się dalej. Bramek nie zamykają skoki do kotwic, Home/End, pasek
- * przewijania ani odtworzenie pozycji po odświeżeniu (sekcja minięta w ten sposób pokazuje od razu stan końcowy).
+ * Przystanki: 0..count co wysokość sceny (100svh), a dalej strony `pages` (selektor, w kolejności na stronie; każda
+ * następna wjeżdża na poprzednią jak karta). Strona staje na górze każdej z nich; wyższa niż ekran przewija się w środku
+ * swobodnie aż do swojego dołu (tam zaczyna na nią wjeżdżać następna) i tam staje drugi raz. Ostatnia (formularz) kończy
+ * przystanki: pod nią strona przewija się swobodnie. Wcześniej karta stała cała na ekranie tylko przez chwilę, bo
+ * następna wjeżdżała od razu (nagranie 17.12.2026).
  *
  * W części z przystankami skrypt przejmuje wejście (preventDefault):
- * - palec: strona idzie za palcem (najwyżej ekran w każdą stronę), po puszczeniu jedzie do następnego przystanku
+ * - palec: strona idzie za palcem (najwyżej do sąsiedniego przystanku), po puszczeniu jedzie do następnego przystanku
  *   w stronę ruchu, ruszając z prędkością palca. Drgnięcie do PULL px i cofnięcie palca zostają na miejscu.
  * - kółko i gładzik: pierwsze zdarzenie gestu rusza dojazd, reszta gestu (rozpęd gładzika, ząbki w szybkiej serii) jest
- *   połykana. Nowy gest to przerwa ponad 160 ms, zmiana kierunku albo wyraźny wzrost siły (nowe machnięcie w trakcie
- *   gasnącego rozpędu). W trakcie dojazdu nowy gest zmienia cel najwyżej o jeden przystanek przed stroną.
+ *   połykana. Nowy gest to przerwa ponad 160 ms, zmiana kierunku albo wyraźny wzrost siły ponad FLICK (nowe machnięcie
+ *   w trakcie rozpędu, który już przygasł). W trakcie dojazdu nowy gest zmienia cel najwyżej o jeden przystanek przed
+ *   stroną, a w stronę dojazdu tylko wyraźnym machnięciem: słaby ruch po przerwie to ten sam gest (palec przystanął).
  * - strzałki, PageUp/PageDown i spacja: jak gest kółka.
- * Z ostatniego przystanku ruch w dół oddaje stronę przeglądarce. Od dołu: gest kółka albo klawisz, który minąłby ostatni
- * przystanek, staje na nim; rozpęd palca z dołu skrypt zatrzymuje na nim (na iOS przewinięcie skryptem przerywa rozpęd,
- * w Chromie gasi go chwilowe overflow: hidden). Każdy inny ruch strony (pasek przewijania, szukanie na stronie,
+ * Swobodne odcinki (środek wysokiej strony, pod ostatnim przystankiem) przewija przeglądarka; ruch, który wyjechałby
+ * z nich za przystanek (kółko, gładzik, klawisz, palec, rozpęd), staje na nim (na iOS przewinięcie skryptem przerywa
+ * rozpęd, w Chromie gasi go chwilowe overflow: hidden). Każdy inny ruch strony (pasek przewijania, szukanie na stronie,
  * fokus, odtworzenie pozycji po odświeżeniu) domyka postój: dojazd do przystanku z aim.
  * Nie przejmujemy: dwóch palców i powiększonego widoku, pociągnięcia w dół na samej górze (odświeżanie strony),
  * Home/End, skoków do kotwic (useCurtainJump), ograniczonego ruchu.
  */
-export function useSceneStops(count: number) {
+export function useSceneStops(count: number, pages: string) {
   useEffect(() => {
     if (!stopsOn()) return;
     const scene = document.querySelector<HTMLElement>('.promo .scena');
-    if (!scene) return;
+    const main = document.querySelector<HTMLElement>('.promo main');
+    if (!scene || !main) return;
     const scale0 = visualViewport?.scale ?? 1; // „wersja na komputer” w telefonie startuje pomniejszona
-    let H = 0; // wysokość sceny = odstęp przystanków
+    let H = 0; // wysokość sceny = odstęp przystanków pierwszych ekranów
+    let P: number[] = []; // przystanki w px, rosnąco
+    let open: boolean[] = []; // open[j]: odcinek P[j]..P[j+1] przewija przeglądarka (wysoka strona); ostatni = pod przystankami
     let dir = 0; // kierunek ostatniego ruchu strony
     let lastY = scrollY;
     let glide = 0; // klatka dojazdu
@@ -233,42 +229,72 @@ export function useSceneStops(count: number) {
     let wheelAt = -1e9; // czas ostatniego zdarzenia kółka
     let wheelDir = 0;
     let wheelOwn = false; // trwający gest kółka należy do przystanków
+    let wheelPeak = 0; // najmocniejsze zdarzenie trwającego gestu kółka
     const recent: number[] = []; // siła ostatnich zdarzeń kółka
     let timer = 0;
     let frame = 0;
     let held = false; // przycisk myszy wciśnięty (zaznaczanie, suwak paska przewijania): postój czeka na puszczenie
     let user = false; // człowiek już czegoś dotknął; wcześniej przewija przeglądarka (pozycja po odświeżeniu)
     let free = false; // stronę przewija przeglądarka na prośbę człowieka (kotwica, Home/End): nie wtrącamy się do następnego wejścia
-    let jumping = false; // skok do kotwicy za przystankami: postój go nie domyka
-    let below = false; // rozpęd od dołu wjechał między przystanki: kończy na ostatnim, choćby zjechał głębiej
-
-    const near = (y: number, k: number) => Math.abs(y - k * H) <= 2;
-    let locked: HTMLElement | null = null; // sekcja za bramką, która właśnie gra (strona stoi)
-    let lockTimer = 0;
+    let jumping = false; // skok do kotwicy za przystanki: postój go nie domyka
+    let pending: number | null = null; // rozpęd wyjechał ze swobodnego odcinka: kończy na tym przystanku, choćby zjechał dalej
     const html = document.documentElement.style;
-    const gateY = (el: HTMLElement) => Math.round(el.getBoundingClientRect().top + scrollY);
-    // zamknięta bramka na drodze z `from` w dół do `to` (także ruch w dół ze strony stojącej przy niej)
-    const gateOn = (from: number, to: number) =>
-      to > from ? [...document.querySelectorAll<HTMLElement>('.promo [data-bramka]')].find((el) => from <= gateY(el) + 1 && to >= gateY(el) - 1) : undefined;
-    const unlock = () => {
-      clearTimeout(lockTimer);
-      locked = null;
-      html.overflow = html.scrollbarGutter = '';
+
+    // Przystanki z układu: pierwsze ekrany, potem każda strona na swojej górze i, gdy jest wyższa niż ekran, jeszcze na
+    // dole (następna wjeżdża na nią od pozycji swojej góry minus ekran: sticky bottom:0, odstęp 100svh, margines -100svh).
+    // Elementy z `pages` nie mogą być sticky: ich góra w dokumencie to ich miejsce, nie pozycja na ekranie
+    const build = (h: number) => {
+      const P = Array.from({ length: count + 1 }, (_, k) => k * h);
+      const open = P.map(() => false);
+      const tops = [...document.querySelectorAll<HTMLElement>(`.promo :is(${pages})`)].map((el) => Math.round(el.getBoundingClientRect().top + scrollY));
+      tops.forEach((t, i) => {
+        const rest = i + 1 < tops.length ? tops[i + 1] - h : t;
+        for (const y of rest > t ? [t, rest] : [rest]) {
+          if (y <= P[P.length - 1] + 2) continue;
+          P.push(y);
+          open.push(false);
+        }
+        if (rest > t + 2) open[P.length - 2] = true; // wysoka strona: od góry do dołu swobodnie
+      });
+      open[P.length - 1] = true; // pod ostatnim przystankiem swobodnie
+      return { P, open };
     };
-    const lock = (el: HTMLElement) => {
-      stopGlide();
-      locked = el;
-      // gasi rozpęd i każde przewijanie, także palcem; miejsce na pasek przewijania zostaje, więc strona się nie przesuwa
-      html.scrollbarGutter = 'stable';
-      html.overflow = 'hidden';
-      scrollTo({ top: (lastY = gateY(el)), behavior: 'instant' });
-      el.dispatchEvent(new Event('bramka'));
-      // scena, która nie zdjęła atrybutu (błąd), nie trzyma strony dłużej niż 15 s
-      lockTimer = window.setTimeout(() => el.removeAttribute('data-bramka'), 15000);
+    const last = () => P.length - 1;
+    const seg = (y: number) => Math.max(0, P.filter((p) => p <= y + 2).length - 1); // odcinek, w którym jest y
+    const stopAt = (y: number) => {
+      const j = P.findIndex((p) => Math.abs(y - p) <= 2);
+      return j < 0 ? null : j;
     };
-    const gateWatch = new MutationObserver(() => locked && !locked.hasAttribute('data-bramka') && unlock());
-    const stopAt = (y: number) => (H && near(y, Math.round(y / H)) ? Math.round(y / H) : null);
-    const inside = (y: number) => y < count * H - 1; // na którymś przystanku poza ostatnim albo między przystankami
+    // odcinek, przez który idzie ruch z y w stronę d, jeśli jest swobodny; inaczej -1
+    const freeSeg = (y: number, d: number) => {
+      const at = stopAt(y);
+      const a = at === null ? seg(y) : d > 0 ? at : at - 1;
+      return a >= 0 && open[a] ? a : -1;
+    };
+    // pierwszy przystanek między from a to, za którym (w stronę ruchu) zaczyna się odcinek z przystankami: tam ruch staje
+    const edge = (from: number, to: number) => {
+      const d = Math.sign(to - from);
+      for (let j = d > 0 ? 0 : last(); d && j >= 0 && j <= last(); j += d)
+        if (d * (P[j] - from) > 2 && d * (to - P[j]) >= -1 && !(d > 0 ? open[j] : (open[j - 1] ?? true))) return j;
+      return null;
+    };
+    // pozycja w numerach przystanków (1,5 = w pół drogi z 1 na 2)
+    const fidx = (y: number) => {
+      const j = seg(y);
+      return j >= last() ? last() : j + (y - P[j]) / (P[j + 1] - P[j]);
+    };
+    /**
+     * Przystanek po ruchu, którego nie zrobił skrypt (pasek przewijania, szukanie na stronie, rozpęd, któremu Chrome nie dał
+     * się zatrzymać; dir = kierunek ruchu, 0 = nieznany, np. odtworzenie pozycji po odświeżeniu). Tylko między przystankami
+     * poza swobodnym odcinkiem. Bliżej niż PULL od przystanku, na którym strona stała, wraca na niego; poza tym następny
+     * przystanek w stronę ruchu.
+     */
+    const aim = (y: number, dir: number) => {
+      if (Math.abs(y - P[stood]) <= PULL) return stood;
+      const j = seg(y);
+      const near = y - P[j] < P[j + 1] - y ? j : j + 1;
+      return Math.abs(y - P[near]) <= 2 || !dir ? near : dir > 0 ? j + 1 : j;
+    };
     const active = () => H > 0 && !reducedMotion() && (visualViewport?.scale ?? 1) < scale0 * 1.01;
 
     const land = (k: number) => {
@@ -276,7 +302,7 @@ export function useSceneStops(count: number) {
       goingTo = heading = null;
       speed = 0;
       stood = k;
-      below = false;
+      pending = null;
     };
     const stopGlide = () => {
       cancelAnimationFrame(glide);
@@ -290,9 +316,10 @@ export function useSceneStops(count: number) {
     const glideTo = (k: number, v0 = 0) => {
       cancelAnimationFrame(glide);
       const from = scrollY;
-      const to = k * H;
+      const to = P[k];
       const dist = to - from;
-      goingTo = heading = k;
+      goingTo = k;
+      heading = to;
       if (Math.abs(dist) < 1) {
         scrollTo({ top: to, behavior: 'instant' }); // na <html> jest scroll-behavior: smooth
         return land(k);
@@ -319,41 +346,35 @@ export function useSceneStops(count: number) {
       glide = requestAnimationFrame(step);
     };
 
-    // Rozpęd palca od dołu wjechał między przystanki: staje na ostatnim. Chrome nie przerywa rozpędu przewinięciem
-    // skryptem, a przy overflow: hidden rozpęd gaśnie (na dotyku pasek przewijania leży nad stroną, więc nic się nie przesuwa)
-    const fromBelow = () => {
-      below = true; // resztka rozpędu potrafi przesunąć stronę i dojazd ustępuje; postój ma wtedy wrócić na ostatni
+    // Ruch wyjechał ze swobodnego odcinka za przystanek: staje na nim. Chrome nie przerywa rozpędu palca ani płynnego
+    // przewijania kółkiem przewinięciem skryptem, a przy overflow: hidden gasną (miejsce na pasek przewijania zostaje)
+    const landOn = (k: number) => {
+      pending = k; // resztka rozpędu potrafi przesunąć stronę i dojazd ustępuje; postój ma wtedy wrócić na ten przystanek
+      html.scrollbarGutter = 'stable';
       html.overflow = 'hidden';
-      requestAnimationFrame(() => requestAnimationFrame(() => !locked && (html.overflow = '')));
-      glideTo(count);
+      requestAnimationFrame(() => requestAnimationFrame(() => (html.overflow = html.scrollbarGutter = '')));
+      glideTo(k);
     };
 
     // Jeden krok w stronę d (gest kółka, klawisz); next = gdzie strona byłaby po ruchu przeglądarki.
     // Zwraca, czy ruch należy do przystanków (wtedy preventDefault)
     const step = (d: number, next: number) => {
       const y = scrollY;
-      if (locked) return true; // za bramką gra scena: strona stoi
-      // ruch minąłby zamkniętą bramkę: dojeżdża do niej (po dojeździe zamyka ją onScroll)
-      const gate = d > 0 && !inside(next) ? gateOn(y, next) : undefined;
-      if (gate) {
-        if (Math.abs(gateY(gate) - y) < 2) lock(gate);
-        else glideTo(gateY(gate) / H, Math.max(0, speed));
-        return true;
-      }
-      const at = stopAt(y);
-      if (!inside(y) && at !== count) {
-        if (!inside(next)) return false; // pod przystankami: swobodnie
-        glideTo(count); // od dołu: staje na ostatnim przystanku
+      if (goingTo === null && freeSeg(y, d) >= 0) {
+        const e = edge(y, next);
+        if (e === null) return false; // w środku wysokiej strony albo pod przystankami: swobodnie
+        landOn(e); // ruch wyjechałby za przystanek: staje na nim (bez overflow: hidden płynne przewijanie Chrome'a zatrzymywało dojazd)
         return true;
       }
       // od celu trwającego dojazdu, od przystanku, na którym strona stoi, a między przystankami (np. po pasku przewijania)
       // od tego, za którym następny w stronę ruchu jest najbliższy
-      const base = goingTo ?? at ?? (d > 0 ? Math.floor(y / H) : Math.ceil(y / H));
-      const k = Math.min(count, Math.max(0, base + d));
-      if (k === goingTo) return true;
-      if (k === base) return !(k === count && d > 0); // na górze w górę: nic; z ostatniego w dół: przeglądarka
-      if (Math.abs(k - y / H) > 1.5) return true; // najwyżej jeden przystanek przed stroną
-      glideTo(k, Math.max(0, speed * Math.sign(k * H - y)));
+      const base = goingTo ?? stopAt(y) ?? (d > 0 ? seg(y) : seg(y) + 1);
+      const k = base + d;
+      // na górze w górę: nic; w stronę swobodnego odcinka (dojazd do góry wysokiej strony, do formularza): dojazd kończy się
+      // na jego brzegu, a dalej przewija już przeglądarka
+      if (k < 0 || open[d > 0 ? base : k]) return true;
+      if (Math.abs(k - fidx(y)) > 1.5) return true; // najwyżej jeden przystanek przed stroną
+      glideTo(k, Math.max(0, speed * Math.sign(P[k] - y)));
       return true;
     };
 
@@ -367,27 +388,28 @@ export function useSceneStops(count: number) {
       const a = Math.abs(dy);
       const prev = recent.slice(-3);
       // szybkie kręcenie kółkiem to też jeden gest: rozpoznawanie ząbków po odstępach myliło się z gładzikiem przy
-      // przyciętych klatkach i przeskakiwało ekran
-      const fresh = e.timeStamp - wheelAt > 160 || d !== wheelDir || (prev.length === 3 && a > 6 && a > 1.6 * Math.max(...prev));
+      // przyciętych klatkach i przeskakiwało ekran. Wzrost siły to nowe machnięcie tylko ponad FLICK i po przygaśnięciu
+      // rozpędu: drgania delikatnego gładzika (3, 3, 3, 7) przeskakiwały drugi przystanek (nagranie 17.12.2026)
+      let fresh =
+        e.timeStamp - wheelAt > 160 ||
+        d !== wheelDir ||
+        (prev.length === 3 && a > FLICK && a > 1.6 * Math.max(...prev) && Math.max(...prev) < wheelPeak / 2);
+      // w trakcie dojazdu słaby ruch w jego stronę po przerwie to ten sam gest (palec przystanął na gładziku), nie nowy:
+      // powrót spod ostatniego przystanku jechał dalej na poprzedni
+      if (fresh && d === wheelDir && a <= FLICK && goingTo !== null && Math.sign(P[goingTo] - scrollY) === d) {
+        fresh = false;
+        wheelOwn = true;
+      }
       wheelAt = e.timeStamp;
-      if (fresh) recent.length = 0;
+      if (fresh) recent.length = wheelPeak = 0;
+      wheelPeak = Math.max(wheelPeak, a);
       recent.push(a);
       if (recent.length > 6) recent.shift();
-      // za bramką gra scena: strona stoi, a reszta tego gestu (rozpęd gładzika) nie przewinie jej, gdy scena skończy
-      if (locked) {
-        wheelDir = d;
-        wheelOwn = true;
-        return e.preventDefault();
-      }
       if (fresh) {
         wheelDir = d;
         wheelOwn = step(d, scrollY + dy);
-      } else if (!wheelOwn && d < 0 && !inside(scrollY) && inside(scrollY + dy)) {
-        // rozpęd gładzika od dołu minąłby ostatni przystanek: staje na nim
-        wheelOwn = true;
-        glideTo(count);
-      } else if (!wheelOwn && d > 0 && gateOn(scrollY, scrollY + dy)) {
-        // rozpęd gładzika minąłby zamkniętą bramkę: dojeżdża do niej
+      } else if (!wheelOwn && edge(scrollY, scrollY + dy) !== null) {
+        // rozpęd gładzika w swobodnym odcinku wyjechałby za przystanek: staje na nim, resztę gestu połykamy
         wheelOwn = step(d, scrollY + dy);
       }
       if (wheelOwn) e.preventDefault();
@@ -412,21 +434,19 @@ export function useSceneStops(count: number) {
       if (!active()) return;
       // dotyk w trakcie dojazdu: bez ruchu palca dojazd jedzie dalej; base = przystanek, na który strona wróci,
       // jeśli pociągnięcie nic nie zmieni (ten, na którym stoi, albo cel dojazdu)
-      const base = goingTo ?? stopAt(scrollY) ?? Math.round(scrollY / H);
+      const base = goingTo ?? stopAt(scrollY) ?? Math.round(fidx(scrollY));
       const y0 = e.touches[0].clientY;
       drag = { start: y0, y0, s0: scrollY, base, own: null, pts: [], pivot: scrollY, way: 0 };
     };
     const onTouchMove = (e: TouchEvent) => {
       if (!drag || pinch || e.touches.length !== 1) return;
-      // za bramką gra scena: strona stoi (iOS przed 16 przewijał palcem mimo overflow: hidden)
-      if (locked) return e.cancelable && e.preventDefault();
       const dy = drag.y0 - e.touches[0].clientY; // > 0: palec w górę, strona w dół
       if (drag.own === null) {
         // do 4 px to jeszcze stuknięcie (przycisk ma zadziałać); przeglądarka zaczyna przewijać dopiero dalej
         if (Math.abs(dy) < 4) return;
         const s = drag.s0;
-        // nasze: start w części z przystankami albo na ostatnim przystanku w górę; nie: na samej górze w dół (odświeżanie)
-        drag.own = active() && e.cancelable && (inside(s) || (near(s, count) && dy < 0)) && !(s <= 1 && dy < 0);
+        // nasze: ruch po odcinku z przystankami; nie: swobodny odcinek i na samej górze w dół (odświeżanie)
+        drag.own = active() && e.cancelable && freeSeg(s, Math.sign(dy)) < 0 && !(s <= 1 && dy < 0);
         if (!drag.own) return;
         // palec łapie stronę w trakcie dojazdu: od tej chwili strona idzie za palcem z miejsca, w którym była
         stopGlide();
@@ -442,9 +462,13 @@ export function useSceneStops(count: number) {
         return later();
       }
       e.preventDefault();
-      // najwyżej do sąsiedniego przystanku w każdą stronę (złapana w trakcie dojazdu: do tych dwóch, między którymi stoi)
-      const lo = Math.max(0, (Math.ceil(drag.s0 / H - 0.01) - 1) * H);
-      const hi = Math.min(count * H, (Math.floor(drag.s0 / H + 0.01) + 1) * H);
+      // najwyżej do sąsiedniego przystanku w każdą stronę (złapana w trakcie dojazdu: do tych dwóch, między którymi stoi),
+      // a w swobodny odcinek wcale
+      const s0 = drag.s0;
+      const hiI = P.filter((p) => p <= s0 + 0.01 * H).length - 1;
+      const loI = P.findIndex((p) => p >= s0 - 0.01 * H);
+      const lo = loI > 0 && !open[loI - 1] ? P[loI - 1] : P[Math.max(0, loI)];
+      const hi = hiI < last() && !open[hiI] ? P[hiI + 1] : P[hiI];
       scrollTo({ top: Math.min(hi, Math.max(lo, drag.s0 + dy)), behavior: 'instant' });
       drag.pts.push([e.timeStamp, scrollY]);
       if (drag.pts.length > 8) drag.pts.shift();
@@ -464,8 +488,9 @@ export function useSceneStops(count: number) {
       if (d?.own && e.cancelable && Math.abs(e.changedTouches[0].clientY - d.start) > 8) e.preventDefault();
       if (pinch || !d?.own) {
         pinch = false;
-        // palec ciągnięty od dołu wjechał już między przystanki (przeglądarka przewijała, więc nie dało się go przejąć)
-        if (d && !inside(d.s0) && inside(scrollY) && active()) return fromBelow();
+        // palec ciągnięty po swobodnym odcinku wyjechał już za przystanek (przeglądarka przewijała, więc nie dało się go przejąć)
+        const k = d ? edge(d.s0, scrollY) : null;
+        if (k !== null && active()) return landOn(k);
         return later();
       }
       // prędkość strony z ostatnich 100 ms ruchu palca, px/ms (> 0 w dół strony); palec stał przed puszczeniem = 0
@@ -481,9 +506,9 @@ export function useSceneStops(count: number) {
       let k = d.base;
       const back = d.way * moved < 0 || (v * moved < 0 && Math.abs(v) > 0.15);
       if (!back && (Math.abs(moved) > PULL || (Math.abs(moved) > 10 && Math.abs(v) > 0.5)))
-        k = moved > 0 ? Math.ceil(y / H - 0.01) : Math.floor(y / H + 0.01);
-      k = Math.min(count, Math.max(0, k));
-      glideTo(k, Math.max(0, v * Math.sign(k * H - y)));
+        k = moved > 0 ? P.findIndex((p) => p >= y - 0.01 * H) : P.filter((p) => p <= y + 0.01 * H).length - 1;
+      k = Math.min(last(), Math.max(0, k));
+      glideTo(k, Math.max(0, v * Math.sign(P[k] - y)));
     };
 
     // postój = 140 ms bez zdarzeń przewijania i ta sama pozycja przez dwie klatki
@@ -507,29 +532,21 @@ export function useSceneStops(count: number) {
       const y = scrollY;
       const at = stopAt(y);
       if (at !== null) stood = at;
-      if (at !== null || !inside(y) || y < 0) return;
+      // na przystanku, w swobodnym odcinku (środek wysokiej strony, pod przystankami) i nad stroną: zostaje
+      if (at !== null || open[seg(y)] || y < 0) return;
       // przywrócenie pozycji przez przeglądarkę (odświeżenie) to nie ruch w żadną stronę: najbliższy przystanek
-      glideTo(below ? count : aim(y, H, user ? dir : 0));
+      glideTo(pending ?? aim(y, user ? dir : 0));
     };
     const onScroll = () => {
       const y = scrollY;
       const d = y - lastY;
       if (d) dir = d > 0 ? 1 : -1;
-      // rozpęd palca od dołu właśnie minął ostatni przystanek: staje na nim
-      const into = d < 0 && !inside(lastY) && inside(y) && performance.now() - touchAt < 3000;
-      const from = lastY;
+      // rozpęd palca właśnie wyjechał ze swobodnego odcinka za przystanek: staje na nim
+      const into = performance.now() - touchAt < 3000 ? edge(lastY, y) : null;
       lastY = y;
-      if (!inside(y)) jumping = false; // skok do kotwicy dojechał za przystanki
-      if (locked) {
-        // strona stoi przy bramce (np. pasek przewijania, szukanie na stronie): wraca na nią
-        if (!held && Math.abs(y - gateY(locked)) > 1) scrollTo({ top: (lastY = gateY(locked)), behavior: 'instant' });
-        return;
-      }
-      // ruch człowieka w dół minął zamkniętą bramkę albo dojechał do niej: staje na niej (skoki i pasek przewijania nie)
-      const gate = d > 0 && user && !held && !free && !jumping && active() ? gateOn(from, y) : undefined;
-      if (gate) return lock(gate);
+      if (y >= P[last()] - 1) jumping = false; // skok do kotwicy dojechał za przystanki
       if (glide || drag?.own) return; // ruch zrobiony przez nas
-      if (into && !fingers && !held && !free && active()) return fromBelow();
+      if (into !== null && !fingers && !held && !free && active()) return landOn(into);
       later();
     };
     // człowiek ma pierwszeństwo: przycisk myszy wstrzymuje postój do puszczenia, każde wejście kończy skok do kotwicy.
@@ -539,8 +556,9 @@ export function useSceneStops(count: number) {
       const { key, metaKey } = e as KeyboardEvent;
       user = true;
       held = e.type === 'pointerdown' && (e as PointerEvent).pointerType === 'mouse';
-      jumping = below = false;
-      // Home/End, ⌘ ze strzałką, Tab (przewija do fokusu) i szukanie na stronie: przewija przeglądarka, bramki się nie zamykają
+      jumping = false;
+      pending = null;
+      // Home/End, ⌘ ze strzałką, Tab (przewija do fokusu) i szukanie na stronie: przewija przeglądarka
       free =
         e.type === 'keydown' &&
         (['Home', 'End', 'Tab', 'F3'].includes(key) ||
@@ -556,23 +574,26 @@ export function useSceneStops(count: number) {
       const target = href.length > 1 ? document.getElementById(href.slice(1)) : null;
       stopGlide();
       free = true;
-      jumping = !!target && target.getBoundingClientRect().top + scrollY >= count * H;
+      jumping = !!target && target.getBoundingClientRect().top + scrollY >= P[last()] - 1;
       later();
     };
+    // wysokość sceny (obrót, okno) i wysokości stron (zdjęcia, czcionki, kalendarz w formularzu) zmieniają przystanki
     const measure = () => {
       const h = scene.getBoundingClientRect().height;
-      if (h === H) return;
-      // dojazd liczył cel ze starej wysokości: strona staje od razu na swoim przystanku
+      const n = build(h);
+      if (h === H && n.P.length === P.length && n.P.every((p, i) => Math.abs(p - P[i]) < 1)) return;
+      // dojazd liczył cel ze starych przystanków: strona staje od razu na swoim
       const k = goingTo ?? stopAt(scrollY);
       stopGlide();
       H = h;
-      if (locked) scrollTo({ top: (lastY = gateY(locked)), behavior: 'instant' });
-      else if (k !== null && k <= count) scrollTo({ top: k * H, behavior: 'instant' });
+      ({ P, open } = n);
+      if (k !== null && k <= last()) scrollTo({ top: P[k], behavior: 'instant' });
       later();
     };
+    const sizes = new ResizeObserver(measure);
 
     measure();
-    gateWatch.observe(scene.closest('.promo') ?? document.body, { subtree: true, attributeFilter: ['data-bramka'] });
+    sizes.observe(main);
     addEventListener('scroll', onScroll, { passive: true });
     addEventListener('resize', measure);
     addEventListener('wheel', onWheel, { passive: false });
@@ -588,8 +609,7 @@ export function useSceneStops(count: number) {
       clearTimeout(timer);
       cancelAnimationFrame(frame);
       stopGlide();
-      gateWatch.disconnect();
-      unlock();
+      sizes.disconnect();
       for (const e of INPUTS) removeEventListener(e, onInput, { capture: true });
       removeEventListener('scroll', onScroll);
       removeEventListener('resize', measure);
@@ -601,7 +621,7 @@ export function useSceneStops(count: number) {
       removeEventListener('touchcancel', onTouchEnd);
       removeEventListener('click', onClick, true);
     };
-  }, [count]);
+  }, [count, pages]);
 }
 
 /**

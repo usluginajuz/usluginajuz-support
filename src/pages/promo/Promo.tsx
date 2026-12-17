@@ -21,8 +21,9 @@ import './promo.css';
 export default function Promo() {
   const [scrolled, setScrolled] = useState(false);
   // stoper → „10 minut” → „Oni już są w Timelly” → „Tu jest miejsce na Twój salon” jak strony (jedna scena, HeroCountdown.tsx);
-  // dalej strona przewija się swobodnie, rachunek drukuje się sam bez zatrzymywania strony (Receipt.tsx)
-  useSceneStops(3);
+  // dalej jak strony rachunek, podgląd apki, trzy karty i formularz: każda staje cała na ekranie, wysoka przewija się w środku
+  // swobodnie i staje jeszcze na dole; pod formularzem swobodnie
+  useSceneStops(3, '.rachunek, .podglad-wjazd, .karta-wjazd, #termin');
   const curtainRef = useRef<HTMLDivElement>(null);
   useCurtainJump(curtainRef);
 
