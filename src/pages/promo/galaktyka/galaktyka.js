@@ -178,6 +178,12 @@ function drawStar(ctx, x, y, r, alpha, color, halo) {
 }
 
 const overlap = (a, b, mx = 0, my = mx) => a.x0 < b.x1 + mx && a.x1 > b.x0 - mx && a.y0 < b.y1 + my && a.y1 > b.y0 - my;
+// odległość punktu r od odcinka pq
+const segDist = (r, p, q) => {
+  const [dx, dy] = [q[0] - p[0], q[1] - p[1]];
+  const t = Math.max(0, Math.min(1, ((r[0] - p[0]) * dx + (r[1] - p[1]) * dy) / (dx * dx + dy * dy || 1)));
+  return Math.hypot(r[0] - p[0] - t * dx, r[1] - p[1] - t * dy);
+};
 const toBox = (r) => ({ x0: r.x, x1: r.x + r.w, y0: r.y, y1: r.y + r.h });
 const gap = (a, b) => Math.hypot(Math.max(0, a.x0 - b.x1, b.x0 - a.x1), Math.max(0, a.y0 - b.y1, b.y0 - a.y1));
 // cała kolumna tekstu jednym prostokątem (na komputerze nadtytuł, nagłówek, opis i przycisk to jeden blok)
@@ -253,8 +259,13 @@ export function mountGalaxy(host, opts = {}) {
   let photo = null; // szare zdjęcie: z niego świt
   const pick = Math.random; // fale za każdą wizytą w innej kolejności; rozstawienie gwiazd ma stałe ziarno
   let cover = null; // rozmiar płócien gwiazd w px CSS (od -MARGIN): kamera ekranów 3 i 4 nie może wyjść poza nie
-  let belt = null; // gwiazdy pasa Timelly: [{ s, q, name }] albo null (bez miejsca na pas)
-  let primed = false; // świt ekranu 4 malowany w tym układzie płócien
+  let belt = null; // pas Timelly: { c: dane do losowania, list: [{ s, q, side, named, box }], svg, paths, beams, cap, run: trwająca przemiana } albo null
+  let morphTimer = 0; // następna przemiana pasa (morph)
+  let settleTimer = 0; // sprzątanie po przemianie (settle)
+  let morphRaf = 0; // klatki przemiany (frame)
+  const MOVE = 800; // ms: przy zamianie linie do starej gwiazdy gasną, a do nowej się zapalają
+  const SVG = 'http://www.w3.org/2000/svg';
+  const px = (v) => v.toFixed(1) + 'px';
 
   const progress = () => parseFloat(scene.style.getPropertyValue('--p')) || 0;
   const progress2 = () => parseFloat(scene.style.getPropertyValue('--p2')) || 0;
@@ -607,16 +618,16 @@ export function mountGalaxy(host, opts = {}) {
     syncProbe();
   }
 
-  // Pas Timelly za „Oni już są w Timelly” (--p2 w promo.css, ~3 s po kolei): gwiazdy salonów zjeżdżają (--f) w luźny znak
-  // Timelly z gwiazd jak logo (shared.tsx LogoMark): pierścień otwarty u góry, u podstawy klawisza puste miejsce, w którym staje
-  // księżyc (biała tarcza stopera, promo.css .gwiazda) jako gwiazda 23 (strzałka Mateusza, 17.12). Linie łączą się po kolei od
-  // drugiego końca aż do 23 (--l), potem od 23 zapala się czubek jak miecz świetlny i migocze jak słaby prąd (.gx-prad, --kl),
-  // na końcu gwiazda czubka (.gx-czubek, --kz) i podpis „PAS TIMELLY” w środku (.gx-pas-podpis). Kamera (.gx-fly) obraca się
+  // Pas Timelly za „Oni już są w Timelly” (--p2 w promo.css, ~3 s po kolei): gwiazdy salonów zjeżdżają (--f) w losowy
+  // gwiazdozbiór wokół księżyca (biała tarcza stopera, promo.css .gwiazda), który staje w nim jako gwiazda 23 (strzałka
+  // Mateusza, 17.12). Linie łączą się po kolei od Podologiki (sąsiadka 23) do czubka (--l), potem od 23 zapala się czubek jak
+  // miecz świetlny i migocze jak słaby prąd (.gx-prad, --kl), na końcu gwiazda czubka (.gx-czubek, --kz) i podpis „PAS TIMELLY”
+  // w środku (.gx-pas-podpis); póki pas gra, co kilka sekund przemienia się w nowy gwiazdozbiór (morph). Kamera (.gx-fly) obraca się
   // lekko (TILT3) i przybliża wokół jądra. Miejsca liczymy na ekranie (z dala od napisu .s3) i odwracamy przez kamerę do układu
   // gwiazd. Za „Tu jest miejsce” (--p3 → --g) kamera dojeżdża z 23 do kropki „OBIEKT 23” nad napisem .s4. Bez miejsca zostaje napis.
   function pas() {
     belt = null;
-    el.pas?.remove();
+    settle();
     const g = geo;
     const s3 = scene.querySelector('.s3');
     const done = (on) => {
@@ -636,9 +647,10 @@ export function mountGalaxy(host, opts = {}) {
     for (let i = 1; i <= ringN; i++) shape.push(at(44 + i * step + (rand() - 0.5) * step * 0.45, 0.86 + rand() * 0.28));
     shape.push(at(a23 - 5 + (rand() - 0.5) * 6, 1.62));
     const n = shape.length - 1; // miejsca salonów (bez 23)
-    const salons = (opts.salons || []).filter((i) => firms[i]);
-    // nazwy przy gwiazdach tylko na komputerze (na telefonie salony wymienia napis); bez miejsca na nie pas bez nazw
-    let nameW = phone ? 0 : Math.max(0, ...salons.map((i) => widths[i]?.w || 0));
+    // nazwy przy gwiazdach tylko na komputerze (na telefonie firmy wymienia napis). Do pasa wchodzi każda firma, więc
+    // najpierw miejsce na najdłuższą nazwę, potem na krótsze dwie trzecie (dłuższe wtedy nie wchodzą), na końcu pas bez nazw
+    const ws = phone ? [] : firms.map((_, i) => widths[i]?.w || 0).sort((a, b) => b - a);
+    let nameW = ws[0] || 0;
     // loga nad napisem płyną (offRect), więc liczy się ich pole, a nie treść
     const texts = [...s3.children].filter((c) => c.offsetWidth).map((c) => toBox(c.classList.contains('loga') ? offRect(c) : ink(c)));
     const edge = phone ? 12 : 24;
@@ -662,7 +674,7 @@ export function mountGalaxy(host, opts = {}) {
     grid.sort((a, b) => a[2] - b[2]);
     let O = null;
     let R = 0;
-    for (const w of nameW ? [nameW, 0] : [0]) {
+    for (const w of nameW ? [nameW, ws[Math.floor(ws.length / 3)], 0] : [0]) {
       nameW = w;
       for (R = Math.min(phone ? g.w * 0.3 : 170, phone ? 130 : g.h * 0.2); R >= (phone ? 50 : 70) && !O; R -= 6) O = grid.find(([x, y]) => fits(x, y, R)) || null;
       if (O) break;
@@ -687,70 +699,19 @@ export function mountGalaxy(host, opts = {}) {
       });
     let k3 = 1.08;
     while (k3 < 2 && !covered(k3)) k3 += 0.02;
-    const qs = shape.map(([u, v]) => back([O[0] + u * R, O[1] + v * R], k3)); // qs[0]: miejsce 23
-    // gwiazdy salonów do najbliższych miejsc, a gdy ich brakuje (telefon: gwiazdy bez stałych firm), dowolne
-    const pool = [...stars];
-    const isSalon = (s) => salons.includes(s.firm);
-    belt = qs.slice(1).map((q) => {
-      const cands = pool.some(isSalon) ? pool.filter(isSalon) : pool;
-      const s = cands.reduce((a, b) => (Math.hypot(b.x - q[0], b.y - q[1]) < Math.hypot(a.x - q[0], a.y - q[1]) ? b : a));
-      pool.splice(pool.indexOf(s), 1);
-      return { s, q, name: isSalon(s) ? firms[s.firm].name : '' };
-    });
-    const rest = salons.filter((i) => !belt.some((b) => b.s.firm === i));
-    for (const b of belt) if (!b.name && rest.length) b.name = firms[rest.shift()].name;
-    belt.forEach(({ s, q, name }, j) => {
-      s.pas = true;
-      s.el.classList.add('gx-w-pasie');
-      s.el.style.setProperty('--bx', (q[0] - s.x).toFixed(1) + 'px');
-      s.el.style.setProperty('--by', (q[1] - s.y).toFixed(1) + 'px');
-      s.el.style.setProperty('--j', (0.75 + rand() * 0.6).toFixed(2)); // różne jasności jak w gwiazdozbiorze
-      s.el.appendChild(document.createElement('i')).className = 'gx-blask';
-      if (nameW && name) {
-        const label = s.el.appendChild(document.createElement('i'));
-        label.className = 'gx-nazwa';
-        label.dataset.side = shape[j + 1][0] >= 0 ? 'r' : 'l';
-        label.appendChild(document.createElement('span')).textContent = name;
-      }
-    });
-    belt[n - 1].s.el.classList.add('gx-czubek');
-    const px = (v) => v.toFixed(1) + 'px';
-    // linie pierścienia rysują się po kolei (--l) od drugiego końca do 23, z przerwą przy każdej gwieździe (przy 23 poza jej
-    // pierścieniem)
-    const NS = 'http://www.w3.org/2000/svg';
-    const svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'gx-pas-linie');
-    svg.style.setProperty('--n', ringN);
-    const seg = (a, b, i, gb) => {
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      if (L < gb + 10) return;
-      const [ux, uy] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
-      const p = svg.appendChild(document.createElementNS(NS, 'path'));
-      p.setAttribute('d', `M${(a[0] + 6 * ux).toFixed(1)} ${(a[1] + 6 * uy).toFixed(1)}L${(b[0] - gb * ux).toFixed(1)} ${(b[1] - gb * uy).toFixed(1)}`);
-      p.style.setProperty('--len', (L - 6 - gb).toFixed(1) + 'px');
-      p.style.setProperty('--i', i);
-    };
-    for (let j = ringN; j >= 1; j--) seg(qs[j], qs[j - 1], ringN - j, j === 1 ? 17 : 6);
-    el.firms.prepend(svg);
-    el.pas = svg;
-    // czubek: od pierścienia 23 do gwiazdy czubka, pod gwiazdami
-    const [a, b] = [qs[0], qs[n]];
-    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    const beam = document.createElement('i');
-    beam.className = 'gx-prad';
-    Object.assign(beam.style, {
-      left: px(a[0] + ((b[0] - a[0]) * 17) / L),
-      top: px(a[1] + ((b[1] - a[1]) * 17) / L),
-      width: px(Math.max(0, L - 23)),
-      rotate: ((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI).toFixed(1) + 'deg',
-    });
-    svg.after(beam);
-    // „PAS TIMELLY” w pustym środku pierścienia, jeśli mieści się między gwiazdami i nie wchodzi na napis
+    // Pierścień wyżej wyznacza tylko miejsce 23 (Z) i kamerę: księżyc staje zawsze tam samo. Sam pas to losowy gwiazdozbiór
+    // wokół 23, inny przy każdej wizycie i co kilka sekund przemienia się w nowy (constellation(), morph()); Mateusz, 17.12:
+    // „żeby losowe firmy wchodziły w losowych miejscach, a nie zawsze te same”
     const cap = el.firms.appendChild(document.createElement('i'));
     cap.className = 'gx-nazwa gx-pas-podpis';
-    const cw = cap.appendChild(Object.assign(document.createElement('span'), { textContent: 'PAS TIMELLY' })).offsetWidth;
-    if (cw / 2 + 12 > R * 0.86 - 8 || texts.some((t) => overlap({ x0: O[0] - cw / 2, x1: O[0] + cw / 2, y0: O[1] - 8, y1: O[1] + 8 }, t, 12))) cap.remove();
-    else [cap.style.left, cap.style.top] = back(O, k3).map(px);
+    const capW = cap.appendChild(Object.assign(document.createElement('span'), { textContent: 'PAS TIMELLY' })).offsetWidth;
+    cap.remove();
+    const ctx = { Z, O, k3, back, texts, edge, phone, capW, pod: stars.find((s) => firms[s.firm]?.name === 'Podologika') };
+    const con = constellation(ctx, new Set(), !phone) || constellation(ctx, new Set(), false);
+    if (!con) return done(false);
+    belt = { c: ctx };
+    show(con);
+    const px = (v) => v.toFixed(1) + 'px';
     // ekran 4: miejsce 23 dojeżdża do kropki „OBIEKT 23” (T4) z przybliżeniem m, ile się da bez wyjścia poza płótna
     const dotEl = scene.querySelector('.s4 .obiekt i');
     let m = 1;
@@ -775,8 +736,309 @@ export function mountGalaxy(host, opts = {}) {
     scene.style.setProperty('--t4x', px(t4[0]));
     scene.style.setProperty('--t4y', px(t4[1]));
     scene.style.setProperty('--m4', m.toFixed(3));
-    root.dataset.pas = `${n}@${Math.round(O[0])},${Math.round(O[1])} R${R} k${k3.toFixed(2)} m${m.toFixed(1)}${cap.isConnected ? ' +podpis' : ''}`;
+    root.dataset.pas = `${con.list.length}@${Math.round(O[0])},${Math.round(O[1])} R${R} k${k3.toFixed(2)} m${m.toFixed(1)}${con.m ? ' +podpis' : ''}`;
     done(true);
+  }
+
+  // Losowy gwiazdozbiór pasa na ekranie: 23 (Z) i kilka punktów w kole obok niej, połączone w kolejności kąta wokół ich
+  // środka ciężkości (wielokąt gwiaździsty nigdy nie przecina sam siebie). Pierwszy punkt za 23 to Podologika (od niej
+  // wiązka), ostatni to czubek (druga wiązka); między nimi linie. Odrzucamy kupki (dMin), długie skoki (dMax), linie przez
+  // cudze gwiazdy i napis. Nazwy (komputer) z losowych firm, tam gdzie się mieszczą: nie na liniach, gwiazdach, 23, napisie,
+  // sobie nawzajem ani poza ekranem; busy: gwiazdy obecnego pasa (wchodzą nowe). null, gdy w 400 próbach nic nie wyszło.
+  function constellation(c, busy, names) {
+    const g = geo;
+    const { Z, O, phone, texts, edge, pod } = c;
+    const [rMin, rMax, dMin, dMax] = phone ? [70, 120, 34, 105] : [140, 230, 60, 190];
+    const inField = (b) => b.x0 >= edge && b.x1 <= g.w - edge && b.y0 >= g.top + 12 && b.y1 <= g.h - 16 && !texts.some((t) => overlap(b, t, 28));
+    const dot = ([x, y]) => ({ x0: x - 8, x1: x + 8, y0: y - 8, y1: y + 8 });
+    const z23 = { x0: Z[0] - 16, x1: Z[0] + 16, y0: Z[1] - 38, y1: Z[1] + 16 };
+    const dist = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+    const inBox = ([x, y], b, m) => x > b.x0 - m && x < b.x1 + m && y > b.y0 - m && y < b.y1 + m;
+    for (let tries = 0; tries < 400; tries++) {
+      const n = (phone ? 5 : 6) + Math.floor(pick() * 4);
+      const rr = rMin + pick() * (rMax - rMin);
+      // środek koła w stronę dawnego pierścienia (O, tam pas się mieścił), z dużym rozrzutem kierunku
+      const a = Math.atan2(O[1] - Z[1], O[0] - Z[0]) + (pick() - 0.5) * Math.PI * 0.9;
+      const k = 0.45 + pick() * 0.45;
+      const C = [Z[0] + Math.cos(a) * rr * k, Z[1] + Math.sin(a) * rr * k];
+      const pts = [];
+      for (let i = 0; i < 120 && pts.length < n; i++) {
+        const r = rr * Math.sqrt(pick());
+        const t = pick() * 2 * Math.PI;
+        const p = [C[0] + r * Math.cos(t), C[1] + r * Math.sin(t)];
+        if (inField(dot(p)) && !overlap(dot(p), z23, 6) && [Z, ...pts].every((q) => dist(p, q) >= dMin)) pts.push(p);
+      }
+      if (pts.length < n) continue;
+      const m = [Z, ...pts].reduce((s, p) => [s[0] + p[0] / (n + 1), s[1] + p[1] / (n + 1)], [0, 0]);
+      const ang = (p) => Math.atan2(p[1] - m[1], p[0] - m[0]);
+      const a0 = ang(Z);
+      const ring = pts.map((p) => [p, (ang(p) - a0 + 4 * Math.PI) % (2 * Math.PI)]).sort((p, q) => p[1] - q[1]).map((p) => p[0]);
+      if (pick() < 0.5) ring.reverse(); // Podologika raz z jednej, raz z drugiej strony 23
+      const chain = [Z, ...ring, Z];
+      const segs = chain.slice(1).map((p, i) => [chain[i], p]);
+      if (segs.some(([p, q]) => dist(p, q) > dMax)) continue;
+      // punkty co 5 px na liniach i wiązkach: linia nie biegnie przez cudzą gwiazdę ani napis, nazwa nie leży na linii
+      const samples = segs.flatMap(([p, q]) => {
+        const L = dist(p, q);
+        return Array.from({ length: Math.floor(L / 5) }, (_, i) => [p[0] + ((q[0] - p[0]) * (i + 0.5) * 5) / L, p[1] + ((q[1] - p[1]) * (i + 0.5) * 5) / L]);
+      });
+      if (samples.some((p) => texts.some((t) => inBox(p, t, 12)))) continue;
+      if (segs.some(([p, q]) => chain.some((r) => r !== p && r !== q && segDist(r, p, q) < 14))) continue;
+      const free = (b) => inField(b) && !overlap(b, z23, 4) && chain.every((p) => !overlap(b, dot(p), 2)) && !samples.some((p) => inBox(p, b, 3));
+      // „PAS TIMELLY” w środku ciężkości, jeśli tam wolno; nazwy go omijają
+      const capBox = { x0: m[0] - c.capW / 2 - 6, x1: m[0] + c.capW / 2 + 6, y0: m[1] - 9, y1: m[1] + 9 };
+      const labels = free(capBox) ? [capBox] : [];
+      const hasCap = labels.length > 0;
+      const list = [];
+      for (const [j, q] of ring.entries()) {
+        const own = [(x) => !busy.has(x), (x) => busy.has(x)].flatMap((f) => shuffle(stars.filter((s) => s !== pod && f(s) && !list.some((b) => b.s === s)), pick));
+        // telefon: gwiazdy bez stałych firm, więc jedna z kilku najbliższych spoza obecnego pasa (nie lecą przez cały ekran)
+        const lq = c.back(q, c.k3);
+        const near = (x) => dist([x.x, x.y], lq) + (busy.has(x) ? 1e4 : 0);
+        const cands = j === 0 && pod ? [pod] : phone ? shuffle(own.sort((x, y) => near(x) - near(y)).slice(0, 4), pick) : own;
+        let hit = null;
+        for (const s of cands) {
+          if (!names) {
+            hit = { s, side: q[0] >= m[0] ? 'r' : 'l', named: false };
+            break;
+          }
+          const w = widths[s.firm]?.w;
+          if (!w) continue;
+          for (const side of q[0] >= m[0] ? ['r', 'l'] : ['l', 'r']) {
+            const b = side === 'r' ? { x0: q[0] + 10, x1: q[0] + 16 + w, y0: q[1] - 9, y1: q[1] + 9 } : { x0: q[0] - 16 - w, x1: q[0] - 10, y0: q[1] - 9, y1: q[1] + 9 };
+            if (free(b) && !labels.some((l) => overlap(b, l, 4))) {
+              labels.push(b);
+              hit = { s, side, named: true, box: b };
+              break;
+            }
+          }
+          if (hit) break;
+        }
+        if (!hit) break;
+        list.push({ ...hit, q: c.back(q, c.k3) });
+      }
+      if (list.length < n) continue;
+      return { list, m: hasCap ? c.back(m, c.k3) : null };
+    }
+    return null;
+  }
+
+  // gwiazdozbiór con w pasie od razu w całości (na ekran 3 linie rysuje przewijanie, --l): gwiazdy wchodzą (enter), linie od
+  // Podologiki do czubka, dwie wiązki od kuli 23 i podpis
+  function show(con) {
+    const list = con.list;
+    for (const b of list) enter(b);
+    list.at(-1).s.el.classList.add('gx-czubek');
+    const svg = document.createElementNS(SVG, 'svg');
+    svg.setAttribute('class', 'gx-pas-linie');
+    // --l (przewijanie) rysuje linie po kolei od Podologiki do czubka
+    svg.style.setProperty('--n', list.length - 1);
+    el.firms.prepend(svg);
+    belt.svg = svg;
+    belt.paths = list.slice(1).map((_, j) => [line(j)]);
+    // wiązki do czubka i Podologiki, pod gwiazdami. Druga mruga w innym rytmie, bo dwa równe mrugnięcia czytały się jak jedno światło
+    const beam = (extra) => {
+      const b = document.createElement('i');
+      b.className = 'gx-prad';
+      for (const [k, v] of Object.entries(extra)) b.style.setProperty(k, v);
+      svg.after(b);
+      return b;
+    };
+    belt.beams = [[beam({})], [beam({ '--pd': '5.3s', '--pdl': '-2.2s' })]];
+    belt.cap = con.m ? caption(con.m) : null;
+    belt.list = list;
+    drawAt(list);
+  }
+
+  // pas list w spoczynku: każde miejsce to jedna gwiazda o pełnej wadze
+  const drawAt = (list) => draw(list.map((b) => [{ p: b.q, w: 1 }]), [{ p: list.at(-1).q, w: 1 }]);
+
+  // odcinek j łańcucha (między gwiazdą j a j + 1)
+  function line(j) {
+    const p = belt.svg.appendChild(document.createElementNS(SVG, 'path'));
+    p.style.setProperty('--i', j);
+    return p;
+  }
+
+  // „PAS TIMELLY” w m; delay (przemiana, ms): wchodzi po tylu ms
+  function caption(m, delay) {
+    const cap = el.firms.appendChild(document.createElement('i'));
+    cap.className = delay == null ? 'gx-nazwa gx-pas-podpis' : 'gx-nazwa gx-pas-podpis gx-nowe';
+    if (delay != null) cap.style.animationDelay = delay + 'ms';
+    cap.appendChild(document.createElement('span')).textContent = 'PAS TIMELLY';
+    [cap.style.left, cap.style.top] = m.map(px);
+    return cap;
+  }
+
+  // linie między kolejnymi miejscami (6 px od gwiazd; krótszej niż 22 px nie ma) i wiązki od samej kuli 23 do czubka (tip)
+  // i Podologiki (places[0]): 6 px od środka 23 na ekranie, pod krawędzią 16-pikselowej kuli (warstwa jest przybliżona o k3),
+  // do 1,5 px przed gwiazdą. Miejsce to lista gwiazd { p, w } (w trakcie zamiany stara i nowa); każda para gwiazd sąsiednich
+  // miejsc ma swoją linię o kryciu wa * wb, więc koniec linii zawsze leży na gwieździe, a nie jedzie przez puste niebo
+  // (Mateusz, 17.12: „luki między połączeniami”)
+  function draw(places, tip) {
+    belt.paths.forEach((pool, j) => {
+      const pairs = (places[j] || []).flatMap((a) => (places[j + 1] || []).map((b) => [a.p, b.p, a.w * b.w]));
+      for (let i = pool.length; i < pairs.length; i++) pool.push(line(j));
+      pool.forEach((p, i) => {
+        const [a, b, w] = pairs[i] || [];
+        const L = b ? Math.hypot(b[0] - a[0], b[1] - a[1]) : 0;
+        if (L < 22 || w <= 0) return p.removeAttribute('d');
+        const [ux, uy] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+        p.setAttribute('d', `M${(a[0] + 6 * ux).toFixed(1)} ${(a[1] + 6 * uy).toFixed(1)}L${(b[0] - 6 * ux).toFixed(1)} ${(b[1] - 6 * uy).toFixed(1)}`);
+        p.style.setProperty('--len', (L - 12).toFixed(1) + 'px');
+        p.style.opacity = w < 1 ? w.toFixed(3) : '';
+      });
+    });
+    const { k3 } = belt.c;
+    const qz = belt.c.back(belt.c.Z, k3);
+    const r0 = 6 / k3;
+    [tip, places[0]].forEach((list, i) => {
+      const pool = belt.beams[i];
+      for (let k = pool.length; k < list.length; k++) pool.push(pool[0].parentNode.insertBefore(pool[0].cloneNode(), pool[0].nextSibling));
+      pool.forEach((el, k) => {
+        const { p: b, w } = list[k] || { w: 0 };
+        el.style.setProperty('--o', w > 0 ? w.toFixed(3) : '0');
+        if (!b) return;
+        const L = Math.hypot(b[0] - qz[0], b[1] - qz[1]);
+        Object.assign(el.style, {
+          left: px(qz[0] + ((b[0] - qz[0]) * r0) / L),
+          top: px(qz[1] + ((b[1] - qz[1]) * r0) / L),
+          width: px(Math.max(0, L - r0 - 1.5 / k3)),
+          rotate: ((Math.atan2(b[1] - qz[1], b[0] - qz[0]) * 180) / Math.PI).toFixed(1) + 'deg',
+        });
+      });
+    });
+  }
+
+  const put = (s, q) => {
+    s.el.style.setProperty('--bx', (q[0] - s.x).toFixed(1) + 'px');
+    s.el.style.setProperty('--by', (q[1] - s.y).toFixed(1) + 'px');
+  };
+
+  // gwiazda b.s zajmuje miejsce b pasa: zjeżdża na nie (--b), rozbłyskuje i wnosi swoją nazwę po stronie miejsca. delay
+  // (przemiana, ms): stara nazwa (Podologika zostaje w pasie) gaśnie, nowa wchodzi po tylu ms; nowa gwiazda staje od razu na
+  // miejscu i się rozjaśnia (.gx-zjawa), bo do niej jedzie koniec linii, a nie ona do linii
+  function enter(b, delay) {
+    const s = b.s;
+    const anim = delay != null;
+    const was = s.el.classList.contains('gx-w-pasie');
+    s.el.querySelectorAll('.gx-nazwa').forEach((l) => (anim ? l.classList.add('gx-zgas') : l.remove()));
+    if (b.named) {
+      const label = s.el.appendChild(document.createElement('i'));
+      label.className = anim ? 'gx-nazwa gx-nowe' : 'gx-nazwa';
+      if (anim) label.style.animationDelay = Math.max(0, delay) + 'ms';
+      label.dataset.side = b.side;
+      label.appendChild(document.createElement('span')).textContent = firms[s.firm].name;
+    }
+    if (anim && !was) {
+      s.el.classList.remove('gx-wymiana'); // zeszła z wcześniejszego miejsca tej przemiany: nie jedzie, tylko staje tu
+      s.el.classList.add('gx-zjawa');
+    }
+    s.el.classList.add('gx-w-pasie');
+    put(s, b.q);
+    if (!was) s.el.style.setProperty('--j', (0.75 + pick() * 0.6).toFixed(2)); // różne jasności jak w gwiazdozbiorze
+    if (!s.el.querySelector('.gx-blask')) s.el.appendChild(document.createElement('i')).className = 'gx-blask';
+  }
+
+  // Przemiana pasa (póki pas gra, co 6–8 s) przez zamianę gwiazd, po kolei od Podologiki do czubka: stara gwiazda gaśnie z nazwą
+  // i wraca na swoje miejsce, jej miejsce w łańcuchu przejmuje nowa, a linie przy nim przechodzą ze starej na nową (frame()).
+  // Pas nie znika ani nie pojawia się od razu w całości; Mateusz, 17.12: „ten pas co wchodzi to nie wyświetla się od razu,
+  // tylko taka zamiana gwiazd”. Linie nadmiarowych starych miejsc gasną, brakujących nowych się zapalają. Nowa nazwa
+  // wchodzi dopiero, gdy zgasną stare, na które by weszła. Po ~3 s settle() sprząta; także gdy pas przestał grać w trakcie
+  function morph() {
+    morphTimer = setTimeout(morph, 6000 + pick() * 2000);
+    if (!belt) return;
+    settle();
+    const old = belt.list;
+    const con = constellation(belt.c, new Set(old.map((b) => b.s)), old.some((b) => b.named));
+    if (!con) return;
+    const nw = con.list;
+    const N = Math.max(old.length, nw.length);
+    const gap = Math.min(400, 1900 / (N - 1)); // cała przemiana do ~2,7 s
+    // początek zamiany na miejscu j. Telefon: gwiazda starego miejsca k, wzięta na nowe miejsce j, przejeżdża w trakcie
+    // zamiany j, a linie obu miejsc jadą z nią; miejsce k zamienia się najpóźniej razem z j (inaczej jego pełne linie
+    // ciągnęłyby się za odjeżdżającą gwiazdą). Tylko przyspieszamy, więc cykl kończy się po kilku obiegach
+    const T = Array.from({ length: N }, (_, j) => j * gap);
+    const from = nw.map((b) => old.findIndex((o) => o.s === b.s));
+    for (let pass = 0; pass < N; pass++) from.forEach((k, j) => k >= 0 && (T[k] = Math.min(T[k], T[j])));
+    const last = Math.max(...T);
+    // stare nazwy gasną 0,5 s od zamiany swojej gwiazdy
+    const due = nw.map((b, j) => Math.max(T[j] + MOVE * 0.6, 500, ...old.map((o, k) => (b.box && o.box && overlap(b.box, o.box, 4) ? T[k] + 500 : 0))));
+    const end = last + MOVE;
+    belt.cap?.classList.add('gx-zgas');
+    belt.cap = con.m ? caption(con.m, end) : null;
+    for (let j = belt.paths.length; j < N - 1; j++) belt.paths.push([line(j)]);
+    belt.svg.style.setProperty('--n', N - 1);
+    belt.run = { t0: performance.now(), old, nw, N, T, from, last, due, done: [] };
+    belt.list = nw;
+    morphRaf = requestAnimationFrame(frame);
+    // stara gwiazda odpływa (.gx-wymiana) MOVE po zamianie i płynie 1 s
+    settleTimer = setTimeout(settle, Math.max(end + 1000, ...due.map((d) => d + 600)) + 100);
+  }
+
+  // zamiana na miejscu j łańcucha: stara gwiazda wraca do zwykłych (.gx-wymiana), nowa wchodzi. Gwiazd bywa mało (telefon: 9),
+  // więc nowy pas bierze też gwiazdy starego: taka zostaje w pasie i przejeżdża na nowe miejsce (frame), stare jej nie odsyła
+  function swap(r, j) {
+    r.done[j] = true;
+    const [o, b] = [r.old[j], r.nw[j]];
+    if (o && !r.nw.some((x) => x.s === o.s)) {
+      o.s.el.classList.remove('gx-w-pasie', 'gx-czubek');
+      o.s.el.classList.add('gx-wymiana');
+      o.s.el.querySelectorAll('.gx-nazwa').forEach((l) => l.classList.add('gx-zgas'));
+    }
+    if (!b) return;
+    enter(b, r.due[j] - (performance.now() - r.t0));
+    b.s.el.classList.toggle('gx-czubek', j === r.nw.length - 1);
+  }
+
+  const ease = (x) => (x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x));
+
+  // klatka przemiany: zamiany, na które przyszedł czas, i linie. Na miejscu j linie do starej gwiazdy gasną, a do nowej
+  // zapalają się (draw: krycie wa * wb), końce stoją na gwiazdach; stara nie odpływa, póki jej linie świecą (galaktyka.css,
+  // .gx-wymiana). Bez starej linie do nowej tylko się zapalają, bez nowej tylko gasną. Gwiazda obu pasów (Podologika,
+  // na telefonie też inne) jedzie w trakcie zamiany swojego nowego miejsca, a linie i wiązki obu jej miejsc razem z nią.
+  // Wiązka do czubka: stara gaśnie, nowa się zapala
+  function frame() {
+    const r = belt?.run;
+    if (!r) return;
+    const t = performance.now() - r.t0;
+    for (let j = 0; j < r.N; j++) if (!r.done[j] && t >= r.T[j]) swap(r, j);
+    const e = r.T.map((T) => ease((t - T) / MOVE));
+    const sides = r.T.map((_, j) => ({ o: r.old[j] && { p: r.old[j].q, w: 1 - e[j] }, n: r.nw[j] && { p: r.nw[j].q, w: e[j] } }));
+    r.from.forEach((k, j) => {
+      if (k < 0) return;
+      const [A, B] = [r.old[k].q, r.nw[j].q];
+      const p = [A[0] + (B[0] - A[0]) * e[j], A[1] + (B[1] - A[1]) * e[j]];
+      put(r.nw[j].s, p);
+      sides[j].n.p = sides[k].o.p = p;
+      // to samo miejsce: jedna gwiazda o pełnej wadze, nie dwie półprzezroczyste linie na sobie
+      if (k === j) sides[j].o = sides[j].n = { p, w: 1 };
+    });
+    const places = sides.map(({ o, n }) => (o === n ? [o] : [o, n].filter(Boolean)));
+    const [L, M] = [r.old.length - 1, r.nw.length - 1];
+    const et = e[r.N - 1];
+    const tip = L === M ? places[L] : [{ p: sides[L].o.p, w: sides[L].o.w * (1 - et) }, { p: sides[M].n.p, w: sides[M].n.w * et }];
+    draw(places, tip);
+    if (t < r.last + MOVE) morphRaf = requestAnimationFrame(frame);
+  }
+
+  function settle() {
+    settleTimer = clearTimeout(settleTimer) ?? 0;
+    morphRaf = cancelAnimationFrame(morphRaf) ?? 0;
+    const r = belt?.run;
+    if (r) {
+      // przemiana niedokończona (karta w tle wstrzymuje klatki): od razu stan końcowy
+      for (let j = 0; j < r.N; j++) if (!r.done[j]) swap(r, j);
+      r.nw.forEach((b) => put(b.s, b.q));
+      // zostaje po jednej linii na odcinek i jednej wiązce na gwiazdę
+      belt.paths.splice(r.nw.length - 1).flat().forEach((p) => p.remove());
+      [...belt.paths, ...belt.beams].forEach((pool) => pool.splice(1).forEach((p) => p.remove()));
+      belt.svg.style.setProperty('--n', r.nw.length - 1);
+      drawAt(r.nw);
+      belt.run = null;
+    }
+    el.firms?.querySelectorAll('.gx-zgas').forEach((n) => n.remove());
+    el.firms?.querySelectorAll('.gx-nowe, .gx-wymiana, .gx-zjawa').forEach((n) => n.classList.remove('gx-nowe', 'gx-wymiana', 'gx-zjawa'));
   }
 
   function later(ms, fn) {
@@ -807,7 +1069,7 @@ export function mountGalaxy(host, opts = {}) {
     const [n, k0] = waves[waveNo++ % waves.length];
     const k = progress() > MOVED ? 0 : k0; // dalej niż pierwszy ekran: same gwiazdy, bez nazw
     // za „Oni już są w Timelly” mrugają tylko gwiazdy pasa (reszta zgasła)
-    const pool = belt && progress2() > 0.01 ? belt.map((b) => b.s) : stars;
+    const pool = belt && progress2() > 0.01 ? belt.list.map((b) => b.s) : stars;
     const now = performance.now();
     const shown = stars.filter((s) => s.until > now);
     const picked = [];
@@ -1187,7 +1449,7 @@ export function mountGalaxy(host, opts = {}) {
     // Płótna gwiazd pokrywają cały ekran urządzenia, żeby zmiana rozmiaru okna nie wymagała generowania od nowa
     const cssW = Math.max(g.w, screen.width) + MARGIN * 2;
     const cssH = Math.max(g.h, screen.height) + MARGIN * 2;
-    // dwa przebarwienia zdjęcia: zimne i świt za „Tu jest miejsce” (prime)
+    // dwa przebarwienia zdjęcia: zimne i świt po finale
     const budgetLeft = cls.budget - 2 * el.detail.width * el.detail.height * 1.01;
     cover = { w: cssW, h: cssH };
     const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(budgetLeft / (2 * cssW * cssH)));
@@ -1234,14 +1496,6 @@ export function mountGalaxy(host, opts = {}) {
     root.classList.add('gx-on');
   }
 
-  // świt za „Tu jest miejsce na Twój salon” (--w w promo.css): ciepłe przebarwienie malowane kawałkami, gdy strona rusza do
-  // „Oni już są”; do tego czasu (i bez niego) galaktyka zostaje w kolorach marki
-  function prime() {
-    if (primed || reduce || !root.classList.contains('gx-on') || root.classList.contains('gx-swit')) return;
-    primed = true;
-    chunks(warm(), () => root.classList.add('gx-cieple'));
-  }
-
   // Animacje stoją poza ekranem i w ukrytej karcie; za „10 minut” galaktyka zostaje (przybliżona), więc płynie dalej
   function updateRunning() {
     const next = visible && !document.hidden && root.classList.contains('gx-on');
@@ -1254,9 +1508,23 @@ export function mountGalaxy(host, opts = {}) {
     // przed kamerą pasa Timelly warstwa zdjęcia bez maski (galaktyka.css, .gx-disk); czubek pasa migocze, póki pas widać,
     // a podpis „PAS TIMELLY” zapala się spokojnie pod koniec przejścia (.gx-prad, .gx-pas-podpis)
     const p2 = progress2();
-    root.classList.toggle('gx-bez-maski', p2 > 0.22);
-    root.classList.toggle('gx-pas-gra', p2 > 0.76 && progress3() < 0.6);
+    root.classList.toggle('gx-bez-maski', p2 > 0.26);
+    const gra = p2 > 0.76 && progress3() < 0.6;
+    root.classList.toggle('gx-pas-gra', gra);
     root.classList.toggle('gx-pas-jest', p2 > 0.88);
+    root.classList.toggle('gx-plyw', p2 > 0.56);
+    // przemiany tylko, póki pas gra; trwająca dokończy się sama (settle)
+    if (gra && running && !reduce && !morphTimer) morphTimer = setTimeout(morph, 6000 + pick() * 2000);
+    else if (!(gra && running) && morphTimer) morphTimer = clearTimeout(morphTimer) ?? 0;
+    // pas stoi w miejscu (księżyc 23 nie dryfuje): od pierwszego ruchu do „Oni już są” dryf warstwy staje, a elementy pasa
+    // cofają się o to, o ile zdążyła odjechać (--nd), inaczej wiązki rozjeżdżały się z gwiazdami
+    const stoj = p2 > 0 && !!belt;
+    if (stoj !== root.classList.contains('gx-pas-stoj')) {
+      root.classList.toggle('gx-pas-stoj', stoj);
+      const m = stoj ? new DOMMatrix(getComputedStyle(el.near).transform) : null;
+      el.firms.style.setProperty('--ndx', m ? -m.e.toFixed(2) + 'px' : '0px');
+      el.firms.style.setProperty('--ndy', m ? -m.f.toFixed(2) + 'px' : '0px');
+    }
     sync23();
     syncFlares();
     syncProbe();
@@ -1272,7 +1540,9 @@ export function mountGalaxy(host, opts = {}) {
     closeProbe();
     stars = [];
     belt = null;
-    primed = false;
+    morphTimer = clearTimeout(morphTimer) ?? 0;
+    settleTimer = clearTimeout(settleTimer) ?? 0;
+    morphRaf = cancelAnimationFrame(morphRaf) ?? 0;
     syncProbe();
     geo = null;
     running = false;
@@ -1368,7 +1638,6 @@ export function mountGalaxy(host, opts = {}) {
   });
 
   return {
-    prime,
     // bez przebudowy płócien (na telefonie trwałaby i mignęła czernią): nowe rozstawienie gwiazd na tym samym niebie
     setSolo(on) {
       if (on === solo) return;
@@ -1390,6 +1659,9 @@ export function mountGalaxy(host, opts = {}) {
       clearTimeout(startTimer);
       clearTimeout(placeTimer);
       stopFlares();
+      clearTimeout(morphTimer);
+      clearTimeout(settleTimer);
+      cancelAnimationFrame(morphRaf);
       for (const t of fin) clearTimeout(t);
       explore = false;
       syncProbe();

@@ -8,24 +8,27 @@ import Questions from './Questions';
 import Receipt from './Receipt';
 import Requests from './Requests';
 import SamePrice from './SamePrice';
-import { LogoMark, useCurtainJump, useSceneStops } from './shared';
+import { LogoMark, useCurtainJump } from './shared';
 import Steps from './Steps';
+import { useKarty } from './odslona';
 import './promo.css';
 
 /**
  * timelly.pl do końca 2026: oferta dla salonów beauty pod reklamę „pół roku za 0 zł”.
- * Kolejność: stoper z odliczaniem, „10 minut”, salony, które już są w Timelly (pas Timelly w galaktyce) i miejsce na Wasz salon → dwa paragony z drukarki (czego nie zapłacicie, funkcje po 0 zł) →
+ * Kolejność: stoper z odliczaniem, „10 minut”, salony, które już są w Timelly (pas Timelly w galaktyce) i miejsce na Wasz salon → dwa paragony z drukarki (funkcje po 0 zł, czego nie zapłacicie) →
  * podgląd apki (rezerwacja, kalendarz, zlecenia) → dwa ekrany z apki „w tej samej cenie” → funkcje dołożone na prośbę firm →
  * przeniesienie danych → zapis na spotkanie → pytania. 1.01.2027 wraca sam landing dla klientów.
  */
 export default function Promo() {
   const [scrolled, setScrolled] = useState(false);
-  // stoper → „10 minut” → „Oni już są w Timelly” → „Tu jest miejsce na Twój salon” jak strony (jedna scena, HeroCountdown.tsx);
-  // dalej jak strony rachunek, podgląd apki, trzy karty i formularz: każda staje cała na ekranie, wysoka przewija się w środku
-  // swobodnie i staje jeszcze na dole; pod formularzem swobodnie
-  useSceneStops(3, '.rachunek, .podglad-wjazd, .karta-wjazd, #termin');
+  // strona nigdzie nie przejmuje przewijania: stoper → „10 minut” → „Oni już są w Timelly” → „Tu jest miejsce na Twój salon”
+  // przełączają się na progach i grają na zegarze (jedna scena, HeroCountdown.tsx), rachunek drukuje się sam. Dalej za palcem
+  // jak na stronie Enklawy: karta przyklejona dołem stoi przez odstęp do przewinięcia (--postoj w promo.css), zanim nachodzi
+  // na nią następna (useKarty)
   const curtainRef = useRef<HTMLDivElement>(null);
   useCurtainJump(curtainRef);
+  const mainRef = useRef<HTMLElement>(null);
+  useKarty(mainRef);
 
   useEffect(() => {
     const onScroll = () => setScrolled(scrollY > 8);
@@ -64,7 +67,7 @@ export default function Promo() {
         </header>
         {/* zasłania skok do odległej kotwicy (useCurtainJump); pasek zostaje nad nią */}
         <div className="kurtyna" ref={curtainRef} aria-hidden="true" />
-        <main>
+        <main ref={mainRef}>
           <HeroCountdown />
           <Receipt />
           {/* „Tak to działa” staje dołem przy krawędzi ekranu, a „W tej samej cenie” wjeżdża na nie jak karta */}

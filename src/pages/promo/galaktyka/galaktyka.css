@@ -37,15 +37,8 @@
 .gx-glow { opacity: .55; }
 /* świt po finale: ciepłe przebarwienie wchodzi na miejsce zimnego; przejście tylko na czas finału (.gx-zmiana) */
 .gx-ciepla { opacity: 0; }
-/* świt za „Tu jest miejsce na Twój salon” (prime(), --w z promo.css): ciepłe przebarwienie przechodzi w miejsce zimnego razem
-   z przewijaniem. Po finale (.gx-swit) galaktyka jest już ciepła i te reguły nie grają */
+/* ciepłe zgrubienie jądra: tylko po finale (.gx-swit) */
 .gx-bulge.gx-ciepla { opacity: 0; background: radial-gradient(closest-side, rgb(255 240 228 / .62), rgb(247 169 140 / .32) 38%, rgb(224 120 142 / .1) 70%, rgb(224 120 142 / 0)); }
-.gx-cieple:not(.gx-swit) .gx-photo .gx-ciepla { opacity: var(--w, 0); }
-.gx-cieple:not(.gx-swit) .gx-photo .gx-ciepla.gx-glow { opacity: calc(.55 * var(--w, 0)); }
-.gx-cieple:not(.gx-swit) .gx-photo .gx-detail:not(.gx-ciepla) { opacity: calc(1 - var(--w, 0)); }
-.gx-cieple:not(.gx-swit) .gx-photo .gx-glow:not(.gx-ciepla) { opacity: calc(.55 * (1 - var(--w, 0))); }
-.gx-cieple:not(.gx-swit) .gx-bulge.gx-ciepla { opacity: calc(var(--a) * var(--w, 0)); }
-.gx-cieple:not(.gx-swit) .gx-bulge:not(.gx-ciepla) { opacity: calc(var(--a) * (1 - var(--w, 0))); }
 .gx-swit .gx-ciepla { opacity: 1; }
 .gx-swit .gx-ciepla.gx-glow { opacity: .55; }
 .gx-swit .gx-photo canvas:not(.gx-ciepla) { opacity: 0; }
@@ -106,8 +99,27 @@
 .gx-ruch .gx-trasa, .gx-ruch .gx-trasa.gx-cicho { opacity: 0; transition: opacity .6s ease-in-out; }
 /* Pas Timelly (pas() w galaktyka.js): gwiazdy salonów zjeżdżają na miejsca znaku (--b, .gx-w-pasie), rozbłyskują (.gx-blask, różne
    jasności --j), reszta gwiazd firm i część nieba gaśnie; linie pierścienia rysują się po kolei aż do 23 (--l), potem czubek */
-.gx-w-pasie { translate: calc(var(--bx) * var(--f, 0)) calc(var(--by) * var(--f, 0)); }
-.gx-f:not(.gx-w-pasie) { opacity: calc(1 - var(--f, 0)); }
+/* --nd: cofnięcie o dryf warstwy, który stoi od pierwszego ruchu za „Oni już są” (.gx-pas-stoj, galaktyka.js): pas trzyma
+   się księżyca 23, który nie dryfuje */
+.gx-pas-stoj .gx-near { animation-play-state: paused; }
+.gx-w-pasie { translate: calc((var(--bx) + var(--ndx, 0px)) * var(--f, 0)) calc((var(--by) + var(--ndy, 0px)) * var(--f, 0)); }
+/* reszta gwiazd przygasa i pływa (.gx-plyw); co kilka sekund pas przemienia się w nowy gwiazdozbiór (morph() w galaktyka.js) */
+.gx-f:not(.gx-w-pasie) { opacity: calc(1 - .6 * var(--f, 0)); }
+.gx-f:not(.gx-w-pasie) .gx-blask, .gx-f:not(.gx-w-pasie) .gx-nazwa { opacity: 0; }
+.gx-plyw .gx-f:not(.gx-w-pasie) { animation: gx-plyw 13s ease-in-out infinite; }
+.gx-plyw .gx-f:nth-child(3n):not(.gx-w-pasie) { animation-duration: 10s; animation-direction: reverse; }
+.gx-plyw .gx-f:nth-child(3n + 1):not(.gx-w-pasie) { animation-duration: 16s; }
+@keyframes gx-plyw { 0%, 100% { translate: 0 0; } 30% { translate: 7px -5px; } 65% { translate: -6px 4px; } }
+/* przemiana (zamiana gwiazd po kolei, frame() w galaktyka.js): schodząca gwiazda gaśnie i wraca na swoje miejsce w 1 s
+   (.gx-wymiana), ruszając dopiero po 0,8 s (MOVE), gdy zgasną jej nazwa i przypięte do niej linie (inaczej linia wisiała
+   w powietrzu); wchodząca staje od razu na miejscu i się rozjaśnia (.gx-zjawa), linie do niej zapalają się w JS. Stare
+   nazwy i podpis gasną (.gx-zgas), nowe wchodzą po czasie z galaktyka.js (animation-delay) */
+.gx-f.gx-wymiana, .gx-plyw .gx-f.gx-wymiana { animation: none; transition: translate 1s ease-in-out .8s, opacity 1s ease-in-out; }
+.gx-wymiana .gx-blask { transition: opacity .5s ease-in; }
+.gx-f.gx-zjawa { animation: gx-wejdz .8s ease-out; }
+.gx-firms .gx-zgas, .gx-firms .gx-pas-podpis.gx-zgas { opacity: 0; transition: opacity .5s ease-in; }
+.gx-nazwa.gx-nowe { animation: gx-wejdz .6s ease-out backwards; }
+@keyframes gx-wejdz { from { opacity: 0; } }
 .gx-near > canvas { opacity: calc(1 - .55 * var(--f, 0)); }
 .gx-blask {
   position: absolute; left: -14px; top: -14px; width: 28px; height: 28px; border-radius: 50%; pointer-events: none;
@@ -122,25 +134,27 @@
 }
 .gx-nazwa span { position: absolute; left: 14px; top: 0; translate: 0 -50%; white-space: pre; color: #e6eefb; text-shadow: 0 0 4px #0f1022, 0 0 12px #0f1022; }
 .gx-nazwa[data-side='l'] span { left: auto; right: 14px; }
+.gx-pas-linie, .gx-prad, .gx-pas-podpis { translate: var(--ndx, 0px) var(--ndy, 0px); }
 .gx-pas-linie { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; opacity: calc(1 - .5 * var(--g, 0)); }
 .gx-pas-linie path {
   fill: none; stroke: #cfe6fb; stroke-opacity: .55; stroke-width: 1.2; vector-effect: non-scaling-stroke;
   stroke-dasharray: var(--len); stroke-dashoffset: calc(var(--len) * (1 - clamp(0, var(--l, 0) * var(--n) - var(--i), 1)));
 }
-/* czubek (.gx-prad): od pierścienia gwiazdy 23 wysuwa się jak miecz świetlny (--kl), potem migocze jak słaby prąd: rdzeń gaśnie
-   na chwilę w nierównych odstępach, poświata brzęczy. Migotanie tylko, gdy pas widać (.gx-pas-gra); samo krycie i skala */
-.gx-prad { position: absolute; height: 0; transform-origin: 0 0; pointer-events: none; opacity: calc(1 - .5 * var(--g, 0)); }
+/* wiązki (.gx-prad, czubek i Podologika): od pierścienia gwiazdy 23 wysuwają się jak miecz świetlny (--kl), potem mrugają jak
+   słabe, zrywane połączenie: przygasają nierówno i na chwilę znikają, każda w swoim rytmie (--pd, --pdl). Miękka poświata, bez
+   brzęczenia (16.12). Mruganie tylko, gdy pas widać (.gx-pas-gra); samo krycie i skala */
+/* --o: przy przemianie wiązka do starego czubka gaśnie, a do nowego się zapala (draw w galaktyka.js) */
+.gx-prad { position: absolute; height: 0; transform-origin: 0 0; pointer-events: none; opacity: calc((1 - .5 * var(--g, 0)) * var(--o, 1)); }
 .gx-prad::before, .gx-prad::after { content: ""; position: absolute; left: 0; width: 100%; transform-origin: 0 50%; scale: var(--kl, 0) 1; }
-.gx-prad::before { top: -1px; height: 2px; border-radius: 1px; background: #f6fbff; box-shadow: 0 0 3px 1px #cfe9ff, 0 0 9px 2px #7cc0ff99; }
-.gx-prad::after { top: -6px; height: 12px; background: linear-gradient(#7cc0ff00, #7cc0ff4d 50%, #7cc0ff00); opacity: .8; }
-.gx-pas-gra .gx-prad::before { animation: gx-prad 3.1s linear infinite; }
-.gx-pas-gra .gx-prad::after { animation: gx-brzecz .11s linear infinite alternate; }
+.gx-prad::before { top: -.75px; height: 1.5px; border-radius: 1px; background: #f2f8ff; box-shadow: 0 0 2px #cfe9ffb3, 0 0 6px 1px #7cc0ff4d; }
+.gx-prad::after { top: -5px; height: 10px; background: linear-gradient(#7cc0ff00, #7cc0ff26 50%, #7cc0ff00); }
+.gx-pas-gra .gx-prad::before, .gx-pas-gra .gx-prad::after { animation: gx-prad var(--pd, 4.1s) linear var(--pdl, 0s) infinite; }
 @keyframes gx-prad {
-  0%, 100% { opacity: 1; } 5% { opacity: .8; } 6% { opacity: .3; } 7.5% { opacity: .95; } 21% { opacity: .7; } 23% { opacity: 1; }
-  44% { opacity: .9; } 45% { opacity: .15; } 46% { opacity: .75; } 47.5% { opacity: .25; } 49% { opacity: 1; }
-  71% { opacity: .85; } 72% { opacity: .45; } 73.5% { opacity: 1; }
+  0%, 100% { opacity: 1; } 9% { opacity: .9; } 14% { opacity: .55; } 19% { opacity: .85; }
+  27% { opacity: .8; } 27.5% { opacity: 0; } 30% { opacity: 0; } 31% { opacity: .7; } 36% { opacity: 1; }
+  52% { opacity: .65; } 58% { opacity: .9; } 63% { opacity: .9; } 63.5% { opacity: .1; } 64.5% { opacity: .6; } 65.2% { opacity: 0; } 67% { opacity: 0; } 69% { opacity: 1; }
+  84% { opacity: .75; } 91% { opacity: 1; }
 }
-@keyframes gx-brzecz { from { opacity: .5; } to { opacity: .95; } }
 /* gwiazda czubka przygasa, gdy pas się układa, i zapala się (z nazwą) dopiero za czubkiem (--kz) */
 .gx-czubek { opacity: calc(1 - .7 * var(--f, 0) * (1 - var(--kz, 0))); }
 .gx-czubek .gx-blask { scale: calc(1 + .5 * var(--kz, 0)); }

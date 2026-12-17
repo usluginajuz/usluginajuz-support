@@ -3,7 +3,7 @@ import { Countdown, LogoMark, pad, PHONE_SHOWN, stopsOn, useSceneProgress, useSe
 
 type Item = { name: string; note?: string };
 
-// Paragon 1: za co salon płaci gdzie indziej, a u nas nie, ani w promocji, ani po niej
+// Paragon 2 (drugi, bo ten po wydruku zostaje na telefonie na wierzchu i widać go najdłużej): za co salon płaci gdzie indziej, a u nas nie, ani w promocji, ani po niej
 const FREE: Item[] = [
   { name: 'Prowizja od nowego klienta', note: 'ani od żadnej innej wizyty' },
   { name: 'Dopłata za pracownika', note: 'cały salon w\u00a0jednej cenie' },
@@ -13,7 +13,7 @@ const FREE: Item[] = [
   { name: 'Nowa funkcja', note: 'na Waszą prośbę' },
 ];
 
-// Paragon 2: tylko to, co salon zna z każdego systemu rezerwacji; bez szczegółów, jak coś działa w środku.
+// Paragon 1: tylko to, co salon zna z każdego systemu rezerwacji; bez szczegółów, jak coś działa w środku.
 const ITEMS: Item[] = [
   { name: 'Rezerwacje online 24/7' },
   { name: 'Kalendarz całego zespołu' },
@@ -34,8 +34,11 @@ const ITEMS: Item[] = [
 const WEEKDAYS = ['nd', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
 
 // fazy rachunku na komputerze: [--q, ile ms scena na niej stoi, zanim sama pójdzie dalej]; telefon liczy swoje w Receipt.
-// Na wydrukowanym paragonie 1 tylko mgnienie: dłuższy postój czytał się jak koniec i ludzie przewijali dalej, zanim się oderwał
-const WIDE: [number, number][] = [[0, 0], [0.78, 300], [2.8, 0]];
+// Na wydrukowanym paragonie 1 krótki postój: dłuższy czytał się jak koniec i ludzie przewijali dalej, zanim się oderwał,
+// a 0,3 s (przy druku w 0,8 s) wyglądało, jakby paragon od razu się odrywał, nie drukował (Mateusz, 17.12)
+const WIDE: [number, number][] = [[0, 0], [0.78, 800], [2.8, 0]];
+// tempo sceny (ms na cały postęp): druk paragonu 1 (do --q 0,78) wolniej, ok. 1,7 s, żeby było widać, że się drukuje
+const PACE = (shown: number) => (shown < 0.78 / 2.8 - 1e-6 ? 6000 : 2800);
 
 
 /** Data i godzina „wydruku”; useSecondsLeft tylko po to, żeby godzina szła. */
@@ -64,8 +67,8 @@ function Rows({ items }: { items: Item[] }) {
 }
 
 /**
- * Jedna drukarka, dwa paragony. Gdy rachunek wjedzie na ekran, sam drukuje się pierwszy („czego nie zapłacicie”), po chwili kartka
- * sama się odrywa i odjeżdża (na szerokim ekranie zostaje obok drukarki), a drukarka drukuje drugi: każda funkcja po 0,00 zł.
+ * Jedna drukarka, dwa paragony. Gdy rachunek wjedzie na ekran, sam drukuje się pierwszy (każda funkcja po 0,00 zł), po chwili kartka
+ * sama się odrywa i odjeżdża (na szerokim ekranie zostaje obok drukarki), a drukarka drukuje drugi: czego nie zapłacicie.
  * Strona w tym czasie przewija się swobodnie. Gdy oderwany paragon 1 nie zostaje obok drukarki (telefon, wąskie okno), po
  * wydruku strzałki po bokach przełączają paragony.
  */
@@ -74,12 +77,13 @@ export default function Receipt() {
   const sceneRef = useRef<HTMLDivElement>(null);
   const firstRef = useRef<HTMLDivElement>(null);
   const secondRef = useRef<HTMLDivElement>(null);
+  const printerRef = useRef<HTMLDivElement>(null);
 
   // Rachunek drukuje się sam, gdy prawie cały wjedzie na ekran, we własnym tempie: przewijanie go nie przyspiesza ani nie
   // zatrzymuje (strona nie staje: blokada na 4–7 s przeszkadzała, 16.12.2026). Fazy w --q (ruch paragonów, rozpiska w promo.css przy
   // .rachunek .p1): głowa paragonu 1 (0), paragon 1 wydrukowany (0,78), paragon 2 wydrukowany (2,8). Na telefonie tekst stoi
-  // nad drukarką, więc są jeszcze dwie: paragon 1 tuż pod nagłówkiem „Czego u nas nie zapłacicie.” (inaczej kartka zasłoniłaby
-  // go po sekundzie) i napis „Do tego wszystko…” w całości nad drukującym się paragonem 2 (inaczej mignąłby w przejściu). Na
+  // nad drukarką, więc są jeszcze dwie: paragon 1 tuż pod nagłówkiem „Wszystko, co znacie.” (inaczej kartka zasłoniłaby
+  // go po sekundzie) i napis „Czego u nas nie zapłacicie.” w całości nad drukującym się paragonem 2 (inaczej mignąłby w przejściu). Na
   // każdej fazie poza ostatnią scena stoi chwilę do przeczytania. Raz wydrukowane zostają: powrót w górę niczego nie powtarza.
   const stops = useRef(WIDE);
   const phase = useRef(0); // 0: jeszcze nie grał; potem numer fazy, do której scena idzie
@@ -98,12 +102,17 @@ export default function Receipt() {
     }
   };
   // r: o ile ekranów sekcja minęła górę okna (od 0 do 1 scena stoi cała na ekranie, od 1 do 2 wjeżdża na nią następna sekcja).
-  // Druk rusza, gdy wjeżdżający rachunek zakryje prawie całą ścianę firm. Strona minęła go, zanim się dodrukował (kotwica,
-  // szybki zjazd), albo przeglądarka bez tempa scen: od razu oba wydrukowane. Postęp sceny = --q / 2,8, w tempie całość w 2,8 s
+  // Druk rusza dopiero, gdy drukarka naprawdę wyjedzie na ekran (połowa nad dolną krawędzią okna).
+  // Strona minęła go, zanim się dodrukował (kotwica,
+  // szybki zjazd), albo przeglądarka bez tempa scen: od razu oba wydrukowane. Postęp sceny = --q / 2,8, tempo w PACE
   const shape = useCallback((r: number) => {
     const q = stops.current;
     if (r > 2 || (!stopsOn() && r > -0.01)) phase.current = q.length - 1;
-    else if (!phase.current && r > -0.1) phase.current = 1;
+    else if (!phase.current) {
+      const box = printerRef.current?.getBoundingClientRect();
+      // bez wymiarów (układ bez drukarki w promo.css): jak dotąd, od wjazdu sekcji
+      if (box?.height ? box.top + box.height / 2 < innerHeight : r > -0.1) phase.current = 1;
+    }
     return q[Math.min(phase.current, q.length - 1)][0] / 2.8;
   }, []);
   const replay = useSceneProgress(
@@ -117,7 +126,7 @@ export default function Receipt() {
       if (i === q.length - 1) sceneRef.current?.classList.add('karuzela'); // oba wydrukowane: strzałki (promo.css)
       else timer.current ||= window.setTimeout(next, q[i][1]); // faza dograna: po chwili na przeczytanie następna
     },
-    2800,
+    PACE,
   );
   useEffect(() => () => clearTimeout(timer.current), []);
   // strzałki po wydruku: który paragon widać (klasy na scenie, ruch w promo.css); .ruch dopiero od pierwszego kliknięcia,
@@ -157,8 +166,8 @@ export default function Receipt() {
       // Oderwany paragon 1 zostaje obok drukarki (przechylony o 4°), jeśli między tekstem a drukarką przesuniętą w prawo
       // (84% szerokości) mieści się z odstępem 24 px z każdej strony; skFit to największa skala paragonów, przy której się mieści
       const skFit = (0.84 * W - textRight - 48) / ((first.offsetWidth + 56) / 2 + first.offsetWidth * Math.cos(tilt) + h1 * Math.sin(tilt));
-      // na komputerze paragony mniejsze, a cały paragon 2 mieści się pod paskiem u góry; telefon bez zmian
-      const skH = innerWidth < 820 ? 1 : Math.min(0.85, (innerHeight - 88) / (h2 + bottom));
+      // na komputerze paragony mniejsze, a dłuższy z dwóch (paragon 1) mieści się cały pod paskiem u góry; telefon bez zmian
+      const skH = innerWidth < 820 ? 1 : Math.min(0.85, (innerHeight - 88) / (Math.max(h1, h2) + bottom));
       // gdy kartce brakuje miejsca obok drukarki, paragony maleją do skFit, ale nie poniżej 0,6 (tyle mają już przy oknie 600 px
       // wysokości); przy jeszcze węższym oknie paragon 1 odjeżdża w górę poza ekran jak na telefonie
       const wide = innerWidth >= 820 && skFit >= Math.min(skH, 0.6);
@@ -179,7 +188,7 @@ export default function Receipt() {
       const room = (el: HTMLElement | null) => (H - ((el?.getBoundingClientRect().bottom ?? 0) - top + 16)) / sk - bottom;
       if (matchMedia('(max-width: 820px)').matches) {
         // najniższe okna (iPhone SE w Safari): paragon 2 rusza dopiero, gdy paragon 1 odjedzie, bo inaczej dochodzi do tekstu
-        // „Do tego wszystko…”, ledwie ten się zapali. H to 100svh, więc nie skacze, gdy Safari chowa pasek adresu
+        // „Czego u nas nie zapłacicie.”, ledwie ten się zapali. H to 100svh, więc nie skacze, gdy Safari chowa pasek adresu
         const s2 = H <= 600 ? 1.3 : 1;
         scene.style.setProperty('--s2', String(s2));
         const qa = Math.max(0.12, (0.78 * (room(text.querySelector('.a p')) - head)) / (h1 - head));
@@ -193,13 +202,13 @@ export default function Receipt() {
         const f = (H - bottom * sk + dip * sk - textTop) / (-(fy + 18) * sk);
         const qb0 = Math.max(1.06, 0.91 + 0.39 * f);
         scene.style.setProperty('--qb0', qb0.toFixed(3));
-        // nagłówek gaśnie przy 8 · (qa − q) < 1, więc paragon 1 staje przy qa − 0,125. Faza z napisem „Do tego wszystko…”: napis
+        // nagłówek gaśnie przy 8 · (qa − q) < 1, więc paragon 1 staje przy qa − 0,125. Faza z napisem „Czego u nas…”: napis
         // już w pełni (10 · (q − qb0) ≥ 1), paragon 2 jeszcze go nie gasi (8 · (qb − q) ≥ 1); gdzie takiego miejsca nie ma,
         // w połowie między zapaleniem a zgaszeniem
         setStops([
           [0, 0],
           [Math.max(0, qa - 0.125), 600],
-          [0.78, 300],
+          [0.78, 800],
           [qb - 0.125 >= qb0 + 0.1 ? qb - 0.125 : (qb0 + qb) / 2, 700],
           [2.8, 0],
         ]);
@@ -227,42 +236,22 @@ export default function Receipt() {
       <div className="scena" ref={sceneRef}>
         <div className="tekst">
           <div className="a">
-            <h2>Czego u&nbsp;nas nie zapłacicie.</h2>
-            <p>Ani przez pół roku, ani potem. Po pół roku płacicie tylko 50&nbsp;zł miesięcznie za cały salon.</p>
-          </div>
-          <div className="b">
-            <h2>Do tego wszystko, co&nbsp;znacie.</h2>
+            <h2>Wszystko, co&nbsp;znacie.</h2>
             <p>
               Rezerwacje online, kalendarz całego zespołu, SMS-y do klientów i&nbsp;baza z&nbsp;historią wizyt. Pół roku za
               0&nbsp;zł od startu, potem 50&nbsp;zł miesięcznie.
             </p>
           </div>
+          <div className="b">
+            <h2>Czego u&nbsp;nas nie zapłacicie.</h2>
+            <p>Ani przez pół roku, ani potem. Po pół roku płacicie tylko 50&nbsp;zł miesięcznie za cały salon.</p>
+          </div>
           <a className="btn" href="#termin">
             Wybierz termin
           </a>
         </div>
-        <div className="drukarka">
+        <div className="drukarka" ref={printerRef}>
           <div className="papier p1" ref={firstRef}>
-            <div className="glowa">
-              <LogoMark />
-              <b>TIMELLY</b>
-              <span>Białystok · zrobione tutaj</span>
-            </div>
-            <div className="k" />
-            <div className="tytul">TEGO NIE ZAPŁACICIE</div>
-            <div className="k" />
-            <Rows items={FREE} />
-            <div className="k" />
-            <div className="suma">
-              <span>
-                RAZEM
-                <br />
-                zawsze
-              </span>
-              <b>0,00 zł</b>
-            </div>
-          </div>
-          <div className="papier p2" ref={secondRef}>
             <div className="glowa">
               <LogoMark />
               <b>TIMELLY</b>
@@ -298,17 +287,37 @@ export default function Receipt() {
               </b>
             </div>
           </div>
+          <div className="papier p2" ref={secondRef}>
+            <div className="glowa">
+              <LogoMark />
+              <b>TIMELLY</b>
+              <span>Białystok · zrobione tutaj</span>
+            </div>
+            <div className="k" />
+            <div className="tytul">TEGO NIE ZAPŁACICIE</div>
+            <div className="k" />
+            <Rows items={FREE} />
+            <div className="k" />
+            <div className="suma">
+              <span>
+                RAZEM
+                <br />
+                zawsze
+              </span>
+              <b>0,00 zł</b>
+            </div>
+          </div>
           <div className="szczelina" />
           <a className="btn druk-btn" href="#termin">
             Wybierz termin
           </a>
         </div>
-        <button type="button" className="strzalka lewa" onClick={() => show(1)} aria-label="Paragon 1: czego nie zapłacicie">
+        <button type="button" className="strzalka lewa" onClick={() => show(1)} aria-label="Paragon 1: rachunek dla salonu">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m15 6-6 6 6 6" />
           </svg>
         </button>
-        <button type="button" className="strzalka prawa" onClick={() => show(2)} aria-label="Paragon 2: rachunek dla salonu">
+        <button type="button" className="strzalka prawa" onClick={() => show(2)} aria-label="Paragon 2: czego nie zapłacicie">
           <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
             <path d="m9 6 6 6-6 6" />
           </svg>

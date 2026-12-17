@@ -10,7 +10,7 @@ export function mountGalaxy(
     /** indeksy firm, których gwiazdy składają się za „Oni już są w Timelly” w pas Timelly */
     salons?: number[];
   },
-): { destroy(): void; setSolo(on: boolean): void; /** świt ekranu 4, malowany kawałkami */ prime(): void };
+): { destroy(): void; setSolo(on: boolean): void };
 
 /** Świt za „Tu jest miejsce na Twój salon.” (galaktyka.js): rysuje się w `host`, play() gra falę i przejście w świt. */
 export function mountDawn(

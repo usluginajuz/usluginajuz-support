@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { CONTACT_PHONE } from '../../lib/constants';
 import { FIRMS } from './firms';
 import { mountGalaxy } from './galaktyka/galaktyka.js';
-import { asset, Countdown, PHONE_SHOWN, reducedMotion, ringArc, ringTab, splitLeft, useSceneProgress, useSecondsLeft } from './shared';
+import { asset, Countdown, PHONE_SHOWN, reducedMotion, ringArc, ringTab, splitLeft, stopsOn, useSceneProgress, useSecondsLeft } from './shared';
 import './galaktyka/galaktyka.css';
 
 // ten sam próg co układ telefonu w promo.css i galaktyce
@@ -12,9 +12,79 @@ const RING_GONE = 0.55;
 // salony beauty: ich gwiazdy składają się za „Oni już są w Timelly” w pas Timelly (galaktyka.js, pas())
 const BEAUTY = ['Barber', 'Fryzjer', 'Solarium', 'Studio urody', 'Podologia'];
 const SALONS = FIRMS.flatMap((f, i) => (BEAUTY.includes(f.kind) ? [i] : []));
-// tempo sceny (useSceneProgress, ms na cały postęp 0..1): przejście ~1,2 s, a „Oni już są w Timelly” w przód ~3 s, bo gra
-// po kolei planetę, kamerę z gwiazdami, linie, czubek i podpis (promo.css, --p2); cofanie zawsze szybkie
-const PACE = (r: number, dir: number) => (dir > 0 && r > 1 / 3 - 1e-3 && r < 2 / 3 ? 9000 : 3600);
+// Przeskok (odmiana D): cel dalej niż sąsiedni etap (1 → 3, 4 → 1) albo przewija sama przeglądarka (Home, logo) nie gra etapów
+// pośrednich (planeta wpadała i wypadała w przyspieszeniu): scena gaśnie pod zasłoną (.zaslona w promo.css), pod nią staje od
+// razu w celu i zapala się już na nowym ekranie. Cała zasłona JUMP ms (szybsze przewinięcie: do 1,6× krócej), połowa na gaśnięcie
+const JUMP = 800;
+// „prawie na ekranie” liczy się jak na nim: dograne w 3/4 przejście do sąsiada i dalej do następnego gra zwykle, nie przeskokiem
+const NEAR = 0.25;
+let shown = NaN; // etap na scenie (postęp 0..1 jak STAGE); NaN do pierwszej klatki: po odświeżeniu scena staje w celu bez zasłony
+let held = -1; // postęp trzymany pod gasnącą zasłoną; -1 bez przeskoku
+let land = false; // zasłona zgasła: scena skacze do celu w jednej klatce (PACE)
+let scene: HTMLElement | null = null;
+let poke = () => {};
+const veil = (on: boolean, ms: number) => {
+  scene?.style.setProperty('--zt', `${Math.round(ms)}ms`);
+  scene?.classList.toggle('przeskok', on);
+};
+const jump = (k: number) => {
+  held = shown;
+  const ms = JUMP / Math.min(1.6, k);
+  veil(true, ms * 0.45);
+  setTimeout(() => {
+    held = -1;
+    land = true;
+    poke();
+    // dwie klatki: pętla sceny dojeżdża do celu w pierwszej, galaktyka rysuje go w drugiej
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      land = false;
+      veil(false, ms * 0.55);
+    }));
+  }, ms * 0.45);
+};
+
+// Prędkość przewijania (px/s z ostatnich 200 ms) → mnożnik tempa 1–4: dzisiejsze tempo to najwolniejsze, mocne machnięcie gra
+// do 4× szybciej. boost trzyma największy mnożnik od początku przejścia, więc w trakcie nie zwalnia, gdy palec już puścił
+let marks: [number, number][] = [];
+let boost = 1;
+const speed = () => {
+  const t = performance.now();
+  marks = [...marks.filter(([m]) => t - m < 200), [t, scrollY]];
+  const [t0, y0] = marks[0];
+  const v = t - t0 < 30 ? 0 : (Math.abs(scrollY - y0) / (t - t0)) * 1000;
+  return Math.min(4, Math.max(1, v / 1000));
+};
+
+// tempo sceny (useSceneProgress, ms na cały postęp 0..1): przejście ~1,2 s, a „Oni już są w Timelly” w przód ~2 s, bo gra
+// po kolei planetę, kamerę z gwiazdami, linie, czubek i podpis (promo.css, --p2). Szybsze przewijanie dzieli tempo przez boost,
+// poza pierwszym przejściem stoper → „10 minut”, które rusza samo w swoim tempie
+const PACE = (r: number, d: number) => {
+  if (land) return 1;
+  const ms = d > 0 && r > 1 / 3 - 1e-3 && r < 2 / 3 ? 5400 : 3600;
+  return Math.max(r, r + d) > 1 / 3 + 1e-3 ? ms / boost : ms;
+};
+
+// Etapy (stoper, „10 minut”, „Oni już są”, „Twój salon”) co STEP wysokości sceny przewinięcia (.stoper w promo.css: 80svh na
+// etap). Przewinięcie o ENTER za początek odcinka przełącza etap, a przejście dogrywa się samo na zegarze (PACE), niezależnie od
+// siły przewijania: strona nie staje i nie czeka. Cofnięcie wraca etap dopiero BACK przed progiem, żeby drgnięcie na progu nie
+// grało przejścia tam i z powrotem. Pierwszy próg jest blisko góry: małe przewinięcie otwiera „10 minut” jak okno Enklawy
+const STEP = 0.8;
+const ENTER = 0.08;
+const BACK = 0.05;
+let stage = 0;
+const STAGE = (r: number, user: boolean) => {
+  while (stage < 3 && r > stage * STEP + ENTER) stage++;
+  while (stage > 0 && r < (stage - 1) * STEP + ENTER - BACK) stage--;
+  const k = speed();
+  if (held >= 0) return held;
+  const gap = Math.abs(stage - 3 * shown);
+  if (!land && stopsOn() && gap > (user ? 1 + NEAR : 1e-3)) {
+    jump(k);
+    return held;
+  }
+  boost = gap < 1e-3 ? 1 : Math.max(boost, k);
+  return stage / 3;
+};
 
 // podpis Staśka pod „10 minut”: kreski pióra w kolejności pisania [ścieżka, opóźnienie ms, czas ms]; czas proporcjonalny do
 // długości kreski, między kreskami oderwanie pióra. Rysuje go promo.css (.podpis .reka), gdy ekran wjeżdża
@@ -46,7 +116,7 @@ function DialCounter() {
 }
 
 /**
- * Cztery ekrany jednej sceny, jak strony (useSceneStops(3) w Promo.tsx), na jednej galaktyce z gwiazdami firm, które już są
+ * Cztery ekrany jednej sceny (etapy STAGE), na jednej galaktyce z gwiazdami firm, które już są
  * w Timelly (galaktyka/galaktyka.js); gwiazdy mrugają na każdym ekranie.
  * 1. Logo Timelly jako stoper odlicza czas do końca roku, klawisz chodzi jak sekundnik.
  * 2. „Wystarczy nam nawet 10 minut”: znak rośnie i pierścień przelatuje za ekran, biała tarcza maleje w gwiazdę, która
@@ -75,8 +145,9 @@ export default function HeroCountdown() {
   const progress = useRef(0);
   const wake = useRef(() => {});
 
-  // postęp całej sceny (0..1 na trzy przejścia) dzieli się na trzy: --p, --p2, --p3 (tempo: PACE)
-  useSceneProgress(sectionRef, 3, (r) => {
+  // postęp całej sceny (0..1 na trzy przejścia, etapy: STAGE) dzieli się na trzy: --p, --p2, --p3 (tempo: PACE)
+  poke = useSceneProgress(sectionRef, STAGE, (r) => {
+    shown = r;
     const p = Math.min(1, 3 * r);
     const p2 = Math.min(1, Math.max(0, 3 * r - 1));
     const p3 = Math.max(0, 3 * r - 2);
@@ -84,13 +155,13 @@ export default function HeroCountdown() {
     if (p < RING_GONE) wake.current();
     // przewinięcie w dół wychodzi z trybu galaktyki: strona idzie dalej jak zwykle
     if (p > 0.01 && soloRef.current) setSolo(false);
-    // świt ekranu 4 maluje się kawałkami, gdy strona rusza do „Oni już są”
-    if (p2 > 0) galaxyRef.current?.prime();
     const style = sceneRef.current?.style;
     style?.setProperty('--p', p.toFixed(4));
     style?.setProperty('--p2', p2.toFixed(4));
     style?.setProperty('--p3', p3.toFixed(4));
     if (ukladRef.current) ukladRef.current.inert = p > 0.25;
+    // podpis Staśka rysuje się raz na wizytę: po pierwszym zejściu z „10 minut” stoi już podpisany (promo.css, .podpisany)
+    if (!(p > 0.8 && p2 < 0.2) && innerRef.current?.classList.contains('aktywny')) innerRef.current.classList.add('podpisany');
     layer(innerRef, p > 0.8 && p2 < 0.2);
     layer(s3Ref, p2 > 0.65 && p3 < 0.2);
     layer(s4Ref, p3 > 0.8);
@@ -160,7 +231,7 @@ export default function HeroCountdown() {
 
   return (
     <section className="wejscie stoper" ref={sectionRef}>
-      <div className={solo ? 'scena gx-solo' : 'scena'} ref={sceneRef} onClick={onSky}>
+      <div className={solo ? 'scena gx-solo' : 'scena'} ref={(el) => { sceneRef.current = scene = el; }} onClick={onSky}>
         <div className="tlo" ref={skyRef} />
         <i className="planeta" aria-hidden="true" />
         <i className="gwiazda" aria-hidden="true">
@@ -236,26 +307,21 @@ export default function HeroCountdown() {
           </a>
         </div>
         <div className="srodek s3" ref={s3Ref}>
-          {/* loga salonów płyną nad napisem (komputer); lista podwójna, żeby pętla nie miała szwu */}
+          {/* loga wszystkich firm krążą po pochylonej orbicie nad napisem: każda karta ma ten sam ruch, przesunięty o swoje miejsce (--i) */}
           <div className="loga" aria-hidden="true">
-            {[0, 4].map((shift) => {
-              const order = [...SALONS.slice(shift), ...SALONS.slice(0, shift)];
-              return (
-                <div className="tor" key={shift}>
-                  {[...order, ...order].map((i, k) => (
-                    <img
-                      key={k}
-                      className={k < order.length ? undefined : 'kopia'}
-                      src={asset(`l/${FIRMS[i].slug}.webp`)}
-                      alt=""
-                      width={160}
-                      height={160}
-                      decoding="async"
-                    />
-                  ))}
-                </div>
-              );
-            })}
+            <div className="orbita" style={{ '--n': FIRMS.length } as CSSProperties}>
+              {FIRMS.map((f, i) => (
+                <img
+                  key={f.slug}
+                  src={asset(`l/${f.slug}.webp`)}
+                  style={{ '--i': i } as CSSProperties}
+                  alt=""
+                  width={160}
+                  height={160}
+                  decoding="async"
+                />
+              ))}
+            </div>
           </div>
           <h2>Oni już są w&nbsp;Timelly.</h2>
           <p>
@@ -284,6 +350,23 @@ export default function HeroCountdown() {
           <a className="btn" href="#termin">
             Wybierz termin
           </a>
+          {/* pas logo na dole: lista podwójna, przesunięcie o połowę wraca do początku bez szwu */}
+          <div className="pas-log" aria-hidden="true">
+            <div className="tasma">
+              {[...FIRMS, ...FIRMS].map((f, k) => (
+                <img
+                  key={k}
+                  className={k < FIRMS.length ? undefined : 'kopia'}
+                  src={asset(`l/${f.slug}.webp`)}
+                  alt=""
+                  width={160}
+                  height={160}
+                  loading="lazy"
+                  decoding="async"
+                />
+              ))}
+            </div>
+          </div>
         </div>
         {solo ? (
           <button type="button" className="gx-wroc" ref={backRef} onClick={() => setSolo(false)}>
@@ -293,6 +376,8 @@ export default function HeroCountdown() {
             Wróć do strony
           </button>
         ) : null}
+        {/* zasłona przeskoku kilku etapów (jump) */}
+        <i className="zaslona" aria-hidden="true" />
         {/* znika przy pierwszym ruchu strony (--p) */}
         <div className="dalej" aria-hidden="true">
           <span>
