@@ -279,7 +279,7 @@ export default function HeroCountdown() {
           </a>
           <h2>Tu jest miejsce na Twój salon.</h2>
           <p>
-            Dołączcie do firm, które już nam zaufały.
+            Dołączcie do firm, które już nam zaufały. Na start pół roku za 0&nbsp;zł.
           </p>
           <a className="btn" href="#termin">
             Wybierz termin
