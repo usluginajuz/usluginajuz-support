@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react';
-import { Countdown, LogoMark, pad, PHONE_SHOWN, useSceneProgress, useSecondsLeft } from './shared';
+import { Countdown, LogoMark, pad, PHONE_SHOWN, stopsOn, useSceneProgress, useSecondsLeft } from './shared';
 
 type Item = { name: string; note?: string };
 
@@ -33,6 +33,10 @@ const ITEMS: Item[] = [
 
 const WEEKDAYS = ['nd', 'pon', 'wt', 'śr', 'czw', 'pt', 'sob'];
 
+// fazy rachunku na komputerze: [--q, ile ms scena na niej stoi, zanim sama pójdzie dalej]; telefon liczy swoje w Receipt.
+// Na wydrukowanym paragonie 1 tylko mgnienie: dłuższy postój czytał się jak koniec i ludzie przewijali dalej, zanim się oderwał
+const WIDE: [number, number][] = [[0, 0], [0.78, 300], [2.8, 0]];
+
 
 /** Data i godzina „wydruku”; useSecondsLeft tylko po to, żeby godzina szła. */
 function PrintedAt() {
@@ -60,8 +64,10 @@ function Rows({ items }: { items: Item[] }) {
 }
 
 /**
- * Jedna drukarka, dwa paragony. Przewinięcie o ekran drukuje pierwszy („czego nie zapłacicie”), następne odrywa kartkę,
- * która odjeżdża (na szerokim ekranie zostaje obok drukarki), a drukarka drukuje drugi: każda funkcja po 0,00 zł.
+ * Jedna drukarka, dwa paragony. Gdy rachunek wjedzie na ekran, sam drukuje się pierwszy („czego nie zapłacicie”), po chwili kartka
+ * sama się odrywa i odjeżdża (na szerokim ekranie zostaje obok drukarki), a drukarka drukuje drugi: każda funkcja po 0,00 zł.
+ * Strona w tym czasie przewija się swobodnie. Gdy oderwany paragon 1 nie zostaje obok drukarki (telefon, wąskie okno), po
+ * wydruku strzałki po bokach przełączają paragony.
  */
 export default function Receipt() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -69,18 +75,58 @@ export default function Receipt() {
   const firstRef = useRef<HTMLDivElement>(null);
   const secondRef = useRef<HTMLDivElement>(null);
 
-  // Przystanki rachunku co ekran, w --q (ruch paragonów, rozpiska w promo.css przy .rachunek .p1): tekst z głową paragonu 1 (0),
-  // paragon 1 wydrukowany (0,78), paragon 2 wydrukowany (2,8). Na telefonie przed ostatnim jeszcze jeden: paragon 1 odjechał,
-  // a napis „Do tego wszystko…” stoi w całości nad drukującym się paragonem 2 (inaczej mignąłby tylko w trakcie przejścia).
-  // Ile przystanków, mówi też STOPS w Promo.tsx i wysokość .rachunek w promo.css
-  const stops = useRef([0, 0.78, 2.8]);
-  // r: o ile ekranów sekcja minęła górę okna; postęp sceny = --q / 2,8, w tempie całość w 2,8 s (paragon 1 ok. 0,8 s)
+  // Rachunek drukuje się sam, gdy prawie cały wjedzie na ekran, we własnym tempie: przewijanie go nie przyspiesza ani nie
+  // zatrzymuje (strona nie staje: blokada na 4–7 s przeszkadzała, 16.12.2026). Fazy w --q (ruch paragonów, rozpiska w promo.css przy
+  // .rachunek .p1): głowa paragonu 1 (0), paragon 1 wydrukowany (0,78), paragon 2 wydrukowany (2,8). Na telefonie tekst stoi
+  // nad drukarką, więc są jeszcze dwie: paragon 1 tuż pod nagłówkiem „Czego u nas nie zapłacicie.” (inaczej kartka zasłoniłaby
+  // go po sekundzie) i napis „Do tego wszystko…” w całości nad drukującym się paragonem 2 (inaczej mignąłby w przejściu). Na
+  // każdej fazie poza ostatnią scena stoi chwilę do przeczytania. Raz wydrukowane zostają: powrót w górę niczego nie powtarza.
+  const stops = useRef(WIDE);
+  const phase = useRef(0); // 0: jeszcze nie grał; potem numer fazy, do której scena idzie
+  const timer = useRef(0);
+  const next = () => {
+    timer.current = 0;
+    if (phase.current < stops.current.length - 1) {
+      // z wydrukowanego paragonu 1: szarpnięcie przy oderwaniu (promo.css, .rwie), zanim odjedzie
+      if (stops.current[phase.current][0] === 0.78) {
+        sceneRef.current?.classList.remove('rwie');
+        void sceneRef.current?.offsetWidth;
+        sceneRef.current?.classList.add('rwie');
+      }
+      phase.current++;
+      replay();
+    }
+  };
+  // r: o ile ekranów sekcja minęła górę okna (od 0 do 1 scena stoi cała na ekranie, od 1 do 2 wjeżdża na nią następna sekcja).
+  // Druk rusza, gdy wjeżdżający rachunek zakryje prawie całą ścianę firm. Strona minęła go, zanim się dodrukował (kotwica,
+  // szybki zjazd), albo przeglądarka bez tempa scen: od razu oba wydrukowane. Postęp sceny = --q / 2,8, w tempie całość w 2,8 s
   const shape = useCallback((r: number) => {
     const q = stops.current;
-    const i = Math.min(q.length - 2, Math.max(0, Math.floor(r)));
-    return (q[i] + (q[i + 1] - q[i]) * (r - i)) / 2.8;
+    if (r > 2 || (!stopsOn() && r > -0.01)) phase.current = q.length - 1;
+    else if (!phase.current && r > -0.1) phase.current = 1;
+    return q[Math.min(phase.current, q.length - 1)][0] / 2.8;
   }, []);
-  useSceneProgress(sectionRef, shape, (p) => sceneRef.current?.style.setProperty('--q', (2.8 * p).toFixed(4)), 2800);
+  const replay = useSceneProgress(
+    sectionRef,
+    shape,
+    (p) => {
+      sceneRef.current?.style.setProperty('--q', (2.8 * p).toFixed(4));
+      const q = stops.current;
+      const i = Math.min(phase.current, q.length - 1);
+      if (i === 0 || Math.abs(p - q[i][0] / 2.8) > 1e-6) return;
+      if (i === q.length - 1) sceneRef.current?.classList.add('karuzela'); // oba wydrukowane: strzałki (promo.css)
+      else timer.current ||= window.setTimeout(next, q[i][1]); // faza dograna: po chwili na przeczytanie następna
+    },
+    2800,
+  );
+  useEffect(() => () => clearTimeout(timer.current), []);
+  // strzałki po wydruku: który paragon widać (klasy na scenie, ruch w promo.css); .ruch dopiero od pierwszego kliknięcia,
+  // żeby paragon 1, który odjechał w górę, przeszedł na swoje miejsce z boku bez przejazdu przez ekran
+  const show = (n: 1 | 2) => {
+    const scene = sceneRef.current;
+    scene?.classList.add('ruch');
+    scene?.classList.toggle('pokaz-1', n === 1);
+  };
 
   useEffect(() => {
     const first = firstRef.current;
@@ -88,6 +134,14 @@ export default function Receipt() {
     const scene = sceneRef.current;
     const text = scene?.querySelector<HTMLElement>('.tekst');
     if (!first || !second || !scene || !text) return;
+    // telefon i komputer mają inne listy faz: przy przejściu (obrót tabletu, zwężenie okna) scena zostaje tam, gdzie była,
+    // a nie na fazie o tym samym numerze (zagrany rachunek nie może się cofnąć i drukować od nowa)
+    const setStops = (next: [number, number][]) => {
+      const was = stops.current[Math.min(phase.current, stops.current.length - 1)][0];
+      if (phase.current && next.length !== stops.current.length) phase.current = next.findIndex(([q]) => q >= was - 1e-6);
+      stops.current = next;
+      replay();
+    };
     const measure = () => {
       const h1 = first.offsetHeight;
       const h2 = second.offsetHeight;
@@ -128,7 +182,8 @@ export default function Receipt() {
         // „Do tego wszystko…”, ledwie ten się zapali. H to 100svh, więc nie skacze, gdy Safari chowa pasek adresu
         const s2 = H <= 600 ? 1.3 : 1;
         scene.style.setProperty('--s2', String(s2));
-        scene.style.setProperty('--qa', Math.max(0.12, (0.78 * (room(text.querySelector('.a p')) - head)) / (h1 - head)).toFixed(3));
+        const qa = Math.max(0.12, (0.78 * (room(text.querySelector('.a p')) - head)) / (h1 - head));
+        scene.style.setProperty('--qa', qa.toFixed(3));
         const qb = s2 + ((2.8 - s2) * room(text.querySelector('.b p'))) / h2;
         scene.style.setProperty('--qb', qb.toFixed(3));
         // tekst .b zapala się dopiero, gdy dół odjeżdżającego paragonu 1 minie górę tekstu: dół jedzie liniowo od -18 px
@@ -138,11 +193,18 @@ export default function Receipt() {
         const f = (H - bottom * sk + dip * sk - textTop) / (-(fy + 18) * sk);
         const qb0 = Math.max(1.06, 0.91 + 0.39 * f);
         scene.style.setProperty('--qb0', qb0.toFixed(3));
-        // przystanek z napisem „Do tego wszystko…”: napis już w pełni (10 · (q − qb0) ≥ 1), paragon 2 jeszcze go nie gasi
-        // (8 · (qb − q) ≥ 1); gdzie takiego miejsca nie ma, w połowie między zapaleniem a zgaszeniem
-        stops.current = [0, 0.78, qb - 0.125 >= qb0 + 0.1 ? qb - 0.125 : (qb0 + qb) / 2, 2.8];
+        // nagłówek gaśnie przy 8 · (qa − q) < 1, więc paragon 1 staje przy qa − 0,125. Faza z napisem „Do tego wszystko…”: napis
+        // już w pełni (10 · (q − qb0) ≥ 1), paragon 2 jeszcze go nie gasi (8 · (qb − q) ≥ 1); gdzie takiego miejsca nie ma,
+        // w połowie między zapaleniem a zgaszeniem
+        setStops([
+          [0, 0],
+          [Math.max(0, qa - 0.125), 600],
+          [0.78, 300],
+          [qb - 0.125 >= qb0 + 0.1 ? qb - 0.125 : (qb0 + qb) / 2, 700],
+          [2.8, 0],
+        ]);
       } else {
-        stops.current = [0, 0.78, 2.8];
+        setStops(WIDE);
         scene.style.removeProperty('--s2');
         scene.style.removeProperty('--qa');
         scene.style.removeProperty('--qb');
@@ -241,6 +303,16 @@ export default function Receipt() {
             Wybierz termin
           </a>
         </div>
+        <button type="button" className="strzalka lewa" onClick={() => show(1)} aria-label="Paragon 1: czego nie zapłacicie">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m15 6-6 6 6 6" />
+          </svg>
+        </button>
+        <button type="button" className="strzalka prawa" onClick={() => show(2)} aria-label="Paragon 2: rachunek dla salonu">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="m9 6 6 6-6 6" />
+          </svg>
+        </button>
       </div>
     </section>
   );

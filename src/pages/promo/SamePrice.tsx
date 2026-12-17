@@ -266,8 +266,8 @@ export default function SamePrice() {
           </p>
           <h3 data-odsl="gora">Widzicie, kto przestał przychodzić.</h3>
           <p data-odsl="gora">
-            Karta klienta zna jego zwykły rytm wizyt. Gdy przerwa jest ponad dwa razy dłuższa niż zwykle, karta to pokazuje,
-            a&nbsp;obok macie SMS, telefon i&nbsp;„Umów wizytę”. Ktoś, kto bywa raz na kwartał, nie wypadnie po miesiącu.
+            Karta klienta zna jego zwykły rytm wizyt. Gdy przerwa jest ponad dwa razy dłuższa niż zwykle, widzicie to od razu
+            i&nbsp;możecie się odezwać, zanim klient na dobre pójdzie gdzie indziej.
           </p>
           <Wycinek cel=".cena-tor" ostatnia="cena-pasek" className="cena-klient">
             <ClientCard />

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import Footer from '../../components/Footer';
 import StoreButtons from '../../components/StoreButtons';
 import AppPreview from './AppPreview';
-import FirmsWall from './FirmsWall';
 import HeroCountdown from './HeroCountdown';
 import MeetingForm from './MeetingForm';
 import Questions from './Questions';
@@ -15,18 +14,15 @@ import './promo.css';
 
 /**
  * timelly.pl do końca 2026: oferta dla salonów beauty pod reklamę „pół roku za 0 zł”.
- * Kolejność: stoper z odliczaniem → ściana salonów, które już są w Timelly → dwa paragony z drukarki (czego nie zapłacicie, funkcje po 0 zł) →
+ * Kolejność: stoper z odliczaniem, „10 minut”, salony, które już są w Timelly (pas Timelly w galaktyce) i miejsce na Wasz salon → dwa paragony z drukarki (czego nie zapłacicie, funkcje po 0 zł) →
  * podgląd apki (rezerwacja, kalendarz, zlecenia) → dwa ekrany z apki „w tej samej cenie” → funkcje dołożone na prośbę firm →
  * przeniesienie danych → zapis na spotkanie → pytania. 1.01.2027 wraca sam landing dla klientów.
  */
-// Przystanki rachunku: tekst, paragon 1, (telefon: napis „Do tego wszystko…”,) paragon 2. Ta sama granica 820 px co
-// w Receipt.tsx (przystanki w --q) i w promo.css (wysokość .rachunek)
-const STOPS = () => (matchMedia('(max-width: 820px)').matches ? 6 : 5);
-
 export default function Promo() {
   const [scrolled, setScrolled] = useState(false);
-  // stoper → „10 minut” → ściana firm → rachunek (STOPS); dalej strona przewija się swobodnie
-  useSceneStops(STOPS);
+  // stoper → „10 minut” → „Oni już są w Timelly” → „Tu jest miejsce na Twój salon” jak strony (jedna scena, HeroCountdown.tsx);
+  // dalej strona przewija się swobodnie, rachunek drukuje się sam bez zatrzymywania strony (Receipt.tsx)
+  useSceneStops(3);
   const curtainRef = useRef<HTMLDivElement>(null);
   useCurtainJump(curtainRef);
 
@@ -69,15 +65,21 @@ export default function Promo() {
         <div className="kurtyna" ref={curtainRef} aria-hidden="true" />
         <main>
           <HeroCountdown />
-          <FirmsWall />
           <Receipt />
           {/* „Tak to działa” staje dołem przy krawędzi ekranu, a „W tej samej cenie” wjeżdża na nie jak karta */}
           <div className="podglad-wjazd">
             <AppPreview />
           </div>
-          <SamePrice />
-          <Requests />
-          <Steps />
+          {/* każda z tych trzech staje dołem przy krawędzi ekranu, a następna wjeżdża na nią jak karta */}
+          <div className="karta-wjazd">
+            <SamePrice />
+          </div>
+          <div className="karta-wjazd">
+            <Requests />
+          </div>
+          <div className="karta-wjazd">
+            <Steps />
+          </div>
           <MeetingForm />
           <Questions />
         </main>

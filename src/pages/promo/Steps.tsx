@@ -34,7 +34,7 @@ export default function Steps() {
       <ol className="kroki" data-odsl="kroki">
         <li>
           <span className="kiedy">Do 31 grudnia</span>
-          <p>Umawiacie spotkanie. Wpadam do salonu, także w&nbsp;styczniu, i&nbsp;pokazuję całe Timelly.</p>
+          <p>Umawiacie spotkanie. Wpadam do salonu i&nbsp;pokazuję całe Timelly.</p>
           <span className="zostalo">
             Zostało <Countdown />
           </span>

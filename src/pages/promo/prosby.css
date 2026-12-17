@@ -1,7 +1,7 @@
 /* ── „Prosicie. Dokładamy.” (Requests.tsx): ciemna karta między „W tej samej cenie” a przejściem z innego systemu ── */
 /* ujemny margines: zaokrąglone rogi odsłaniają jasną sekcję nad kartą (bez niego pod rogami byłoby ciemne tło strony) */
 .promo .prosby {
-  position: relative; z-index: 5; margin-top: -32px; border-radius: 32px 32px 0 0; color: #fff;
+  position: relative; z-index: 5; border-radius: 32px 32px 0 0; box-shadow: 0 -16px 48px #0006; color: #fff;
   background: radial-gradient(70% 45% at 80% 0%, #1d2052, #12143a 45%, var(--noc) 85%);
   padding: clamp(56px, 7.2vw, 104px) max(20px, 6vw) clamp(56px, 5.6vw, 80px);
 }

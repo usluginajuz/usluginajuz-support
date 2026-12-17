@@ -1,13 +1,16 @@
 // Galaktyka za stoperem: prawdziwe zdjęcie M31 z teleskopu GALEX (NASA/JPL-Caltech; źródło i warunki użycia w ZRODLO.md obok),
-// przebarwione na kolory marki, plus proceduralne gwiazdy pierwszego planu. Firmy to gwiazdy bez podpisów; spokojnymi falami
-// rozświetla się kilka naraz, część z nazwą. Na komputerze z myszą gwiazdę firmy można zbadać: najechanie pokazuje celownik
-// i kartę firmy, kliknięcie ją przypina. Płótna generowane raz; ruch to wyłącznie transform i opacity w CSS.
+// przebarwione na kolory marki, plus proceduralne gwiazdy pierwszego planu. Firmy to gwiazdy bez podpisów w pasie galaktyki
+// („Pas Timelly”); spokojnymi falami rozświetla się kilka naraz, część z nazwą. Na komputerze z myszą najechanie odkrywa
+// gwiazdę: celownik na niej, a kafelek w wolnym rogu pokazuje firmę i licznik „ZNALEZIONO nn/22”. Płótna generowane raz;
+// ruch to wyłącznie transform i opacity w CSS. Za „10 minut” z dolnego ramienia pasa wychodzi planeta (promo.css, .planeta).
+// Ta sama galaktyka gra też ekrany 3 i 4 (pas()): za „Oni już są w Timelly” gwiazdy salonów zjeżdżają w luźny znak Timelly
+// z gwiazd z pustym miejscem na 23 u podstawy czubka, a za „Tu jest miejsce na Twój salon” kamera dojeżdża do niego i galaktyka różowieje.
 // Niespodzianka dla ciekawskich: kto zbada wszystkie gwiazdy, temu galaktyka gra finał (świt, trasa wyprawy, gwiazda 23
 // z odnośnikiem do formularza). Stan tylko w pamięci: odświeżenie strony zaczyna od zera.
 // opts: firms = [{ name, slug, kind, city }], logo(slug) → adres logo, photo(plik) → adres zdjęcia (public/promo/m31/),
 // avoid() → prostokąty do ominięcia (nieobowiązkowe). Montuje ją HeroCountdown.tsx; typy w galaktyka.d.ts.
 // setSolo(true): tryb samej galaktyki na telefonie (strona chowa tekst i tarczę): każda firma dostaje swoją gwiazdę,
-// stuknięcie pokazuje kartę jak najechanie myszą, a podpisy i karty nie omijają już tekstu ani tarczy.
+// stuknięcie odkrywa ją jak najechanie myszą, a podpisy nie omijają już tekstu ani tarczy.
 
 const PHONE_QUERY = '(max-width: 820px)';
 const MOUSE_QUERY = '(hover: hover) and (pointer: fine)';
@@ -30,12 +33,7 @@ const WAVES = {
 };
 const HIT = 11; // promień pola trafienia myszą: sama kropka ma 3 px
 const HIT_TOUCH = 24; // palcem w trybie samej galaktyki
-const MOVED = 0.02; // od tego --p scena już jedzie: karta i nasłuchy myszy znikają
-const LINE = 44; // od gwiazdy do karty obok niej: celownik (13 px), przerwa i nitka
-// największa karta firmy (najdłuższa branża z miastem) z zaokrągleniem w górę, bez linijki „ZBADANO” (karta z nią ma
-// ~93 px): świadomie, żeby rozstawienie gwiazd zostało jak przed niespodzianką; wyższa karta w ciasnym miejscu schodzi
-// w aim() do wersji nad/pod gwiazdą albo mniejszej
-const CARD = [300, 80];
+const MOVED = 0.02; // od tego --p scena już jedzie: kafelek i nasłuchy myszy znikają
 
 // Kolory marki od najciemniejszej do najjaśniejszej części zdjęcia
 const STOPS = [[0, [0x23, 0x26, 0x57]], [0.25, [0x5d, 0x94, 0xd0]], [0.5, [0x73, 0xa8, 0xdc]],
@@ -55,11 +53,26 @@ const FIN = { fala: 600, swit: 1300, rys: 1500, n23: 3500, gas: 4400, koniec: 65
 // cap: ile gwiazd firm, places: ile z nich musi mieć miejsce na podpis. Na komputerze każda firma ma swoją gwiazdę;
 // na telefonie kilka miejsc, które firmy po kolei odwiedzają. gap: najmniejszy odstęp kropek, far: gwiazd jednej fali.
 const CLASSES = {
-  desktop: { img: 'm31-duzy.webp', photoK: 3.2, tilt: -6, disk: 38, photoA: 0.6, farDensity: 1500, near: 50, twinkles: 14, budget: 11.5e6,
+  desktop: { img: 'm31-duzy.webp', photoK: 3.2, tilt: -6, disk: 35, photoA: 0.6, farDensity: 1500, near: 50, twinkles: 14, budget: 11.5e6,
     font: 12, lineH: 16, edge: 16, textGap: 36, ring: 40, drift: [14, 7], cap: Infinity, places: Infinity, gap: 64, far: 260 },
   phone: { img: 'm31-maly.webp', photoK: 4.2, tilt: -30, disk: 62, photoA: 0.45, farDensity: 3200, near: 18, twinkles: 5, budget: 2.9e6,
-    font: 11, lineH: 14, edge: 10, textGap: 28, ring: 20, drift: [6, 3], cap: 8, places: 3, gap: 48, far: 120 },
+    font: 11, lineH: 14, edge: 10, textGap: 28, ring: 20, drift: [6, 3], cap: 9, places: 3, gap: 48, far: 120 },
 };
+
+// Trasa wyprawy z finału niespodzianki dla świtu na ścianie firm (mountDawn): kto zbadał wszystkie gwiazdy, temu świt
+// rysuje ją jeszcze raz. Punkty [u, v] względem jądra, w średnicach tarczy (obie galaktyki mają zdjęcie w tej samej skali);
+// spisane w finale i przy każdym rozstawieniu z badaniem, bo po wyjściu z trybu samej galaktyki gwiazdy nie mają już firm
+let expedition = null;
+// „Planeta 10 minut”: przewinięcie pierwszego ekranu przybliża kamerę do jądra galaktyki pod stoperem (na środek ekranu)
+// i warstwy o ZOOM (bliższe bardziej); biała tarcza stopera maleje w gwiazdę, z której wyrasta planeta z napisem (promo.css). Galaktyka nie odjeżdża
+// i nie wraca: zostaje przybliżona za „10 minut”, a świt na ścianie firm (mountDawn) pokazuje ją w tym samym miejscu i skali
+// (hero: jądro względem środka ekranu w średnicach tarczy)
+const ZOOM = { disk: 0.7, far: 0.4, near: 1.1 };
+let hero = null;
+// Pas Timelly (pas()): obrót kamery za „Oni już są w Timelly” w stopniach i punkt dolnego ramienia pasa, z którego za „10 minut”
+// wychodzi planeta (u wzdłuż osi dysku, -1 = koniec ramienia)
+const TILT3 = -6;
+const PLANET_U = -0.55;
 
 function mulberry32(seed) {
   return () => {
@@ -185,29 +198,27 @@ export function mountGalaxy(host, opts = {}) {
   root.setAttribute('data-galaktyka', '');
   root.setAttribute('aria-hidden', 'true');
   host.appendChild(root);
-  // celownik i karta nad .uklad: tekst strony nigdy nie rysuje się po karcie
+  // celownik i kafelek odkryć nad .uklad: tekst strony nigdy nie rysuje się po kafelku
   const probe = document.createElement('div');
   probe.className = 'gx-sonda';
   probe.setAttribute('aria-hidden', 'true');
   probe.hidden = true;
-  probe.innerHTML = '<i class="gx-cel"></i><i class="gx-nic"></i><div class="gx-karta"><div><small></small><b></b><span></span><small class="gx-licz"></small><i class="gx-puenta"></i></div></div>';
+  probe.innerHTML = '<i class="gx-cel"></i><div class="gx-karta"><img alt="" width="42" height="42" hidden><div><small></small><b></b><span></span><small class="gx-licz"></small></div></div>';
   scene.appendChild(probe);
   const pr = {
     cel: probe.querySelector('.gx-cel'),
-    nic: probe.querySelector('.gx-nic'),
     karta: probe.querySelector('.gx-karta'),
-    logo: null, // <img> dopiero przy pierwszej karcie, żeby na stronie nie wisiał obrazek bez adresu
+    logo: probe.querySelector('img'), // adres dopiero przy pierwszej firmie na kafelku
     tag: probe.querySelector('small'),
     name: probe.querySelector('b'),
     meta: probe.querySelector('span'),
     licz: probe.querySelector('.gx-licz'),
-    puenta: probe.querySelector('.gx-puenta'),
   };
   const pad = (k) => String(k).padStart(2, '0');
 
   let el = {};
   let cls = null;
-  let explore = false; // komputer z myszą albo tryb samej galaktyki: badanie gwiazd, legenda i fale do czterech gwiazd
+  let explore = false; // komputer z myszą albo tryb samej galaktyki: badanie gwiazd, kafelek odkryć i fale do czterech gwiazd
   let solo = false; // tryb samej galaktyki (telefon): tekst i tarcza schowane
   let geo = null;
   let widths = []; // per firma: { w, two: { w, text } | null }
@@ -225,12 +236,10 @@ export function mountGalaxy(host, opts = {}) {
   let recent = []; // nazwy z ostatnich fal: w nowej rundzie idą na koniec
   let lastWave = []; // nazwy z ostatniej fali z nazwami: ta sama firma nigdy dwa razy pod rząd
   let waveNo = 0;
-  let legendGone = false;
   let listening = false;
-  let hovered = null;
-  let pinned = null;
-  let aimed = null; // gwiazda na karcie
-  let card = null; // prostokąt karty w układzie sceny
+  let aimed = null; // gwiazda pod celownikiem
+  let shown = -1; // firma na kafelku (-1: wstęp albo puenta finału)
+  let card = null; // prostokąt kafelka w układzie sceny
   let moveRaf = 0;
   let lastXY = null;
   const found = []; // zbadane firmy w kolejności odkrywania (trasa wyprawy); przeżywa przebudowę, ginie z odświeżeniem
@@ -241,11 +250,15 @@ export function mountGalaxy(host, opts = {}) {
   let box23 = null; // jej prostokąt w układzie sceny
   let shown23 = false;
   let job = null; // przygotowanie finału (świt, miejsce gwiazdy 23) dla bieżącego układu: generator, prep()
-  let bare = false; // po finale nie ma miejsca ani na gwiazdę 23, ani na legendę: puenta idzie na kartę
   let photo = null; // szare zdjęcie: z niego świt
   const pick = Math.random; // fale za każdą wizytą w innej kolejności; rozstawienie gwiazd ma stałe ziarno
+  let cover = null; // rozmiar płócien gwiazd w px CSS (od -MARGIN): kamera ekranów 3 i 4 nie może wyjść poza nie
+  let belt = null; // gwiazdy pasa Timelly: [{ s, q, name }] albo null (bez miejsca na pas)
+  let primed = false; // świt ekranu 4 malowany w tym układzie płócien
 
   const progress = () => parseFloat(scene.style.getPropertyValue('--p')) || 0;
+  const progress2 = () => parseFloat(scene.style.getPropertyValue('--p2')) || 0;
+  const progress3 = () => parseFloat(scene.style.getPropertyValue('--p3')) || 0;
 
   // Prostokąt względem sceny z offsetów: pomija transformy (wejście tekstu, skala tarczy), więc pomiar w trakcie
   // animacji wejścia jest dokładny. Host (.tlo) leży w scenie w (0, 0).
@@ -259,6 +272,25 @@ export function mountGalaxy(host, opts = {}) {
     return { x, y, w: node.offsetWidth, h: node.offsetHeight };
   }
 
+  // Prostokąt samej treści (litery i przyciski), nie pudełka: akapit i rząd przycisków zajmują całą kolumnę aż do tarczy,
+  // a treść kończy się dużo wcześniej; gwiazdy omijały całe puste pole przy tarczy. Brzegi treści względem brzegu pudełka
+  // z getBoundingClientRect (przesunięcie z animacji wejścia się znosi), położenie pudełka z offRect
+  function ink(node) {
+    const box = offRect(node);
+    const b = node.getBoundingClientRect();
+    let [x0, x1] = [Infinity, -Infinity];
+    const add = (r) => r.width && ([x0, x1] = [Math.min(x0, r.left), Math.max(x1, r.right)]);
+    const range = document.createRange();
+    const walk = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+    for (let t; (t = walk.nextNode()); ) {
+      if (!t.textContent.trim()) continue;
+      range.selectNodeContents(t);
+      [...range.getClientRects()].forEach(add);
+    }
+    node.querySelectorAll('.btn').forEach((n) => add(n.getBoundingClientRect()));
+    return x1 > x0 ? { ...box, x: box.x + x0 - b.left, w: Math.min(box.w, x1 - x0) } : box;
+  }
+
   // Położenie stopera, tekstu i przeszkód zawsze z DOM: układ zmienia się z szerokością okna i fontami.
   // Tylko przy budowie i zmianie rozmiaru; liczniki czasu liczą potem na zapamiętanych liczbach.
   function measure() {
@@ -267,7 +299,7 @@ export function mountGalaxy(host, opts = {}) {
     const d = offRect(dial);
     const hint = scene.querySelector('.dalej span');
     const bar = document.querySelector('.pasek');
-    const texts = [...scene.querySelectorAll('.tresc > *')].map(offRect).filter((r) => r.w > 0);
+    const texts = [...scene.querySelectorAll('.tresc > *')].filter((n) => n.offsetWidth > 0).map(ink);
     const box = uklad ? offRect(uklad) : null;
     const hb = host.getBoundingClientRect();
     return {
@@ -283,7 +315,7 @@ export function mountGalaxy(host, opts = {}) {
       avoid: (opts.avoid?.() || []).map((r) => ({ x: r.left - hb.left, y: r.top - hb.top, w: r.width, h: r.height })),
       uklad: box,
       top: bar ? bar.offsetHeight : 64,
-      legend: null,
+      card: null,
     };
   }
 
@@ -291,16 +323,35 @@ export function mountGalaxy(host, opts = {}) {
     const g = measure();
     if (!g || !el.photo) return;
     geo = g;
-    root.style.setProperty('--cx', g.cx + 'px');
     if (reduce && g.uklad) root.style.height = g.h + 'px';
-    root.style.setProperty('--cy', g.cy + 'px');
+    // kamera przesuwa jądro (środek stopera) na środek ekranu (--gx-kam)
+    const [tx, ty] = [g.cx, g.cy];
+    root.style.setProperty('--tx', tx + 'px');
+    root.style.setProperty('--ty', ty + 'px');
+    scene.style.setProperty('--gx-kam-x', (g.w / 2 - tx).toFixed(1) + 'px');
+    scene.style.setProperty('--gx-kam-y', (g.h / 2 - ty).toFixed(1) + 'px');
+    hero = { ox: (g.cx - tx) / g.D, oy: (g.cy - ty) / g.D, z: 1 + ZOOM.disk };
+    // planeta „10 minut” wychodzi z dolnego ramienia pasa (promo.css, .planeta): ten punkt względem jądra, tak daleko na
+    // ramieniu, jak się da, żeby w przybliżeniu kamery (e = .2….4, gdy planeta rośnie) został na ekranie
+    const a = (cls.disk * Math.PI) / 180;
+    const R = g.D * cls.photoK * 0.425;
+    let u = PLANET_U;
+    const onScreen = (e) => {
+      const z = 1 + ZOOM.disk * e;
+      const x = g.w / 2 + (tx - g.w / 2) * (1 - e) + u * R * Math.cos(a) * z;
+      const y = g.h / 2 + (ty - g.h / 2) * (1 - e) - u * R * Math.sin(a) * z;
+      return x > 40 && x < g.w - 40 && y > g.top + 40 && y < g.h - 60;
+    };
+    while (u < -0.15 && !(onScreen(0.2) && onScreen(0.4))) u += 0.05;
+    scene.style.setProperty('--gx-pl-x', (u * R * Math.cos(a)).toFixed(1) + 'px');
+    scene.style.setProperty('--gx-pl-y', (-u * R * Math.sin(a)).toFixed(1) + 'px');
     // proporcje z samego zdjęcia: zimne płótna po finale są zwolnione (0×0)
     if (photo) {
       const pw = g.D * cls.photoK;
       const ph = (pw * photo.naturalHeight) / photo.naturalWidth;
       Object.assign(el.photo.style, { width: pw + 'px', height: ph + 'px', left: g.cx - pw / 2 + 'px', top: g.cy - ph / 2 + 'px' });
     }
-    Object.assign(el.bulge.style, { width: g.D * 3.2 + 'px', height: g.D * 1.5 + 'px', left: g.cx - g.D * 1.6 + 'px', top: g.cy - g.D * 0.75 + 'px' });
+    for (const b of el.bulges) Object.assign(b.style, { width: g.D * 3.2 + 'px', height: g.D * 1.5 + 'px', left: g.cx - g.D * 1.6 + 'px', top: g.cy - g.D * 0.75 + 'px' });
     // Na komputerze tekst to jeden blok, na telefonie nagłówek i opis leżą nad i pod stoperem: osobne przyciemnienia
     let zones = g.texts;
     if (!phoneMq.matches && zones.length) {
@@ -315,9 +366,9 @@ export function mountGalaxy(host, opts = {}) {
       .join(',');
   }
 
-  // Wolne pole dla podpisu (z zapasem na dryf warstwy): z dala od krawędzi, paska, podpowiedzi, tekstu, tarczy, legendy
-  // i opts.avoid(). Tuż przy przycisku, pasku albo podpowiedzi podpis czytałby się jak ich dopisek.
-  function isFree(b) {
+  // Wolne pole dla podpisu (z zapasem na dryf warstwy): z dala od krawędzi, paska, podpowiedzi, tekstu, tarczy, kafelka
+  // odkryć i opts.avoid(). Tuż przy przycisku, pasku albo podpowiedzi podpis czytałby się jak ich dopisek.
+  function isFree(b, tg = cls.textGap) {
     const g = geo;
     const [dx, dy] = cls.drift;
     const x0 = b.x0 - dx;
@@ -327,8 +378,8 @@ export function mountGalaxy(host, opts = {}) {
     if (x0 < cls.edge || x1 > g.w - cls.edge || y0 < g.top + 14 || y1 > g.h - cls.edge) return false;
     const hits = (r, m, mx = m) => x0 < r.x + r.w + mx && x1 > r.x - mx && y0 < r.y + r.h + m && y1 > r.y - m;
     // obok tekstu dwa razy dalej: podpis na wysokości linii opisu czytałby się jak jej ciąg dalszy
-    if (g.texts.some((r) => hits(r, cls.textGap, 2 * cls.textGap)) || (g.hint && hits(g.hint, 20)) || g.avoid.some((r) => hits(r, 10))) return false;
-    if (g.legend && hits(g.legend, 12)) return false;
+    if (g.texts.some((r) => hits(r, tg, 2 * tg)) || (g.hint && hits(g.hint, 20)) || g.avoid.some((r) => hits(r, 10))) return false;
+    if (g.card && hits(g.card, 12)) return false;
     const nx = Math.max(x0, Math.min(g.cx, x1));
     const ny = Math.max(y0, Math.min(g.cy, y1));
     return g.solo || Math.hypot(nx - g.cx, ny - g.cy) >= g.D * RING + cls.ring;
@@ -353,33 +404,70 @@ export function mountGalaxy(host, opts = {}) {
     return null;
   }
 
-  // Legenda w wolnym rogu: uczy, że gwiazdy da się badać. Bez czystego miejsca jej nie ma.
-  function placeLegend() {
-    const p = el.legend;
-    if (!p) return;
-    p.hidden = false;
-    const w = p.offsetWidth;
-    const h = p.offsetHeight;
-    const [dx, dy] = cls.drift;
-    // rogi od dołu; w rogu kilka wysokości, bo gwiazda pod literami pisma maszynowego wygląda jak brud.
-    // Odstęp od krawędzi 32 px: isFree liczy zapas na dryf, choć sama legenda nie dryfuje
-    for (const [x, y0, step] of [[geo.w - 32 - w, geo.h - 24 - h, -12], [32, geo.h - 24 - h, -12], [geo.w - 32 - w, geo.top + 24, 12]]) {
-      for (let y = y0, k = 0; k < 5; k++, y += step) {
-        const b = { x0: x, x1: x + w, y0: y, y1: y + h };
-        if (isFree(b) && !dots.some((d) => d.x > x - dx - 4 && d.x < x + w + dx + 4 && d.y > y - dy - 4 && d.y < y + h + dy + 4)) {
-          p.style.translate = `${x}px ${y}px`;
-          geo.legend = { x, y, w, h };
-          return;
-        }
-      }
-    }
-    p.hidden = true;
+  const plural = (n, [one, few, many]) => (n === 1 ? one : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? few : many);
+  const replay = (node, c) => {
+    node.classList.remove(c);
+    void node.offsetWidth;
+    node.classList.add(c);
+  };
+
+  // Kafelek odkryć: firma i, a bez niej wstęp (przed finałem) albo puenta finału; na dole zawsze licznik „ZNALEZIONO”.
+  // Wysokość stała (nazwa w jednej linii, logo nie wystaje poza tekst), więc kafelek nie skacze przy zmianie firmy
+  function fillCard(i) {
+    shown = i;
+    const n = firms.length;
+    const f = firms[i];
+    pr.logo.hidden = !f || !opts.logo;
+    if (f && opts.logo) pr.logo.src = opts.logo(f.slug);
+    pr.tag.textContent = f ? `OBIEKT ${pad(i + 1)}/${n} · W TIMELLY` : 'M31 · ANDROMEDA · PAS TIMELLY';
+    pr.name.textContent = f ? f.name : finale ? `Jest miejsce na ${n + 1}.` : `${n} ${plural(n, ['firma', 'firmy', 'firm'])} w Timelly`;
+    pr.meta.textContent = f
+      ? [f.kind, f.city].filter(Boolean).join(' · ')
+      : finale ? `Wszystkie ${n} ${plural(n, ['gwiazda', 'gwiazdy', 'gwiazd'])} odkryte`
+      : solo ? 'Dotknij gwiazdy, by ją odkryć' : 'Najedź na gwiazdę, by ją odkryć';
+    pr.licz.innerHTML = `ZNALEZIONO <b>${pad(found.length)}</b>/${n}`;
   }
 
-  // Miejsca gwiazd: najpierw na dysku galaktyki (firma czyta się jako gwiazda w galaktyce), potem w reszcie wolnego nieba;
-  // z kilkunastu dobrych miejsc najdalsze od postawionych gwiazd (rozrzut bez siatki i tłoku w rogu). Podpisy różnych
-  // gwiazd mogą na siebie zachodzić, bo fala zapala naraz tylko te, które się nie stykają; kropka nie staje jednak na
-  // cudzym podpisie. Gdy niebo się kończy, odstęp kropek maleje.
+  // Kafelek w stałym, wolnym rogu: na komputerze prawy dolny (pas galaktyki biegnie z lewego dołu w prawą górę), potem lewy
+  // dolny i prawy górny, nad podpowiedzią „przewiń”, gdy trzeba; w trybie samej galaktyki na całą szerokość nad przyciskiem
+  // „Wróć”. Przed rozstawieniem gwiazd: te omijają go (isFree, g.card). Bez czystego miejsca kafelka nie ma, celownik zostaje
+  function placeCard() {
+    card = null;
+    if (!explore) return;
+    const g = geo;
+    fillCard(shown);
+    const was = probe.hidden;
+    probe.hidden = false;
+    pr.karta.hidden = false;
+    pr.karta.style.width = (g.solo ? Math.min(400, g.w - 32) : 300) + 'px';
+    const w = pr.karta.offsetWidth;
+    const h = pr.karta.offsetHeight;
+    probe.hidden = was;
+    const fromDial = (b) => Math.hypot(Math.max(b.x0, Math.min(g.cx, b.x1)) - g.cx, Math.max(b.y0, Math.min(g.cy, b.y1)) - g.cy);
+    const ok = (b) =>
+      b.x0 >= cls.edge && b.x1 <= g.w - cls.edge && b.y0 >= g.top + 8 && b.y1 <= g.h - cls.edge &&
+      ![...g.texts, ...(g.hint ? [g.hint] : []), ...g.avoid].some((r) => overlap(b, toBox(r), 16)) &&
+      (g.solo || fromDial(b) >= g.D * (RING + 0.056) + 8); // poza orbitą uchwytu stopera
+    const floor = Math.min(g.h - 24, ...g.avoid.map((r) => r.y - 20));
+    const lift = g.hint ? g.hint.y - 12 : floor;
+    const spots = g.solo
+      ? [[(g.w - w) / 2, floor - h], [(g.w - w) / 2, g.top + 12]]
+      : [[g.w - 32 - w, floor - h], [g.w - 32 - w, lift - h], [32, floor - h], [32, lift - h], [g.w - 32 - w, g.top + 24]];
+    for (const [x, y] of spots) {
+      const b = { x0: x, x1: x + w, y0: y, y1: y + h };
+      if (!ok(b)) continue;
+      pr.karta.style.translate = `${x}px ${y}px`;
+      card = b;
+      g.card = { x, y, w, h };
+      break;
+    }
+    pr.karta.hidden = !card;
+  }
+
+  // Miejsca gwiazd: w pasie galaktyki (firma czyta się jako gwiazda w Andromedzie), potem w reszcie wolnego nieba; z kilkunastu
+  // dobrych miejsc najdalsze od postawionych gwiazd (rozrzut bez siatki i tłoku w rogu). Podpisy różnych gwiazd mogą na siebie
+  // zachodzić, bo fala zapala naraz tylko te, które się nie stykają; kropka nie staje jednak na cudzym podpisie. Gdy miejsca
+  // brakuje, odstęp kropek maleje.
   function place() {
     stopFlares();
     closeProbe();
@@ -388,23 +476,29 @@ export function mountGalaxy(host, opts = {}) {
     recent = [];
     lastWave = [];
     const g = geo;
-    placeLegend();
+    placeCard();
     const rand = mulberry32(SEED + 3);
-    const R = g.D * cls.photoK * 0.45;
+    // pas: elipsa wzdłuż dysku na zdjęciu, na komputerze półosie ~1,36 i ~0,41 średnicy tarczy
+    const R = g.D * cls.photoK * 0.425;
     const a = (cls.disk * Math.PI) / 180;
     const ax = Math.cos(a) * R;
     const ay = Math.sin(a) * R;
     const disk = () => {
-      const u = rand() * 2 - 1;
-      const v = (rand() * 2 - 1) * 0.28;
+      let u;
+      let v;
+      do [u, v] = [rand() * 2 - 1, rand() * 2 - 1];
+      while (u * u + v * v > 1);
+      v *= 0.3;
       return [g.cx + u * ax + v * ay, g.cy - u * ay + v * ax];
     };
     const sky = () => [rand() * g.w, rand() * g.h];
     const reserved = [];
-    // w trybie samej galaktyki gwiazdy firm trzymają się pasa galaktyki: niebo dopiero, gdy na pasie zabraknie miejsca
-    const pools = g.solo ? [[disk], [sky]] : [[disk, sky]];
-    const find = (test) => {
-      for (const pool of pools) for (const gap of [cls.gap, cls.gap * 0.75, cls.gap * 0.5]) {
+    // przy badaniu (mysz, tryb samej galaktyki) każda próba (podpis w jednej linii, w dwóch, sama kropka) najpierw w pasie;
+    // niebo dopiero, gdy w pasie zabraknie miejsca przy każdym odstępie. Bez badania pas i niebo na zmianę
+    const pools = explore ? [[disk], [sky]] : [[disk, sky]];
+    const find = (...tests) => {
+      // przy badaniu w pasie jeszcze gęściej (22 px na komputerze): w wąskim oknie tarcza i tekst zabierają większość pasa
+      for (const pool of pools) for (const test of tests) for (const gap of [1, 0.75, 0.5, ...(explore ? [0.35] : [])].map((k) => k * cls.gap)) {
         for (const sample of pool) {
           let best = null;
           // najdalsze z 16 miejsc (rozrzut); w trybie samej galaktyki pierwsze wolne, bo najdalsze uciekały na końce pasa
@@ -422,40 +516,73 @@ export function mountGalaxy(host, opts = {}) {
       }
       return null;
     };
-    // z myszą gwiazda stoi tam, gdzie największa karta zmieści się obok niej w każdym położeniu dryfu warstwy. Gdy w ciasnym
-    // oknie (900×600) takiego miejsca brak, gwiazda staje bez tej pewności: nazwa dalej świeci w falach, a karta schodzi
-    // w aim() do wersji nad/pod gwiazdą, mniejszej, samej nazwy albo do samego celownika
-    // w trybie samej galaktyki (telefon) karta obok gwiazdy mieści się tylko przy krawędzi ekranu: tam staje nad albo pod nią
-    const roomy = (x, y) => !explore || g.solo || cardBox(x, y, CARD[0], CARD[1], cls.drift);
-    const dot = (x, y) => isFree({ x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5 }) && {};
-    const dotOnly = (x, y) => roomy(x, y) && dot(x, y);
+    const dot = (x, y) => isFree({ x0: x - 5, x1: x + 5, y0: y - 5, y1: y + 5 }, 12) && {};
     const add = (best, firm) => {
       if (best.spot.box) reserved.push(best.spot.box);
       stars.push({ x: best.x, y: best.y, firm, spots: new Map(best.spot.box ? [[firm, best.spot]] : []), dim: 0, until: 0 });
     };
+    // n miejsc na kropki równo po pasie: z ~900 wolnych punktów pasa kolejno ten najdalszy od już postawionych gwiazd;
+    // gdy w pasie zostają tylko miejsca bliżej niż ~1/3 odstępu, dalej niebo. Kropka nie staje na zarezerwowanym podpisie
+    const spread = (n) => {
+      const out = [];
+      const cand = [];
+      for (const [sample, far] of n > 0 ? [[disk, 0], [sky, 1]] : []) {
+        for (let i = 0, k = 0; i < 3000 && k < 900; i++) {
+          const [x, y] = sample();
+          if (reserved.some((b) => x > b.x0 - 4 && x < b.x1 + 4 && y > b.y0 - 4 && y < b.y1 + 4) || !dot(x, y)) continue;
+          cand.push({ x, y, far, d: Math.min(Infinity, ...stars.map((s) => Math.hypot(s.x - x, s.y - y))) });
+          k++;
+        }
+      }
+      const min = cls.gap * 0.35;
+      while (out.length < n) {
+        let best = null;
+        for (const c of cand) if (!c.far && c.d >= min && (!best || c.d > best.d)) best = c;
+        if (!best) for (const c of cand) if (c.d >= min && (!best || c.d > best.d)) best = c;
+        if (!best) break;
+        out.push([best.x, best.y]);
+        for (const c of cand) c.d = Math.min(c.d, Math.hypot(c.x - best.x, c.y - best.y));
+      }
+      return out;
+    };
+    const blank = ([x, y]) => ({ x, y, firm: undefined, spots: new Map(), dim: 0, until: 0 });
     // najdłuższe nazwy stawiamy pierwsze: na telefonie w ich miejscach zmieści się potem każda krótsza
     const order = firms.map((_, i) => i).sort((p, q) => widths[q].w - widths[p].w);
-    const left = [];
-    for (const i of order) {
-      // dwie linie tylko tam, gdzie jedna nie mieści się nigdzie
-      const best = stars.length < cls.places && (find((x, y) => roomy(x, y) && spotFor(x, y, i, undefined, 1)) || find((x, y) => roomy(x, y) && spotFor(x, y, i)) || (explore && find((x, y) => spotFor(x, y, i))));
-      if (best) add(best, i);
-      else left.push(i);
-    }
     if (phoneMq.matches && !explore) {
-      while (stars.length < cls.cap) {
-        const best = find(dotOnly);
-        if (!best) break;
-        add(best);
+      // telefon: kilka miejsc z podpisem (dwie linie tylko tam, gdzie jedna nie mieści się nigdzie), reszta to kropki
+      for (const i of order) {
+        if (stars.length >= cls.places) break;
+        const best = find((x, y) => spotFor(x, y, i, undefined, 1)) || find((x, y) => spotFor(x, y, i));
+        if (best) add(best, i);
       }
+      stars.push(...spread(cls.cap - stars.length).map(blank));
       // telefon: nazwy nie mają stałych gwiazd, każda gwiazda zna miejsca na wszystkie nazwy, które się przy niej mieszczą
       for (const s of stars) s.spots = new Map(firms.map((_, i) => [i, spotFor(s.x, s.y, i, s)]).filter(([, sp]) => sp));
     } else {
-      // firma bez miejsca na podpis i tak ma swoją gwiazdę: świeci bez nazwy i daje się zbadać myszą
-      for (const i of left) {
-        const best = find(dotOnly) || find(dot);
-        if (best) add(best, i);
+      // Każda firma ma swoją gwiazdę, równo po całym pasie (spread), a nazwa trafia tam, gdzie się mieści; firma bez
+      // miejsca na podpis świeci bez nazwy i daje się odkryć (nazwę pokazuje kafelek). Wcześniej najpierw szukaliśmy
+      // miejsca na podpis i gwiazdy zbijały się w kupki tam, gdzie było go dużo (17.12)
+      stars.push(...spread(firms.length).map(blank));
+      const open = shuffle(stars, rand);
+      for (const i of order) {
+        let hit = null;
+        for (const lines of [1, 2]) {
+          for (const s of open) {
+            const spot = spotFor(s.x, s.y, i, s, lines);
+            if (spot) {
+              hit = [s, spot];
+              break;
+            }
+          }
+          if (hit) break;
+        }
+        const [s, spot] = hit || [open[0], null];
+        if (!s) break;
+        open.splice(open.indexOf(s), 1);
+        s.firm = i;
+        if (spot) s.spots.set(i, spot);
       }
+      stars = stars.filter((s) => s.firm !== undefined);
     }
     el.firms.replaceChildren(
       ...stars.map((s) => {
@@ -469,15 +596,187 @@ export function mountGalaxy(host, opts = {}) {
     );
     root.dataset.firms = stars.length;
     root.dataset.named = new Set(stars.flatMap((s) => [...s.spots.keys()])).size;
-    // nowe rozstawienie w trakcie finału albo po nim: od razu stan końcowy na nowych miejscach (miejsce gwiazdy 23 od nowa),
-    // a karta z puentą, zamknięta wyżej przez closeProbe(), wraca na nowym miejscu
+    pas();
+    // nowe rozstawienie w trakcie finału albo po nim: od razu stan końcowy na nowych miejscach (miejsce gwiazdy 23 od nowa)
     if (finale && explore) {
+      route();
       job = null;
       endState();
-      if (bare) pinLast();
     }
     syncFlares();
     syncProbe();
+  }
+
+  // Pas Timelly za „Oni już są w Timelly” (--p2 w promo.css, ~3 s po kolei): gwiazdy salonów zjeżdżają (--f) w luźny znak
+  // Timelly z gwiazd jak logo (shared.tsx LogoMark): pierścień otwarty u góry, u podstawy klawisza puste miejsce, w którym staje
+  // księżyc (biała tarcza stopera, promo.css .gwiazda) jako gwiazda 23 (strzałka Mateusza, 17.12). Linie łączą się po kolei od
+  // drugiego końca aż do 23 (--l), potem od 23 zapala się czubek jak miecz świetlny i migocze jak słaby prąd (.gx-prad, --kl),
+  // na końcu gwiazda czubka (.gx-czubek, --kz) i podpis „PAS TIMELLY” w środku (.gx-pas-podpis). Kamera (.gx-fly) obraca się
+  // lekko (TILT3) i przybliża wokół jądra. Miejsca liczymy na ekranie (z dala od napisu .s3) i odwracamy przez kamerę do układu
+  // gwiazd. Za „Tu jest miejsce” (--p3 → --g) kamera dojeżdża z 23 do kropki „OBIEKT 23” nad napisem .s4. Bez miejsca zostaje napis.
+  function pas() {
+    belt = null;
+    el.pas?.remove();
+    const g = geo;
+    const s3 = scene.querySelector('.s3');
+    const done = (on) => {
+      scene.toggleAttribute('data-bez-pasa', !on);
+      for (const v of ['--c3r', '--c3k', '--c4x', '--c4y', '--c4k']) if (!on) root.style.removeProperty(v);
+    };
+    if (reduce || !s3 || !cover || stars.length < 4) return done(false);
+    const rand = mulberry32(SEED + 13);
+    const phone = phoneMq.matches;
+    // kształt w promieniach pierścienia: 0. to miejsce 23 przy 44° (od godziny 12 zgodnie z zegarem), dalej salony nierówno do
+    // 350°, ostatni salon to czubek klawisza, prawie promieniście od 23
+    const ringN = Math.min(8, stars.length - 1);
+    const step = (350 - 44) / ringN;
+    const at = (deg, r) => [r * Math.sin((deg * Math.PI) / 180), -r * Math.cos((deg * Math.PI) / 180)];
+    const a23 = 44 + (rand() - 0.5) * step * 0.3;
+    const shape = [at(a23, 0.86 + rand() * 0.28)];
+    for (let i = 1; i <= ringN; i++) shape.push(at(44 + i * step + (rand() - 0.5) * step * 0.45, 0.86 + rand() * 0.28));
+    shape.push(at(a23 - 5 + (rand() - 0.5) * 6, 1.62));
+    const n = shape.length - 1; // miejsca salonów (bez 23)
+    const salons = (opts.salons || []).filter((i) => firms[i]);
+    // nazwy przy gwiazdach tylko na komputerze (na telefonie salony wymienia napis); bez miejsca na nie pas bez nazw
+    let nameW = phone ? 0 : Math.max(0, ...salons.map((i) => widths[i]?.w || 0));
+    // loga nad napisem płyną (offRect), więc liczy się ich pole, a nie treść
+    const texts = [...s3.children].filter((c) => c.offsetWidth).map((c) => toBox(c.classList.contains('loga') ? offRect(c) : ink(c)));
+    const edge = phone ? 12 : 24;
+    const fits = (x0, y0, R) => {
+      // księżyc z „23” nad nim
+      const z = [x0 + shape[0][0] * R, y0 + shape[0][1] * R];
+      const boxes = [{ x0: z[0] - 16, x1: z[0] + 16, y0: z[1] - 38, y1: z[1] + 16 }];
+      for (let j = 1; j <= n; j++) {
+        const x = x0 + shape[j][0] * R;
+        const y = y0 + shape[j][1] * R;
+        boxes.push({ x0: x - 8, x1: x + 8, y0: y - 8, y1: y + 8 });
+        if (nameW) boxes.push(shape[j][0] >= 0 ? { x0: x + 10, x1: x + 16 + nameW, y0: y - 9, y1: y + 9 } : { x0: x - 16 - nameW, x1: x - 10, y0: y - 9, y1: y + 9 });
+      }
+      return boxes.every((b) => b.x0 >= edge && b.x1 <= g.w - edge && b.y0 >= g.top + 12 && b.y1 <= g.h - 16 && !texts.some((t) => overlap(b, t, 28)));
+    };
+    // środek pierścienia możliwie blisko ulubionego miejsca: na komputerze prawa część nad pasem, na telefonie nad napisem
+    const textTop = texts.length ? Math.min(...texts.map((t) => t.y0)) : g.h;
+    const pref = phone ? [g.w / 2, g.top + (textTop - g.top) * 0.5] : [g.w * 0.66, g.top + (g.h - g.top) * 0.42];
+    const grid = [];
+    for (let y = g.top; y < g.h; y += 12) for (let x = 0; x < g.w; x += 12) grid.push([x, y, Math.hypot(x - pref[0], y - pref[1])]);
+    grid.sort((a, b) => a[2] - b[2]);
+    let O = null;
+    let R = 0;
+    for (const w of nameW ? [nameW, 0] : [0]) {
+      nameW = w;
+      for (R = Math.min(phone ? g.w * 0.3 : 170, phone ? 130 : g.h * 0.2); R >= (phone ? 50 : 70) && !O; R -= 6) O = grid.find(([x, y]) => fits(x, y, R)) || null;
+      if (O) break;
+    }
+    if (!O) return done(false);
+    R += 6;
+    const Z = [O[0] + shape[0][0] * R, O[1] + shape[0][1] * R]; // miejsce 23 na ekranie
+    // kamera: obrót TILT3 i skala k wokół jądra c, przesunięcie t; back: ekran → układ gwiazd
+    const c = [g.cx, g.cy];
+    const th = (TILT3 * Math.PI) / 180;
+    const [cs, sn] = [Math.cos(th), Math.sin(th)];
+    const back = ([x, y], k, t = [0, 0]) => {
+      const dx = (x - c[0] - t[0]) / k;
+      const dy = (y - c[1] - t[1]) / k;
+      return [c[0] + dx * cs + dy * sn, c[1] - dx * sn + dy * cs];
+    };
+    // rogi ekranu muszą zostać na płótnach gwiazd (z zapasem na ich dryf), inaczej w rogu widać czarny klin
+    const covered = (k, t) =>
+      [[0, 0], [g.w, 0], [0, g.h], [g.w, g.h]].every((v) => {
+        const [x, y] = back(v, k, t);
+        return x > -MARGIN + 16 && x < cover.w - MARGIN - 16 && y > -MARGIN + 16 && y < cover.h - MARGIN - 16;
+      });
+    let k3 = 1.08;
+    while (k3 < 2 && !covered(k3)) k3 += 0.02;
+    const qs = shape.map(([u, v]) => back([O[0] + u * R, O[1] + v * R], k3)); // qs[0]: miejsce 23
+    // gwiazdy salonów do najbliższych miejsc, a gdy ich brakuje (telefon: gwiazdy bez stałych firm), dowolne
+    const pool = [...stars];
+    const isSalon = (s) => salons.includes(s.firm);
+    belt = qs.slice(1).map((q) => {
+      const cands = pool.some(isSalon) ? pool.filter(isSalon) : pool;
+      const s = cands.reduce((a, b) => (Math.hypot(b.x - q[0], b.y - q[1]) < Math.hypot(a.x - q[0], a.y - q[1]) ? b : a));
+      pool.splice(pool.indexOf(s), 1);
+      return { s, q, name: isSalon(s) ? firms[s.firm].name : '' };
+    });
+    const rest = salons.filter((i) => !belt.some((b) => b.s.firm === i));
+    for (const b of belt) if (!b.name && rest.length) b.name = firms[rest.shift()].name;
+    belt.forEach(({ s, q, name }, j) => {
+      s.pas = true;
+      s.el.classList.add('gx-w-pasie');
+      s.el.style.setProperty('--bx', (q[0] - s.x).toFixed(1) + 'px');
+      s.el.style.setProperty('--by', (q[1] - s.y).toFixed(1) + 'px');
+      s.el.style.setProperty('--j', (0.75 + rand() * 0.6).toFixed(2)); // różne jasności jak w gwiazdozbiorze
+      s.el.appendChild(document.createElement('i')).className = 'gx-blask';
+      if (nameW && name) {
+        const label = s.el.appendChild(document.createElement('i'));
+        label.className = 'gx-nazwa';
+        label.dataset.side = shape[j + 1][0] >= 0 ? 'r' : 'l';
+        label.appendChild(document.createElement('span')).textContent = name;
+      }
+    });
+    belt[n - 1].s.el.classList.add('gx-czubek');
+    const px = (v) => v.toFixed(1) + 'px';
+    // linie pierścienia rysują się po kolei (--l) od drugiego końca do 23, z przerwą przy każdej gwieździe (przy 23 poza jej
+    // pierścieniem)
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', 'gx-pas-linie');
+    svg.style.setProperty('--n', ringN);
+    const seg = (a, b, i, gb) => {
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < gb + 10) return;
+      const [ux, uy] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      const p = svg.appendChild(document.createElementNS(NS, 'path'));
+      p.setAttribute('d', `M${(a[0] + 6 * ux).toFixed(1)} ${(a[1] + 6 * uy).toFixed(1)}L${(b[0] - gb * ux).toFixed(1)} ${(b[1] - gb * uy).toFixed(1)}`);
+      p.style.setProperty('--len', (L - 6 - gb).toFixed(1) + 'px');
+      p.style.setProperty('--i', i);
+    };
+    for (let j = ringN; j >= 1; j--) seg(qs[j], qs[j - 1], ringN - j, j === 1 ? 17 : 6);
+    el.firms.prepend(svg);
+    el.pas = svg;
+    // czubek: od pierścienia 23 do gwiazdy czubka, pod gwiazdami
+    const [a, b] = [qs[0], qs[n]];
+    const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const beam = document.createElement('i');
+    beam.className = 'gx-prad';
+    Object.assign(beam.style, {
+      left: px(a[0] + ((b[0] - a[0]) * 17) / L),
+      top: px(a[1] + ((b[1] - a[1]) * 17) / L),
+      width: px(Math.max(0, L - 23)),
+      rotate: ((Math.atan2(b[1] - a[1], b[0] - a[0]) * 180) / Math.PI).toFixed(1) + 'deg',
+    });
+    svg.after(beam);
+    // „PAS TIMELLY” w pustym środku pierścienia, jeśli mieści się między gwiazdami i nie wchodzi na napis
+    const cap = el.firms.appendChild(document.createElement('i'));
+    cap.className = 'gx-nazwa gx-pas-podpis';
+    const cw = cap.appendChild(Object.assign(document.createElement('span'), { textContent: 'PAS TIMELLY' })).offsetWidth;
+    if (cw / 2 + 12 > R * 0.86 - 8 || texts.some((t) => overlap({ x0: O[0] - cw / 2, x1: O[0] + cw / 2, y0: O[1] - 8, y1: O[1] + 8 }, t, 12))) cap.remove();
+    else [cap.style.left, cap.style.top] = back(O, k3).map(px);
+    // ekran 4: miejsce 23 dojeżdża do kropki „OBIEKT 23” (T4) z przybliżeniem m, ile się da bez wyjścia poza płótna
+    const dotEl = scene.querySelector('.s4 .obiekt i');
+    let m = 1;
+    let t4 = [0, 0];
+    if (dotEl) {
+      const r = offRect(dotEl);
+      const T4 = [r.x + r.w / 2, r.y + r.h / 2];
+      for (m = 1.6; m > 1.05; m -= 0.1) {
+        t4 = [T4[0] - c[0] - m * (Z[0] - c[0]), T4[1] - c[1] - m * (Z[1] - c[1])];
+        if (covered(k3 * m, t4)) break;
+      }
+      if (m <= 1.05) [m, t4] = [1, [T4[0] - Z[0], T4[1] - Z[1]]];
+    }
+    root.style.setProperty('--c3r', TILT3 + 'deg');
+    root.style.setProperty('--c3k', k3.toFixed(3));
+    root.style.setProperty('--c4x', px(t4[0]));
+    root.style.setProperty('--c4y', px(t4[1]));
+    root.style.setProperty('--c4k', (k3 * m).toFixed(3));
+    // księżyc (promo.css .gwiazda) idzie tą samą drogą co miejsce 23: d3 = miejsce względem jądra
+    scene.style.setProperty('--d3x', px(Z[0] - c[0]));
+    scene.style.setProperty('--d3y', px(Z[1] - c[1]));
+    scene.style.setProperty('--t4x', px(t4[0]));
+    scene.style.setProperty('--t4y', px(t4[1]));
+    scene.style.setProperty('--m4', m.toFixed(3));
+    root.dataset.pas = `${n}@${Math.round(O[0])},${Math.round(O[1])} R${R} k${k3.toFixed(2)} m${m.toFixed(1)}${cap.isConnected ? ' +podpis' : ''}`;
+    done(true);
   }
 
   function later(ms, fn) {
@@ -488,7 +787,7 @@ export function mountGalaxy(host, opts = {}) {
     timers.add(t);
   }
 
-  // podpis gwiazdy (układ .gx-near) pod kartą albo pod gwiazdą 23 (układ sceny); zapas na dryf warstwy
+  // podpis gwiazdy (układ .gx-near) pod kafelkiem albo pod gwiazdą 23 (układ sceny); zapas na dryf warstwy
   const underCard = (b) => [card, box23].some((r) => r && overlap(b, r, cls.drift[0] + 8, cls.drift[1] + 8));
 
   function light(s, spot) {
@@ -505,7 +804,10 @@ export function mountGalaxy(host, opts = {}) {
   // stykają się z innymi widocznymi, nie stoją w jednym rzędzie i nie wchodzą pod kartę.
   function wave() {
     const waves = explore ? WAVES.mouse : WAVES.calm;
-    const [n, k] = waves[waveNo++ % waves.length];
+    const [n, k0] = waves[waveNo++ % waves.length];
+    const k = progress() > MOVED ? 0 : k0; // dalej niż pierwszy ekran: same gwiazdy, bez nazw
+    // za „Oni już są w Timelly” mrugają tylko gwiazdy pasa (reszta zgasła)
+    const pool = belt && progress2() > 0.01 ? belt.map((b) => b.s) : stars;
     const now = performance.now();
     const shown = stars.filter((s) => s.until > now);
     const picked = [];
@@ -526,14 +828,14 @@ export function mountGalaxy(host, opts = {}) {
     for (let q = 0; picked.length < k && q < queue.length; q++) {
       const i = queue[q];
       if (lastWave.includes(i)) continue;
-      const options = stars.filter((s) => s.spots.has(i) && free(s) && clean(s.spots.get(i).box));
+      const options = pool.filter((s) => s.spots.has(i) && free(s) && clean(s.spots.get(i).box));
       if (!options.length) continue;
       const s = options[Math.floor(pick() * options.length)];
       picked.push({ s, spot: s.spots.get(i), firm: i });
       queue.splice(q--, 1);
     }
     while (picked.length < n) {
-      const options = stars.filter(free);
+      const options = pool.filter(free);
       if (!options.length) break;
       picked.push({ s: options[Math.floor(pick() * options.length)], spot: null });
     }
@@ -574,9 +876,10 @@ export function mountGalaxy(host, opts = {}) {
     }
   }
 
-  // Fale tylko na samej górze sceny, na ekranie i w widocznej karcie; bez ruchu gwiazdy stoją
+  // Fale na każdym ekranie sceny (zbadane i wybrane gwiazdy dalej mrugają), na ekranie i w widocznej karcie; bez ruchu
+  // gwiazdy stoją
   function syncFlares() {
-    const on = running && !reduce && stars.length > 0 && progress() <= 0 && !playing;
+    const on = running && !reduce && stars.length > 0 && !playing;
     if (on && !tickTimer) tickTimer = setTimeout(wave, 1800);
     else if (!on && tickTimer) stopFlares();
   }
@@ -593,161 +896,66 @@ export function mountGalaxy(host, opts = {}) {
     return best;
   }
 
-  // Karta po tej stronie gwiazdy, gdzie jest miejsce: nigdy na tekście, przycisku, podpowiedzi, pastylce ani białej tarczy
-  // z licznikiem, najlepiej też z dala od pierścienia stopera; bez takiego miejsca null. drift: karta ma pasować przy
-  // gwieździe przesuniętej o ±dx, ±dy, więc sprawdzamy pudełko poszerzone o dryf. far: dodatkowo wprost nad albo pod
-  // gwiazdą, przesunięta w bok do okna; tylko przy otwieraniu karty, bo rozstawienie gwiazd ma zostać jak było.
-  // line: odstęp od gwiazdy do karty obok niej (sama nazwa bez nitki stoi bliżej)
-  function cardBox(X, Y, cw, ch, [dx, dy] = [0, 0], far = false, line = LINE) {
-    const g = geo;
-    const fromDial = (b) => Math.hypot(Math.max(b.x0, Math.min(g.cx, b.x1)) - g.cx, Math.max(b.y0, Math.min(g.cy, b.y1)) - g.cy);
-    const must = (b) =>
-      b.x0 >= cls.edge && b.x1 <= g.w - cls.edge && b.y0 >= g.top + 8 && b.y1 <= g.h - cls.edge && (g.solo || fromDial(b) >= g.D * 0.3) &&
-      ![...g.texts, ...(g.hint ? [g.hint] : []), ...g.avoid].some((r) => overlap(b, toBox(r), 12));
-    const calm = (b) => g.solo || fromDial(b) >= g.D * RING + 8;
-    const list = [];
-    for (const side of X < g.w / 2 ? ['r', 'l'] : ['l', 'r']) {
-      // obok gwiazdy na jej wysokości, a gdy tam ciasno, pod nią albo nad nią (nitka idzie wtedy ukośnie)
-      for (const [gap, y0] of [[line, Y - ch / 2], [line, Y - 18], [line, Y + 18 - ch], [24, Y + 22], [24, Y - 22 - ch]]) {
-        const x0 = side === 'r' ? X + gap : X - gap - cw;
-        list.push({ side, x0, x1: x0 + cw, y0, y1: y0 + ch });
-      }
-    }
-    if (far) {
-      for (const y0 of [Y - 30 - ch, Y + 30]) {
-        for (const k of [0.5, 0.15, 0.85]) {
-          const x0 = Math.max(cls.edge, Math.min(X - k * cw, g.w - cls.edge - cw));
-          list.push({ side: x0 + cw / 2 < X ? 'l' : 'r', x0, x1: x0 + cw, y0, y1: y0 + ch });
-        }
-      }
-    }
-    const ok = (b, test) => test({ x0: b.x0 - dx, x1: b.x1 + dx, y0: b.y0 - dy, y1: b.y1 + dy });
-    return list.find((b) => ok(b, must) && ok(b, calm)) || list.find((b) => ok(b, must)) || null;
-  }
-
+  // Celownik na gwieździe, a jej firma na kafelku (nowa firma wjeżdża na kafelek od nowa)
   function aim(s) {
     if (s === aimed) return;
     aimed?.el.classList.remove('gx-aim');
     aimed = s;
-    // dryf warstwy stoi, póki karta jest otwarta: celownik nie zjeżdża z gwiazdy
+    // dryf warstwy stoi, póki celownik jest na gwieździe: nie zjeżdża z niej
     root.classList.toggle('gx-hold', !!s);
-    if (!s) {
-      probe.hidden = true;
-      card = null;
-      return;
-    }
+    probe.classList.toggle('gx-celuje', !!s);
+    if (!s) return;
     s.el.classList.add('gx-aim');
-    // zbadana jest każda gwiazda, na której stanął celownik, także w oknie bez miejsca na kartę
-    if (!found.includes(s.firm)) {
-      found.push(s.firm);
-      s.el.classList.add('gx-done');
-    }
-    const f = firms[s.firm];
-    pr.tag.textContent = `OBIEKT ${pad(s.firm + 1)}/${firms.length} · W TIMELLY`;
-    pr.name.textContent = f.name;
-    pr.meta.textContent = [f.kind, f.city].filter(Boolean).join(' · ');
-    pr.licz.textContent = `ZBADANO ${pad(found.length)}/${firms.length}`;
-    pr.name.dataset.n = `${pad(found.length)}/${firms.length}`; // najmniejsza karta: licznik w linii z nazwą
-    pr.puenta.textContent = bare ? `JEST MIEJSCE NA ${firms.length + 1}.` : '';
-    if (opts.logo) {
-      pr.logo ||= pr.karta.insertBefore(Object.assign(new Image(42, 42), { alt: '' }), pr.karta.firstChild);
-      pr.logo.src = opts.logo(f.slug);
-    }
-    probe.hidden = false;
     const r = el.near.getBoundingClientRect();
     const sr = scene.getBoundingClientRect();
-    const X = r.left - sr.left + s.x;
-    const Y = r.top - sr.top + s.y;
-    // ciasne okno: karta nad albo pod gwiazdą, potem mniejsza (bez logo i branży), potem nazwa z licznikiem w jednej
-    // linii, potem sama nazwa tuż za kreskami celownika (jak podpis fali, bez nitki). Bez żadnego czystego miejsca (albo stare
-    // rozstawienie tuż po zmianie rozmiaru) sam celownik: lepiej bez karty niż karta na tarczy albo poza oknem; gwiazda
-    // i tak jest zbadana
-    let b = null;
-    for (const size of ['', 'gx-mala', 'gx-mini', 'gx-sam', 'gx-bez']) {
-      probe.classList.remove('gx-mala', 'gx-mini', 'gx-sam', 'gx-bez');
-      if (size) probe.classList.add(size);
-      const cw = pr.karta.offsetWidth;
-      const ch = pr.karta.offsetHeight;
-      b = cw && (cardBox(X, Y, cw, ch, undefined, false, size === 'gx-sam' ? 26 : LINE) || cardBox(X, Y, cw, ch, undefined, true));
-      if (b) break;
+    pr.cel.style.translate = `${r.left - sr.left + s.x}px ${r.top - sr.top + s.y}px`;
+    replay(pr.cel, 'gx-go');
+    if (s.firm !== shown) {
+      fillCard(s.firm);
+      replay(pr.karta, 'gx-nowa');
     }
-    card = b || null;
-    pr.cel.style.translate = `${X}px ${Y}px`;
-    if (b) {
-      // nitka od brzegu celownika do najbliższego punktu bliższej krawędzi karty (karty nad i pod gwiazdą: pionowo)
-      const inside = X > b.x0 && X < b.x1;
-      const ex = inside ? Math.max(b.x0 + 14, Math.min(X, b.x1 - 14)) : b.side === 'r' ? b.x0 : b.x1;
-      const ey = inside ? (Y < b.y0 ? b.y0 : b.y1) : Math.max(b.y0 + 14, Math.min(Y, b.y1 - 14));
-      const a = Math.atan2(ey - Y, ex - X);
-      Object.assign(pr.nic.style, {
-        translate: `${X + 16 * Math.cos(a)}px ${Y + 16 * Math.sin(a)}px`,
-        width: Math.hypot(ex - X, ey - Y) - 16 + 'px',
-        rotate: a + 'rad',
-      });
-      pr.karta.style.translate = `${b.x0}px ${b.y0}px`;
-      pr.karta.dataset.side = b.side;
-    }
-    // podpisy, które teraz świecą pod kartą albo przy samej gwieździe, gasną (karta mówi to samo)
-    for (const o of stars) if (o.spot && (o === s || underCard(o.spot.box))) o.el.classList.remove('gx-named');
-    // namierzanie od nowa przy każdej gwieździe
-    probe.classList.remove('gx-go');
-    void probe.offsetWidth;
-    probe.classList.add('gx-go');
-    if (found.length === firms.length && !finale) startFinale();
+    // podpis tej gwiazdy gaśnie: jej nazwa jest na kafelku
+    s.el.classList.remove('gx-named');
   }
 
+  // najechanie myszą odkrywa gwiazdę: na komputerze nic nie trzeba klikać
   const onMove = (e) => {
     if (e.pointerType !== 'mouse') return;
     lastXY = [e.clientX, e.clientY];
     if (moveRaf) return;
     moveRaf = requestAnimationFrame(() => {
       moveRaf = 0;
-      hovered = starAt(...lastXY);
-      aim(hovered || pinned);
-      // nad gwiazdą rączka: klik przypina kartę
-      scene.style.cursor = hovered && aimed === hovered ? 'pointer' : '';
+      const s = starAt(...lastXY);
+      aim(s);
+      if (s) discover(s);
     });
   };
-  const onLeave = () => {
-    hovered = null;
-    scene.style.cursor = '';
-    aim(pinned);
-  };
-  // klik w gwiazdę przypina jej kartę, klik obok zamyka; linki i przyciski strony działają jak dotąd
+  const onLeave = () => aim(null);
+  // w trybie samej galaktyki odkrywa stuknięcie (stuknięcie obok zdejmuje celownik); linki i przyciski strony działają jak dotąd
   const onClick = (e) => {
     if (e.target.closest?.('a, button, input, select, textarea, label')) return;
-    pinned = starAt(e.clientX, e.clientY);
-    hovered = pinned;
-    aim(pinned);
-  };
-  const onKey = (e) => {
-    if (e.key !== 'Escape' || !aimed) return;
-    hovered = pinned = null;
-    aim(null);
+    const s = starAt(e.clientX, e.clientY);
+    aim(s);
+    if (s) discover(s);
   };
 
   function closeProbe() {
     cancelAnimationFrame(moveRaf);
     moveRaf = 0;
-    hovered = pinned = null;
-    scene.style.cursor = '';
     aim(null);
   }
 
-  // Mysz słuchamy tylko na samej górze sceny, na ekranie i w widocznej karcie
+  // Kafelek i nasłuchy tylko na samej górze sceny, na ekranie i w widocznej karcie przeglądarki
   function syncProbe() {
     const on = explore && running && stars.length > 0 && progress() <= MOVED;
     if (on === listening) return;
     listening = on;
+    probe.hidden = !on;
     const m = on ? 'addEventListener' : 'removeEventListener';
     scene[m]('pointermove', onMove);
     scene[m]('pointerleave', onLeave);
     scene[m]('click', onClick);
-    document[m]('keydown', onKey);
     if (!on) closeProbe();
-    // po powrocie sceny (na górę strony, na ekran albo na kartę przeglądarki) puenta na karcie wraca także wtedy,
-    // gdy człowiek zamknął ją wcześniej (Esc, klik obok)
-    else if (bare) pinLast();
   }
 
   function finLater(ms, fn) {
@@ -786,25 +994,18 @@ export function mountGalaxy(host, opts = {}) {
     yield* place23();
   }
 
-  const endText = () => `M31 · ANDROMEDA — ${firms.length}/${firms.length} zbadane. Jest miejsce na ${firms.length + 1}.`;
-  const legendText = () => {
-    const n = firms.length;
-    const word = n === 1 ? 'firma' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 12 || n % 100 > 14) ? 'firmy' : 'firm';
-    // na telefonie krócej: pełna legenda (~370 px) nie mieści się w żadnym rogu
-    return solo ? `M31 · ${n} ${word} w Timelly. Dotknij gwiazdy.` : `M31 · ANDROMEDA — ${n} ${word} w Timelly. Najedź na gwiazdę.`;
-  };
-
-  // legenda po finale: nowy tekst i miejsce, także gdy pierwsza zgasła przy przewinięciu; już nie gaśnie przy ruchu
-  // strony, ale ustępuje gwieździe 23, gdy obu nie starcza miejsca (place23 zaraz po niej)
-  function endLegend() {
-    el.legend ||= root.appendChild(Object.assign(document.createElement('p'), { className: 'gx-legenda', hidden: true }));
-    el.legend.textContent = endText();
-    geo.legend = null;
-    placeLegend();
+  // Odkrycie: najechanie myszą (w trybie samej galaktyki stuknięcie palcem). Liczba na kafelku przeskakuje i błyska
+  function discover(s) {
+    if (found.includes(s.firm)) return;
+    found.push(s.firm);
+    s.el.classList.add('gx-done');
+    fillCard(s.firm);
+    pr.licz.querySelector('b').classList.add('gx-blysk');
+    if (found.length === firms.length && !finale) startFinale();
   }
 
   // Gwiazda 23 na wolnym niebie: poza całym pasem kolumny tekstu z zapasem (nad, pod albo tuż obok nagłówka, opisu
-  // i przycisku czytała się jak ich dopisek), tarczą (całym jej kwadratem), paskiem, podpowiedzią, legendą i pastylką,
+  // i przycisku czytała się jak ich dopisek), tarczą (całym jej kwadratem), paskiem, podpowiedzią, kafelkiem i pastylką,
   // nie na gwieździe firmy (odnośnik zabrałby jej najechanie i kliknięcie); najlepiej też bez jasnej gwiazdy pod literami.
   // Z dobrych miejsc najpustsze i najdalej od tekstu, przy remisie bliżej jądra. Generator: siatka idzie wiersz po wierszu
   function* place23() {
@@ -859,16 +1060,7 @@ export function mountGalaxy(host, opts = {}) {
       }
       return null;
     };
-    let best = yield* fit();
-    // gwiazda 23 (klikalne zaproszenie) ważniejsza od legendy, a „22/22” i tak widać na karcie: gdy przy legendzie nie ma
-    // dla niej miejsca, legenda ustępuje (do następnego place23). Bez miejsca i bez legendy puenta idzie na kartę (bare)
-    if (!best && g.legend) {
-      const legend = g.legend;
-      g.legend = null;
-      best = yield* fit();
-      if (best) el.legend.hidden = true;
-      else g.legend = legend;
-    }
+    const best = yield* fit();
     box23 = best && best.b;
     n23.dataset.side = best ? best.side : '';
     if (best) n23.style.translate = `${best.b.x0}px ${best.b.y0}px`;
@@ -909,38 +1101,21 @@ export function mountGalaxy(host, opts = {}) {
     el.route = svg;
   }
 
-  // Bez miejsca na gwiazdę 23 i legendę puenta idzie na kartę: zbadana gwiazda zostaje przypięta, a jej karta (już
-  // z dopiskiem) namierza się od nowa w chwili, w której zapaliłaby się gwiazda 23, po każdym nowym rozstawieniu (place)
-  // i po powrocie sceny na górę strony, na ekran albo na kartę przeglądarki (syncProbe). Nie przy zjechanej scenie.
-  // Zamknięcie przez człowieka trwa do zjazdu, zmiany rozmiaru okna albo wyjścia z karty przeglądarki: koniec finału
-  // (endState) celowo niczego nie przypina.
-  // Karta stoi bez końca, więc poza pierścieniem stopera i orbitą jego uchwytu (RING), a nie tylko z zapasem 8 px jak calm
-  // w cardBox: ostatnia zbadana, a gdy jej karta wchodzi w tę strefę, inna od najpóźniej odkrytych; bez żadnej — ostatnia.
-  // Gwiazda pod kursorem zostaje na karcie (jak w onMove), przypięta pokazuje się, gdy kursor z niej zejdzie
-  function pinLast() {
-    if (!listening) return;
-    const calm = (b) => b && Math.hypot(Math.max(b.x0, Math.min(geo.cx, b.x1)) - geo.cx, Math.max(b.y0, Math.min(geo.cy, b.y1)) - geo.cy) >= geo.D * (RING + 0.056);
-    const list = found.map((f) => stars.find((s) => s.firm === f)).filter(Boolean).reverse();
-    pinned = list.find((s) => (aim(null), aim(s), calm(card))) || list[0] || null;
-    aim(null);
-    aim(hovered || pinned);
+  function route() {
+    expedition = found.map((f) => stars.find((s) => s.firm === f)).filter(Boolean).map((s) => [(s.x - geo.cx) / geo.D, (s.y - geo.cy) / geo.D]);
   }
 
   function startFinale() {
     finale = true;
-    endLegend();
-    job = prep(); // po legendzie: gwiazda 23 ją omija, a gdy obu nie starcza miejsca, legenda ustępuje (place23)
+    route();
+    job = prep();
     if (reduce) {
-      finLater(0, () => chunks(job, () => {
-        endState();
-        if (bare) pinLast();
-      }));
+      finLater(0, () => chunks(job, endState));
       return;
     }
     playing = true;
     stopFlares(); // fale czekają do końca finału
     const g = geo;
-    el.legend.hidden = true; // wraca z nowym tekstem razem z gwiazdą 23
     finLater(0, () => chunks(job));
     root.classList.add('gx-zmiana');
     drawRoute(true);
@@ -969,9 +1144,7 @@ export function mountGalaxy(host, opts = {}) {
       sync23();
       void n23.offsetWidth;
       n23.classList.add('gx-jest');
-      el.legend.hidden = !geo.legend; // bez miejsca albo ustąpiła gwieździe 23
-      bare = !box23 && el.legend.hidden;
-      if (bare) pinLast();
+      if (aimed?.firm !== shown) fillCard(-1); // puenta na kafelku, chyba że celownik stoi na gwieździe
     });
     finLater(FIN.gas, () => {
       for (const s of stars) s.el.classList.remove('gx-lit');
@@ -980,8 +1153,8 @@ export function mountGalaxy(host, opts = {}) {
     finLater(FIN.koniec, endState);
   }
 
-  // Stan po finale bez animacji: świt, przygaszona trasa, legenda i gwiazda 23 (albo bare: kartę z puentą przypina
-  // pinLast). Koniec finału, a także zmiana rozmiaru i przebudowa w trakcie albo po nim (wtedy finał od razu kończy się
+  // Stan po finale bez animacji: świt, przygaszona trasa, gwiazda 23 (gdy jest dla niej miejsce) i puenta na kafelku.
+  // Koniec finału, a także zmiana rozmiaru i przebudowa w trakcie albo po nim (wtedy finał od razu kończy się
   // w tym stanie)
   function endState() {
     for (const t of fin) clearTimeout(t);
@@ -989,12 +1162,8 @@ export function mountGalaxy(host, opts = {}) {
     playing = false;
     root.classList.remove('gx-zmiana');
     root.querySelector('.gx-fala')?.remove();
-    // po zmianie układu (place) job jest pusty: legenda i miejsce gwiazdy 23 od nowa; na końcu finału gotowe, nic się
-    // nie liczy, a legenda zostaje, jak ją zostawił finał (ponowne endLegend() pokazałoby tę, która ustąpiła gwieździe 23)
-    if (!job) {
-      endLegend();
-      job = prep();
-    }
+    // po zmianie układu (place) job jest pusty: miejsce gwiazdy 23 od nowa; na końcu finału gotowe, nic się nie liczy
+    job ||= prep();
     finish(job);
     root.classList.add('gx-swit');
     // zimne przebarwienie już niewidoczne: zwalniamy pamięć jego płócien (samo ukrycie jej nie oddawało)
@@ -1003,7 +1172,7 @@ export function mountGalaxy(host, opts = {}) {
     for (const s of stars) s.el.classList.remove('gx-lit');
     shown23 = true;
     n23.classList.add('gx-jest');
-    bare = !box23 && el.legend.hidden;
+    if (aimed?.firm !== shown) fillCard(-1);
     sync23();
     syncFlares();
   }
@@ -1018,7 +1187,9 @@ export function mountGalaxy(host, opts = {}) {
     // Płótna gwiazd pokrywają cały ekran urządzenia, żeby zmiana rozmiaru okna nie wymagała generowania od nowa
     const cssW = Math.max(g.w, screen.width) + MARGIN * 2;
     const cssH = Math.max(g.h, screen.height) + MARGIN * 2;
-    const budgetLeft = cls.budget - el.detail.width * el.detail.height * 1.01;
+    // dwa przebarwienia zdjęcia: zimne i świt za „Tu jest miejsce” (prime)
+    const budgetLeft = cls.budget - 2 * el.detail.width * el.detail.height * 1.01;
+    cover = { w: cssW, h: cssH };
     const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt(budgetLeft / (2 * cssW * cssH)));
     const far = el.far.getContext('2d');
     const near = el.nearCanvas.getContext('2d');
@@ -1063,19 +1234,29 @@ export function mountGalaxy(host, opts = {}) {
     root.classList.add('gx-on');
   }
 
-  // Animacje stoją poza ekranem, w ukrytej karcie i gdy galaktyka już zgasła przy wlocie w tarczę
+  // świt za „Tu jest miejsce na Twój salon” (--w w promo.css): ciepłe przebarwienie malowane kawałkami, gdy strona rusza do
+  // „Oni już są”; do tego czasu (i bez niego) galaktyka zostaje w kolorach marki
+  function prime() {
+    if (primed || reduce || !root.classList.contains('gx-on') || root.classList.contains('gx-swit')) return;
+    primed = true;
+    chunks(warm(), () => root.classList.add('gx-cieple'));
+  }
+
+  // Animacje stoją poza ekranem i w ukrytej karcie; za „10 minut” galaktyka zostaje (przybliżona), więc płynie dalej
   function updateRunning() {
-    const next = visible && !document.hidden && progress() < 0.45 && root.classList.contains('gx-on');
+    const next = visible && !document.hidden && root.classList.contains('gx-on');
     if (next !== running) {
       running = next;
       root.classList.toggle('gx-paused', !running);
     }
-    // legenda uczy tylko na starcie: przy pierwszym ruchu strony gaśnie na dobre (po finale zostaje)
-    if (el.legend && progress() > MOVED && !finale) {
-      el.legend.remove();
-      el.legend = null;
-      legendGone = true;
-    }
+    // strona ruszyła: podpisy i trasa wyprawy gasną (fala z pierwszego ekranu mogła je zapalić)
+    root.classList.toggle('gx-ruch', progress() > MOVED);
+    // przed kamerą pasa Timelly warstwa zdjęcia bez maski (galaktyka.css, .gx-disk); czubek pasa migocze, póki pas widać,
+    // a podpis „PAS TIMELLY” zapala się spokojnie pod koniec przejścia (.gx-prad, .gx-pas-podpis)
+    const p2 = progress2();
+    root.classList.toggle('gx-bez-maski', p2 > 0.22);
+    root.classList.toggle('gx-pas-gra', p2 > 0.76 && progress3() < 0.6);
+    root.classList.toggle('gx-pas-jest', p2 > 0.88);
     sync23();
     syncFlares();
     syncProbe();
@@ -1090,6 +1271,8 @@ export function mountGalaxy(host, opts = {}) {
     stopFlares();
     closeProbe();
     stars = [];
+    belt = null;
+    primed = false;
     syncProbe();
     geo = null;
     running = false;
@@ -1102,36 +1285,32 @@ export function mountGalaxy(host, opts = {}) {
       n23?.remove();
       n23 = box23 = null;
     }
-    const n = firms.length;
-    const legend = legendText();
     root.innerHTML =
       `<div class="gx-fly">` +
-      `<div class="gx-depth gx-disk" style="--k:6;--tilt:${cls.tilt}deg;--a:${cls.photoA}">` +
-      `<div class="gx-photo"><canvas class="gx-glow"></canvas><canvas class="gx-detail"></canvas></div><i class="gx-bulge"></i></div>` +
-      `<div class="gx-depth" style="--k:9"><div class="gx-far"><canvas></canvas></div></div>` +
-      `<div class="gx-depth" style="--k:14"><div class="gx-near"><canvas></canvas>` +
+      `<div class="gx-depth gx-disk" style="--k:${ZOOM.disk};--tilt:${cls.tilt}deg;--a:${cls.photoA}">` +
+      `<div class="gx-photo"><canvas class="gx-glow"></canvas><canvas class="gx-detail"></canvas></div><i class="gx-bulge"></i><i class="gx-bulge gx-ciepla"></i></div>` +
+      `<div class="gx-depth" style="--k:${ZOOM.far}"><div class="gx-far"><canvas></canvas></div></div>` +
+      `<div class="gx-depth" style="--k:${ZOOM.near}"><div class="gx-near"><canvas></canvas>` +
       `<div class="gx-firms" style="font-size:${cls.font}px;line-height:${cls.lineH}px"></div></div></div>` +
-      `<div class="gx-scrim"></div></div>` +
-      (explore && (!legendGone || finale) && n ? `<p class="gx-legenda" hidden>${finale ? endText() : legend}</p>` : '');
+      `<div class="gx-scrim"></div></div>`;
     el = {
       photo: root.querySelector('.gx-photo'),
       detail: root.querySelector('.gx-detail'),
       glow: root.querySelector('.gx-glow'),
-      bulge: root.querySelector('.gx-bulge'),
+      bulges: root.querySelectorAll('.gx-bulge'),
       far: root.querySelector('.gx-far canvas'),
       near: root.querySelector('.gx-near'),
       nearCanvas: root.querySelector('.gx-near canvas'),
       firms: root.querySelector('.gx-firms'),
       scrim: root.querySelector('.gx-scrim'),
-      legend: root.querySelector('.gx-legenda'),
     };
     const font = `600 ${cls.font}px Manrope`;
     const names = firms.map((f) => f.name);
     const img = new Image();
     img.src = opts.photo(cls.img);
     // szerokości nazw dopiero z wczytanym Manrope (z polskimi literami), inaczej podpisy wychodziłyby poza swoje miejsca;
-    // legenda mierzona w IBM Plex Mono
-    Promise.all([img.decode(), document.fonts.load(font, names.join('')), document.fonts.load('400 11px "IBM Plex Mono"', legend), document.fonts.ready])
+    // kafelek odkryć mierzony też w IBM Plex Mono
+    Promise.all([img.decode(), document.fonts.load(font, names.join('')), document.fonts.load('400 10px "IBM Plex Mono"', 'ZNALEZIONO M31·ANDROMEDA PAS TIMELLY OBIEKT W 0123456789/'), document.fonts.ready])
       .then(() => {
         if (my !== token) return;
         photo = img;
@@ -1189,6 +1368,7 @@ export function mountGalaxy(host, opts = {}) {
   });
 
   return {
+    prime,
     // bez przebudowy płócien (na telefonie trwałaby i mignęła czernią): nowe rozstawienie gwiazd na tym samym niebie
     setSolo(on) {
       if (on === solo) return;
@@ -1198,13 +1378,6 @@ export function mountGalaxy(host, opts = {}) {
       if (!explore) {
         n23?.remove();
         n23 = box23 = null;
-      }
-      el.legend?.remove();
-      el.legend = null;
-      // w trybie samej galaktyki legenda jest instrukcją, więc wraca, choć na stronie zgasła przy pierwszym ruchu
-      if (explore && (solo || !legendGone || finale)) {
-        el.legend = root.appendChild(Object.assign(document.createElement('p'), { className: 'gx-legenda', hidden: true }));
-        el.legend.textContent = finale ? endText() : legendText();
       }
       if (!geo) return;
       layout();
@@ -1230,6 +1403,373 @@ export function mountGalaxy(host, opts = {}) {
       root.remove();
       probe.remove();
       n23?.remove();
+      scene.removeAttribute('data-bez-pasa');
+      expedition = null;
+    },
+  };
+}
+
+// Świt za „Tu jest miejsce na Twój salon.” (FirmsWall.tsx): to samo zdjęcie M31 i niebo co za stoperem, w tym samym miejscu
+// i skali co za „10 minut” (hero), najpierw w kolorach marki, a po play() fala światła od jądra przechodzi przez ekran
+// i galaktyka różowieje jak w finale niespodzianki (bez gwiazd firm i badania). Kto przeszedł finał za stoperem, ma galaktykę
+// od razu w kolorze świtu (prime), a play() daje rozbłysk, rysuje jego trasę wyprawy i układa ją w pas gwiazd z pustym
+// miejscem na 23 („Pas Timelly”, sign). opts: photo(plik) → adres zdjęcia, center() → [x, y] jądra w układzie hosta, gdy galaktyki za
+// stoperem nie ma, avoid() → prostokąt napisu { x0, x1, y0, y1 } w układzie hosta, pod którym trasa gaśnie (nieobowiązkowe).
+// Płótna malują się kawałkami chwilę po zamontowaniu, żeby nie zabierać klatek pierwszej scenie; zimne zdjęcie zwalnia
+// pamięć, gdy świt już stoi.
+export function mountDawn(host, opts) {
+  const phoneMq = matchMedia(PHONE_QUERY);
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const root = host.appendChild(document.createElement('div'));
+  root.className = 'gx-swit-tlo';
+  let el = {};
+  let cls = null;
+  let photo = null;
+  let token = 0;
+  let want = false; // play() przyszło: świt gra, gdy tylko płótna będą gotowe
+  let done = false;
+  let znak = null; // pas gwiazd: { from, to, gap, gapAt, canvas, cap }
+  let raf = 0;
+  const timers = new Set();
+  const later = (ms, fn) => {
+    const t = setTimeout(() => {
+      timers.delete(t);
+      fn();
+    }, ms);
+    timers.add(t);
+  };
+  // średnica tarczy stopera z promo.css (--D): zdjęcie w tej samej skali co za stoperem
+  const dial = (w, h) => (phoneMq.matches ? Math.min(w * 0.64, h * 0.28, 340) : Math.min(h * 0.6, w * 0.38, 520));
+  // jądro [x, y] i średnica tarczy razy przybliżenie: jak za „10 minut”, żeby kafelek odsłonił galaktykę tam, gdzie została
+  const core = (w, h) => {
+    const D = dial(w, h);
+    return hero ? [w / 2 + hero.ox * D * hero.z, h / 2 + hero.oy * D * hero.z, D * hero.z] : [...opts.center(), D];
+  };
+  // przezroczysty tylko wspólny prostokąt dwóch pasów maski: linie miękko gasną pod napisem
+  const maskFor = (c, m, soft) =>
+    `linear-gradient(90deg, #000 ${c.x0 - m - soft}px, #0000 ${c.x0 - m}px, #0000 ${c.x1 + m}px, #000 ${c.x1 + m + soft}px),` +
+    `linear-gradient(#000 ${c.y0 - m - soft}px, #0000 ${c.y0 - m}px, #0000 ${c.y1 + m}px, #000 ${c.y1 + m + soft}px)`;
+
+  function layout() {
+    const w = host.offsetWidth;
+    const h = host.offsetHeight;
+    if (!photo || !w) return;
+    const [cx, cy, D] = core(w, h);
+    const pw = D * cls.photoK;
+    const ph = (pw * photo.naturalHeight) / photo.naturalWidth;
+    Object.assign(el.photo.style, { width: pw + 'px', height: ph + 'px', left: cx - pw / 2 + 'px', top: cy - ph / 2 + 'px' });
+    for (const b of el.bulges) Object.assign(b.style, { width: D * 3.2 + 'px', height: D * 1.5 + 'px', left: cx - D * 1.6 + 'px', top: cy - D * 0.75 + 'px' });
+    // gotowy pas na nowe miejsce nad napisem (w trakcie układania dokończy się już na nowym)
+    if (znak && !raf) settle();
+  }
+
+  function* paint(img) {
+    yield* paintPhoto(el.detail, el.glow, img);
+    yield* paintPhoto(el.warmDetail, el.warmGlow, img, SWIT);
+    const rand = mulberry32(SEED + 7);
+    const cssW = Math.max(host.offsetWidth, screen.width);
+    const cssH = Math.max(host.offsetHeight, screen.height);
+    const dpr = Math.min(2, devicePixelRatio || 1, Math.sqrt((phoneMq.matches ? 1.5e6 : 4e6) / (cssW * cssH)));
+    const c = el.sky;
+    c.width = Math.round(cssW * dpr);
+    c.height = Math.round(cssH * dpr);
+    Object.assign(c.style, { width: cssW + 'px', height: cssH + 'px' });
+    const ctx = c.getContext('2d');
+    ctx.scale(dpr, dpr);
+    const far = Math.round((cssW * cssH) / cls.farDensity);
+    for (let i = 0; i < far; i++) {
+      const r = rand();
+      drawStar(ctx, rand() * cssW, rand() * cssH, 0.35 + 0.55 * r * r, 0.12 + 0.5 * Math.pow(rand(), 3), STAR_COLORS[(rand() * 5) | 0]);
+    }
+    for (let i = 0; i < cls.near; i++) drawStar(ctx, rand() * cssW, rand() * cssH, 0.55 + 0.45 * rand(), 0.35 + 0.35 * rand(), STAR_COLORS[(rand() * 5) | 0], 3);
+    const frag = document.createDocumentFragment();
+    for (let i = 0; i < cls.twinkles; i++) {
+      const tw = document.createElement('i');
+      tw.className = 'gx-tw';
+      tw.style.cssText = `left:${rand() * 100}%;top:${rand() * 100}%;--d:${7 + rand() * 6}s;--delay:${-rand() * 12}s;--s:${1.6 + rand() * 1.2}px`;
+      frag.appendChild(tw);
+    }
+    root.appendChild(frag);
+  }
+
+  // Trasa wyprawy z finału za stoperem na tym samym miejscu galaktyki: punkty względem jądra przeliczone na tę scenę
+  function drawRoute(pts, animate) {
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('class', animate ? 'gx-trasa' : 'gx-trasa gx-rys');
+    const [cx, cy, D] = core(host.offsetWidth, host.offsetHeight);
+    const xy = pts.map(([u, v]) => [cx + u * D, cy + v * D]);
+    const step = 1400 / Math.max(1, xy.length - 1);
+    for (let i = 0; i < xy.length; i++) {
+      const [x, y] = xy[i];
+      const dot = svg.appendChild(document.createElementNS(NS, 'circle'));
+      Object.entries({ cx: x.toFixed(1), cy: y.toFixed(1), r: 2 }).forEach(([k, v]) => dot.setAttribute(k, v));
+      dot.style.transitionDelay = Math.round(i * step) + 'ms';
+      if (!i) continue;
+      const [ax, ay] = xy[i - 1];
+      const L = Math.hypot(x - ax, y - ay);
+      if (L < 20) continue;
+      const [ux, uy] = [(x - ax) / L, (y - ay) / L];
+      const path = svg.appendChild(document.createElementNS(NS, 'path'));
+      path.setAttribute('d', `M${(ax + 7 * ux).toFixed(1)} ${(ay + 7 * uy).toFixed(1)}L${(x - 7 * ux).toFixed(1)} ${(y - 7 * uy).toFixed(1)}`);
+      path.style.setProperty('--len', (L - 14).toFixed(1) + 'px');
+      path.style.transitionDelay = Math.round((i - 1) * step) + 'ms';
+    }
+    // pod napisem linie miękko gasną (jak trasa za stoperem przy kolumnie tekstu): przezroczysty tylko wspólny prostokąt pasów
+    const c = opts.avoid?.();
+    if (c) svg.style.maskImage = maskFor(c, 16, 48);
+    root.querySelector('.gx-trasa')?.remove();
+    root.appendChild(svg);
+    return svg;
+  }
+
+  // Pas Timelly: gwiazdy trasy układają się w falujący pas nad napisem, nierówny jak gwiazdozbiór (stałe ziarno), z jednym
+  // pustym miejscem: przerywany pierścień z „23”, jak „OBIEKT 23 · WOLNE MIEJSCE” pod nim. Linie łączą sąsiadów w pasie,
+  // co piąta przerwa rozbija go na grupy jak na mapie nieba. Nad napisem musi być ≥ 70 px, inaczej null (zostaje sama trasa)
+  function signSpots(n) {
+    const c = opts.avoid?.();
+    const w = host.offsetWidth;
+    const top = (document.querySelector('.promo .pasek')?.offsetHeight ?? 56) + 12;
+    const bottom = c ? c.y0 - 16 : 0;
+    if (!c || n < 8 || bottom - top < 70) return null;
+    const rand = mulberry32(SEED + 11);
+    const phone = phoneMq.matches;
+    const [x0, x1] = phone ? [20, w - 20] : [w * 0.1, w * 0.9];
+    const A = Math.min(phone ? 34 : 24, (bottom - top - 40) / 3); // wysokość fali
+    const yc = Math.min((top + bottom) / 2, bottom - 30 - A); // pod pasem miejsce na podpis
+    const k = phone ? 1.3 : 0.8; // ile okresów fali
+    const slots = n + 1;
+    const gap = Math.round(slots * 0.62);
+    const step = (x1 - x0) / (slots - 1);
+    const at = Array.from({ length: slots }, (_, i) => {
+      const t = i / (slots - 1);
+      const along = (rand() - 0.5) * 0.5 * step;
+      const across = (rand() - 0.5) * Math.min(phone ? 26 : 22, A);
+      return [x0 + t * (x1 - x0) + along, yc + A * Math.sin(2 * Math.PI * (k * t + 0.1)) + across];
+    });
+    return { to: at.filter((_, i) => i !== gap), gap: at[gap], gapAt: gap, cap: [(x0 + x1) / 2, yc + A + 22], mask: maskFor(c, 8, 16) };
+  }
+
+  // droga w chwili t ms od początku układania (Infinity: gotowy pas): gwiazdy ruszają co 25 ms, każda jedzie 1,3 s, kolor
+  // przechodzi ze świtu w błękit marki, a puste miejsce na 23 wchodzi razem z pasem
+  function paintSign(t) {
+    const { from, to, gap, gapAt, canvas } = znak;
+    const [w, h] = [host.offsetWidth, host.offsetHeight];
+    const dpr = Math.min(2, devicePixelRatio || 1);
+    if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+      [canvas.width, canvas.height] = [Math.round(w * dpr), Math.round(h * dpr)];
+      Object.assign(canvas.style, { width: w + 'px', height: h + 'px' });
+    }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const n = to.length;
+    const ease = (x) => (x < 0.5 ? 4 * x ** 3 : 1 - (2 - 2 * x) ** 3 / 2);
+    const xy = to.map(([bx, by], i) => {
+      const q = ease(Math.min(1, Math.max(0, (t - i * 25) / 1300)));
+      return [from[i][0] + (bx - from[i][0]) * q, from[i][1] + (by - from[i][1]) * q];
+    });
+    const G = Math.min(1, t / (1300 + 25 * n));
+    const mix = (a, b) => a.map((v, k) => Math.round(v + (b[k] - v) * G)).join(',');
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = `rgba(${mix([255, 226, 200], [156, 203, 243])},${(0.8 - 0.35 * G).toFixed(2)})`;
+    ctx.beginPath();
+    for (let i = 1; i < n; i++) {
+      // co piąta przerwa (grupy jak gwiazdozbiory) i przerwa przy pustym miejscu, gdy pas już się ułożył
+      if ((i % 5 === 0 || i === gapAt) && G > 0.5) continue;
+      ctx.moveTo(...xy[i - 1]);
+      ctx.lineTo(...xy[i]);
+    }
+    ctx.stroke();
+    // puste miejsce: ciemna plamka (na jasnym dysku też widać, że czegoś brakuje), przerywany pierścień w kolorze gwiazdy 23
+    // i jego numer
+    ctx.globalAlpha = G;
+    const hole = ctx.createRadialGradient(gap[0], gap[1], 0, gap[0], gap[1], 20);
+    hole.addColorStop(0, 'rgba(15,16,34,.8)');
+    hole.addColorStop(0.55, 'rgba(15,16,34,.55)');
+    hole.addColorStop(1, 'rgba(15,16,34,0)');
+    ctx.fillStyle = hole;
+    ctx.fillRect(gap[0] - 20, gap[1] - 30, 40, 50);
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = '#ffd9b8';
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.arc(gap[0], gap[1], 7, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#ffd9b8';
+    ctx.font = "400 10px 'IBM Plex Mono', ui-monospace, monospace";
+    ctx.textAlign = 'center';
+    ctx.fillText(String(n + 1), gap[0], gap[1] - 14);
+    ctx.globalAlpha = 1;
+    ctx.shadowColor = `rgb(${mix([247, 169, 140], [156, 203, 243])})`;
+    ctx.shadowBlur = 7;
+    ctx.fillStyle = '#fffaf4';
+    xy.forEach(([x, y], i) => {
+      ctx.beginPath();
+      ctx.arc(x, y, 1.5 + ((i * 7) % 5) * 0.25, 0, Math.PI * 2); // różne jasności jak w gwiazdozbiorze
+      ctx.fill();
+    });
+    ctx.shadowBlur = 0;
+  }
+
+  // pas od nowa w bieżącym układzie; false, gdy nad napisem nie ma na niego miejsca
+  function sign(pts) {
+    const spot = signSpots(pts.length);
+    znak?.canvas.remove();
+    znak?.cap.remove();
+    znak = null;
+    if (!spot) return false;
+    const [cx, cy, D] = core(host.offsetWidth, host.offsetHeight);
+    const canvas = root.appendChild(document.createElement('canvas'));
+    canvas.className = 'gx-znak';
+    canvas.style.maskImage = spot.mask;
+    const cap = root.appendChild(Object.assign(document.createElement('p'), { className: 'gx-pas', textContent: 'PAS TIMELLY' }));
+    cap.style.cssText = `left:${spot.cap[0]}px;top:${spot.cap[1]}px`;
+    znak = { from: pts.map(([u, v]) => [cx + u * D, cy + v * D]), ...spot, canvas, cap };
+    root.querySelector('.gx-trasa')?.remove();
+    return true;
+  }
+
+  // gotowy pas bez animacji (koniec świtu, zmiana rozmiaru); bez miejsca zostaje trasa
+  function settle() {
+    cancelAnimationFrame(raf);
+    raf = 0;
+    const pts = expedition;
+    if (!pts?.length) return;
+    if (!sign(pts)) {
+      if (!root.querySelector('.gx-trasa')) drawRoute(pts, false);
+      return;
+    }
+    paintSign(Infinity);
+    znak.cap.classList.add('gx-jest');
+  }
+
+  // trasa narysowana: gwiazdy zjeżdżają w pas
+  function morph(pts) {
+    if (!sign(pts)) return;
+    const t0 = performance.now();
+    const total = 1300 + 25 * pts.length;
+    const step = (now) => {
+      paintSign(now - t0);
+      if (now - t0 < total) raf = requestAnimationFrame(step);
+      else {
+        raf = 0;
+        znak.cap.classList.add('gx-jest');
+      }
+    };
+    raf = requestAnimationFrame(step);
+  }
+
+  // Fala od jądra i przejście w świt (po finale za stoperem: rozbłysk i trasa wyprawy); poza ekranem (strona minęła ścianę
+  // skokiem) od razu stan końcowy
+  function start() {
+    if (done) return;
+    done = true;
+    const r = host.getBoundingClientRect();
+    if (reduce || r.bottom <= 0 || r.top >= innerHeight) return end();
+    const w = host.offsetWidth;
+    const h = host.offsetHeight;
+    const [cx, cy] = core(w, h);
+    const R = Math.max(...[[0, 0], [w, 0], [0, h], [w, h]].map(([x, y]) => Math.hypot(x - cx, y - cy)));
+    const fala = root.appendChild(document.createElement('i'));
+    fala.className = 'gx-fala';
+    fala.style.cssText = `left:${cx}px;top:${cy}px;--s:${(R / 150).toFixed(2)}`;
+    root.classList.add('gx-zmiana');
+    const pts = expedition;
+    if (pts?.length) {
+      const flash = root.appendChild(document.createElement('i'));
+      flash.className = 'gx-rozblysk';
+      flash.style.cssText = `left:${cx}px;top:${cy}px`;
+      const svg = drawRoute(pts, true);
+      later(500, () => svg.classList.add('gx-rys'));
+      later(2400, () => morph(pts)); // trasa narysowana (ostatni odcinek ~1,9 s): układa się w pas
+    }
+    void fala.offsetWidth;
+    fala.classList.add('gx-go');
+    later(450, () => root.classList.add('gx-swit'));
+    later(pts?.length ? 4800 : 3200, end);
+  }
+
+  function end() {
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
+    root.querySelectorAll('.gx-fala, .gx-rozblysk').forEach((n) => n.remove());
+    root.querySelector('.gx-trasa')?.classList.add('gx-rys');
+    if (!raf) settle(); // znak (albo sama trasa, gdy nie ma na niego miejsca); układany dokończy się sam
+    root.classList.remove('gx-zmiana');
+    root.classList.add('gx-swit');
+    // zimnego przebarwienia już nie widać: oddajemy pamięć jego płócien
+    el.detail.width = el.detail.height = el.glow.width = el.glow.height = 0;
+  }
+
+  function build() {
+    const my = ++token;
+    for (const t of timers) clearTimeout(t);
+    timers.clear();
+    cancelAnimationFrame(raf);
+    raf = 0;
+    znak = null;
+    photo = null;
+    cls = CLASSES[phoneMq.matches ? 'phone' : 'desktop'];
+    root.className = done ? 'gx-swit-tlo gx-swit' : 'gx-swit-tlo';
+    root.innerHTML =
+      `<canvas class="gx-niebo"></canvas><div class="gx-photo" style="--tilt:${cls.tilt}deg;--a:${cls.photoA + 0.1}">` +
+      `<canvas class="gx-glow"></canvas><canvas class="gx-detail"></canvas>` +
+      `<canvas class="gx-glow gx-ciepla"></canvas><canvas class="gx-detail gx-ciepla"></canvas></div>` +
+      `<i class="gx-bulge" style="--tilt:${cls.tilt}deg;--a:${cls.photoA}"></i><i class="gx-bulge gx-ciepla" style="--tilt:${cls.tilt}deg;--a:${cls.photoA}"></i>`;
+    const [glow, detail, warmGlow, warmDetail] = root.querySelectorAll('.gx-photo canvas');
+    el = { sky: root.querySelector('.gx-niebo'), photo: root.querySelector('.gx-photo'), glow, detail, warmGlow, warmDetail, bulges: root.querySelectorAll('.gx-bulge') };
+    const img = new Image();
+    img.src = opts.photo(cls.img);
+    img
+      .decode()
+      .then(() => {
+        if (my !== token) return;
+        const it = paint(img);
+        const step = () => {
+          if (my !== token) return;
+          const t0 = performance.now();
+          while (performance.now() - t0 < 6) {
+            if (!it.next().done) continue;
+            photo = img;
+            layout();
+            if (done) end();
+            root.classList.add('gx-on');
+            if (want && !done) start();
+            return;
+          }
+          later(0, step);
+        };
+        step();
+      })
+      .catch(() => {}); // bez zdjęcia zostaje ciemne okno
+  }
+
+  const ro = new ResizeObserver(layout);
+  ro.observe(host);
+  const onClass = () => build();
+  phoneMq.addEventListener('change', onClass);
+  const startTimer = setTimeout(build, 1200);
+
+  return {
+    layout,
+    // przed powiększeniem kafelka: po finale za stoperem galaktyka od razu w kolorze świtu (jak tam)
+    prime() {
+      if (expedition && !done) root.classList.add('gx-swit');
+    },
+    play() {
+      want = true;
+      if (photo) start();
+    },
+    destroy() {
+      token++;
+      clearTimeout(startTimer);
+      cancelAnimationFrame(raf);
+      for (const t of timers) clearTimeout(t);
+      ro.disconnect();
+      phoneMq.removeEventListener('change', onClass);
+      root.remove();
     },
   };
 }

@@ -40,8 +40,9 @@ export default function Questions() {
           <div className="qa" data-odsl="gora">
             <h3>Kto pomoże, gdy coś nie działa?</h3>
             <p>
-              Ludzie, którzy robią Timelly. Pod numerem <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a> odbiera Stasiek, twórca
-              Timelly. Możecie też napisać do nas w&nbsp;aplikacji, a&nbsp;odpowiedź przyjdzie w&nbsp;aplikacji.
+              Napiszcie do nas w&nbsp;aplikacji, a&nbsp;zajmiemy się tym bezpośrednio i&nbsp;tak szybko, jak się da. W&nbsp;razie czego
+              zawsze możecie zadzwonić do Staśka pod numer <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>, a&nbsp;on przekaże
+              szczegóły naszemu zespołowi.
             </p>
           </div>
           <div className="qa" data-odsl="gora">

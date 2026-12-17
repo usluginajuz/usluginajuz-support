@@ -1,11 +1,10 @@
 /* „W tej samej cenie macie też to.” (SamePrice.tsx). Papier jak odwrót rachunku; wjeżdża na przyklejone „Tak to działa”
-   jak karta, tak jak potem .prosby na nią. Wycinki telefonów: ekran apki 393 dp zmniejszony przez --s (podstawa `.apka`
+   jak karta, a potem sama staje i wjeżdża na nią .prosby (.karta-wjazd w promo.css). Wycinki telefonów: ekran apki 393 dp zmniejszony przez --s (podstawa `.apka`
    i pasek statusu z apka.css), ucięty u dołu wygaszeniem. Wartości ekranów z kodu apki, 1 px = 1 dp. */
 
 .promo .cena {
   position: relative; z-index: 5; background: #fbfaf6; color: var(--granat);
-  /* + 32 px: następna karta (.prosby) nachodzi ujemnym marginesem na dół tej sekcji */
-  padding: clamp(56px, 6.1vw, 88px) max(20px, 6vw) calc(clamp(56px, 5vw, 72px) + 32px);
+  padding: clamp(56px, 6.1vw, 88px) max(20px, 6vw) clamp(56px, 5vw, 72px);
   border-radius: 32px 32px 0 0; box-shadow: 0 -16px 48px #0006;
 }
 .cena-glowa, .cena-pozycje, .cena-dotego { max-width: 1248px; margin-inline: auto; }

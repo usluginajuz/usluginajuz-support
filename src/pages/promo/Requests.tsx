@@ -4,16 +4,17 @@ import './prosby.css';
 
 // [data, prośba salonu, co jest w apce]
 const WPISY = [
-  ['PAŹ 2026', <>Każda stylizacja trwa inaczej, a&nbsp;zdobienia zmieniają&nbsp;cenę.</>, <>Przy wpisywaniu wizyty zmieniacie jej czas i&nbsp;cenę, a&nbsp;zdobienia dodajecie jako dodatek.</>],
+  ['PAŹ 2026', <>Klienci dzwonili i&nbsp;pytali, które miejsce jest jeszcze wolne.</>, <>Wrzucacie zdjęcie lokalu, zaznaczacie na nim stanowiska, a&nbsp;klient wybiera miejsce prosto ze&nbsp;zdjęcia.</>],
   ['LIS 2026', <>Tydzień rano, tydzień po południu. Grafik trzeba było przepisywać co tydzień.</>, <>Grafik zmianowy: cykl 2–4 tygodni ustawiacie raz i&nbsp;powtarza się&nbsp;sam.</>],
   ['LIS 2026', <>Klienci zostawiali w&nbsp;grafiku krótkie okienka, w&nbsp;które nikt już nie wchodził.</>, <>Ustawiacie najkrótszą dopuszczalną przerwę, a&nbsp;przy zapisie online apka nie da klientowi godziny, która zostawiłaby krótszą.</>],
-  ['LIS 2026', <>W&nbsp;kalendarzu wizyty wyglądały podobnie, a&nbsp;usługę trzeba było doczytać.</>, <>Każda usługa ma w&nbsp;kalendarzu swój kolor, a&nbsp;zmienić go możecie w&nbsp;edycji usługi.</>],
-  ['GRU 2026', <>Klienci chcieli do strzyżenia dobrać depilację, a&nbsp;przy zapisie online nie mieli jak.</>, <>Przy zapisie online klient sam dobiera dodatek do usługi, a&nbsp;apka dolicza czas i&nbsp;cenę.</>],
-  ['GRU 2026', <>Pierwszej klientce schną paznokcie, a&nbsp;my w&nbsp;tym czasie robimy drugą.</>, <>Przeciągacie wizytę na zajętą godzinę, chwilę przytrzymujecie i&nbsp;staje obok tamtej.</>],
+  ['LIS 2026', <>Podnosimy ceny, ale umówieni już klienci mają zapłacić po staremu.</>, <>Przy zmianie ceny wybieracie, czy umówione wizyty zostają po starej cenie, czy przechodzą na&nbsp;nową.</>],
+  ['LIS 2026', <>Studenci mają u&nbsp;nas stałą zniżkę i&nbsp;za każdym razem liczyliśmy ją ręcznie.</>, <>Rabat przypinacie klientowi raz, a&nbsp;apka sama dolicza go przy każdej jego wizycie, także gdy umawia się&nbsp;sam.</>],
+  ['GRU 2026', <>Ktoś zarezerwował na dziś, kiedy nikt nie patrzył w&nbsp;telefon, i&nbsp;przegapiliśmy&nbsp;to.</>, <>Rezerwacja na dziś świeci na każdym ekranie apki firmy, dopóki ktoś jej nie odhaczy.</>],
 ] as const;
 
 /**
- * „Prosicie. Dokładamy.”: funkcje dołożone tej jesieni na prośbę salonów, na końcu miejsce na Waszą.
+ * „Prosicie. Dokładamy.”: funkcje dołożone tej jesieni na prośbę firm (każda trafia do panelu wszystkich), na końcu miejsce
+ * na Waszą.
  * Węzły osi zapalają się po kolei, gdy wpis wjedzie w kadr, i zostają zapalone; do tego czasu wpis jest przygaszony, ale czytelny.
  */
 export default function Requests() {
@@ -80,8 +81,8 @@ export default function Requests() {
             </span>
           </h2>
           <p data-odsl="gora">
-            Timelly robi mały zespół z&nbsp;Białegostoku. Prośba salonu nie czeka w&nbsp;kolejce zgłoszeń, tylko trafia prosto do osoby,
-            która pisze aplikację. Tak było tej&nbsp;jesieni:
+            Prośba nie czeka w&nbsp;kolejce zgłoszeń, tylko trafia prosto do osoby, która pisze aplikację. A&nbsp;to, o&nbsp;co poprosi
+            jedna firma, trafia do panelu wszystkich: salon dostaje też to, czego potrzebowała restauracja albo klub&nbsp;bilardowy.
           </p>
         </div>
         <ol className="prosby-os" ref={osRef}>

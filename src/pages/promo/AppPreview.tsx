@@ -19,9 +19,9 @@ const PO = 140; // ms, o które później rusza kolejny z trzech telefonów
 
 /** Kroki historii. Na jednym telefonie `gra` to sekunda, od której pokaz rusza po stuknięciu kroku, a `stoi` to stan bez animacji. */
 const KROKI = [
-  { Ekran: ClientScreen, tytul: 'Klient rezerwuje', opis: 'W aplikacji albo z linku na Instagramie i w Google Maps. Nie\u00a0musi niczego instalować.', gra: 0, stoi: 9 },
-  { Ekran: CalendarScreen, tytul: 'Wizyta wpada do kalendarza', opis: 'Od razu, w kolumnie osoby, która ją wykona.', gra: 9.9, stoi: 12 },
-  { Ekran: BookingsScreen, tytul: 'Dostajecie powiadomienie', opis: 'Push na telefon, a wizyta czeka w Rezerwacjach.', gra: 12.8, stoi: KONIEC_JEDEN },
+  { Ekran: ClientScreen, tytul: 'Klient rezerwuje', opis: 'Wystarczy link, nie\u00a0musi niczego instalować.', gra: 0, stoi: 9 },
+  { Ekran: CalendarScreen, tytul: 'Wizyta wpada do kalendarza', opis: 'Termin od razu znika z\u00a0wolnych, więc nikt inny już go nie zajmie.', gra: 9.9, stoi: 12 },
+  { Ekran: BookingsScreen, tytul: 'Dostajecie powiadomienie', opis: 'Nie musicie co chwilę zaglądać do kalendarza, żeby wiedzieć, kto się zapisał.', gra: 12.8, stoi: KONIEC_JEDEN },
 ];
 
 /**
@@ -192,8 +192,8 @@ export default function AppPreview() {
           <Slowa>{'Klient klika, wizyta sama wpada do\u00a0kalendarza.'}</Slowa>
         </h2>
         <p data-odsl="gora">
-          Nikt nie odbiera telefonu w trakcie zabiegu. Klient wybiera usługę i godzinę, wizyta od razu trafia do
-          kalendarza właściwej osoby, a Wy dostajecie powiadomienie.
+          Klienci umawiają się sami o&nbsp;każdej porze, także wieczorem i&nbsp;w&nbsp;niedzielę. Wy w&nbsp;tym czasie
+          spokojnie robicie swoje, a&nbsp;telefon nie przerywa zabiegu.
         </p>
       </div>
 

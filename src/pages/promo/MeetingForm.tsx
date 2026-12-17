@@ -225,7 +225,6 @@ export default function MeetingForm() {
           </h2>
           <p data-odsl="gora">
             Wpadnę o godzinie, która Wam pasuje, choćby między wizytami. Na pokazanie wszystkiego wystarczy nawet 10 minut.
-            Spotkanie może być w styczniu, ale umówić je trzeba do 31 grudnia.
           </p>
           <span className="chip jasny" data-odsl="gora">
             Zapisy kończą się za <Countdown />
