@@ -28,7 +28,7 @@ import {
 } from '../components/legal';
 import { CONTACT_EMAIL } from '../lib/constants';
 
-const LAST_UPDATED = '24 września 2026';
+const LAST_UPDATED = '28 grudnia 2026';
 
 function EmailLink() {
   return (
@@ -217,7 +217,7 @@ export default function PrivacyPolicy() {
             'Expo (EAS) — do dostarczania powiadomień push na urządzenia mobilne.',
             'Functional Software, Inc. (Sentry) — raportowanie błędów aplikacji; dane przechowywane w regionie Unii Europejskiej (Niemcy).',
             'Google LLC — Google Maps SDK wykorzystywane do wyświetlania map i lokalizacji firm.',
-            'DeepL SE — tłumaczenie treści publikowanych przez firmy (np. opisów usług) na inne języki; nie przekazujemy do tłumaczenia danych klientów.',
+            'Anthropic (model Claude) — tłumaczenie treści publikowanych przez firmy (np. opisów usług) na inne języki; nie przekazujemy do tłumaczenia danych klientów.',
           ]}
         />
         <NoteBox>
