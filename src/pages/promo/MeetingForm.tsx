@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { CONTACT_PHONE } from '../../lib/constants';
 import { isHoliday } from './AppScreens';
-import { Slowa, useOdslona } from './odslona';
+import { Slowa, useOdslona, zaplanuj } from './odslona';
 import { Countdown, pad, PHONE_SHOWN, PROMO_END } from './shared';
 
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
@@ -96,12 +96,12 @@ const phoneDigits = (v: string) => {
   return d.slice(0, prefix ? prefix + 8 : 9);
 };
 
-type Status = 'idle' | 'sending' | 'done' | 'taken' | 'error';
+type Status = 'idle' | 'sending' | 'done' | 'left' | 'taken' | 'error';
 
 /**
  * Zapis na pokaz Timelly u salonu: dzień, godzina, nazwa i adres salonu, telefon.
  * Bez konta: book_landing_meeting zapisuje wizytę w kalendarzu ukrytej firmy i zgłoszenie w firm_leads
- * („Numery firm z landingu” u admina).
+ * („Numery firm z landingu” u admina). Bez wolnych terminów zostaje samo pole na numer (też firm_leads).
  */
 export default function MeetingForm() {
   const [slots, setSlots] = useState<Slots | 'error' | null>(null);
@@ -147,10 +147,13 @@ export default function MeetingForm() {
   }, []);
 
   useEffect(() => {
-    if (status === 'done') cardRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    if (status === 'done' || status === 'left') cardRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' });
   }, [status]);
 
   const free: Slots = slots instanceof Map ? slots : new Map();
+  const noSlots = slots instanceof Map && free.size === 0;
+  // samo pole na numer i potwierdzenie są dużo niższe od kalendarza: pytania pod kartą wjeżdżają na ekran bez przewijania
+  useEffect(zaplanuj, [noSlots, status]);
   const months = [...new Set([...free.keys()].map((d) => d.slice(0, 7)))];
   if (months.length === 0) months.push(isoDay(new Date()).slice(0, 7));
   const mi = Math.min(monthIdx, months.length - 1);
@@ -198,6 +201,22 @@ export default function MeetingForm() {
     }
   }
 
+  async function leaveNumber(e: FormEvent) {
+    e.preventDefault();
+    if (!phoneOk || status === 'sending') return;
+    setStatus('sending');
+    try {
+      const { supabase } = await import('../../lib/supabase');
+      const { error } = await supabase.from('firm_leads').insert({ phone: `+48${digits}`, source: 'landing' });
+      // 23505 = ten numer już jest, dla salonu to sukces
+      setStatus(!error || error.code === '23505' ? 'left' : 'error');
+    } catch {
+      setStatus('error');
+    }
+  }
+
+  const phoneLabel =
+    digits.length > 9 ? 'Sprawdźcie numer telefonu' : digits ? 'Dokończcie numer telefonu' : 'Wpiszcie numer telefonu';
   const label =
     status === 'sending'
       ? 'Zapisuję…'
@@ -206,12 +225,37 @@ export default function MeetingForm() {
         : !nameOk || !addressOk
           ? 'Wpiszcie nazwę i adres salonu'
           : !phoneOk
-            ? digits.length > 9
-              ? 'Sprawdźcie numer telefonu'
-              : digits
-                ? 'Dokończcie numer telefonu'
-                : 'Wpiszcie numer telefonu'
+            ? phoneLabel
             : `Umawiam: ${shortDate(day)}, ${hour}:00`;
+
+  const phoneField = (
+    <label>
+      Telefon
+      <span className="tel">
+        <span>+48</span>
+        <input
+          type="tel"
+          inputMode="numeric"
+          autoComplete="tel-national"
+          placeholder="123 456 789"
+          value={digits}
+          onChange={(e) => setDigits(phoneDigits(e.target.value))}
+          required
+        />
+      </span>
+    </label>
+  );
+  const sendError =
+    status === 'error' ? (
+      <p className="blad" role="alert">
+        Nie udało się zapisać. Spróbujcie jeszcze raz albo napiszcie na support@timelly.pl.
+      </p>
+    ) : null;
+  const consent = (
+    <p className="zgoda">
+      Dane z formularza wykorzystamy tylko, żeby umówić spotkanie. <Link to="/privacy-policy">Polityka prywatności</Link>
+    </p>
+  );
 
   return (
     <section className="spotkanie" id="termin" ref={sectionRef}>
@@ -221,10 +265,13 @@ export default function MeetingForm() {
             Pokaz Timelly u Was w salonie
           </p>
           <h2 data-odsl="slowa">
-            <Slowa>Wybierzcie termin.</Slowa>
+            <Slowa>{noSlots ? 'Zostawcie numer.' : 'Wybierzcie termin.'}</Slowa>
           </h2>
           <p data-odsl="gora">
-            Wpadnę o godzinie, która Wam pasuje, choćby między wizytami. Na pokazanie wszystkiego wystarczy nawet 10 minut.
+            {noSlots
+              ? 'Oddzwonimy i umówimy pokaz na godzinę, która Wam pasuje.'
+              : 'Wpadnę o godzinie, która Wam pasuje, choćby między wizytami.'}{' '}
+            Na pokazanie wszystkiego wystarczy nawet 10 minut.
           </p>
           <span className="chip jasny" data-odsl="gora">
             Zapisy kończą się za <Countdown />
@@ -262,6 +309,33 @@ export default function MeetingForm() {
                 Chcecie zobaczyć Timelly? Napiszcie na <a href="mailto:support@timelly.pl">support@timelly.pl</a>.
               </p>
             </div>
+          ) : status === 'left' ? (
+            <div className="potwierdzenie" role="status">
+              <span className="ptaszek" aria-hidden="true">
+                ✓
+              </span>
+              <h3>Mamy Wasz numer.</h3>
+              <p>
+                Oddzwonimy na{' '}
+                <b style={{ whiteSpace: 'nowrap' }}>+48 {digits.replace(/(...)(...)(...)/, '$1 $2 $3')}</b> i umówimy pokaz u Was
+                w salonie. Numer zostawiony przed końcem roku, więc pół roku za 0 zł od startu systemu jest Wasze.
+              </p>
+            </div>
+          ) : noSlots ? (
+            <form className="formularz" onSubmit={leaveNumber} noValidate>
+              <fieldset className="pola">
+                <legend>Teraz nie mamy wolnych terminów</legend>
+                <p className="podpowiedz">
+                  Zostawcie numer do 31 grudnia, a pół roku za 0 zł od startu systemu jest Wasze, nawet jeśli spotkamy się później.
+                </p>
+                {phoneField}
+              </fieldset>
+              <button type="submit" className="btn ciemny wyslij" disabled={!phoneOk || status === 'sending'}>
+                {status === 'sending' ? 'Zapisuję…' : phoneOk ? 'Zostaw numer' : phoneLabel}
+              </button>
+              {sendError}
+              {consent}
+            </form>
           ) : (
             <form className="formularz" onSubmit={submit} noValidate>
               <fieldset>
@@ -331,8 +405,6 @@ export default function MeetingForm() {
                   <p className="blad" role="alert">
                     Nie udało się wczytać terminów. Odświeżcie stronę albo napiszcie na support@timelly.pl.
                   </p>
-                ) : slots && free.size === 0 ? (
-                  <p className="podpowiedz">Wolne terminy właśnie się skończyły. Napiszcie na support@timelly.pl, coś znajdziemy.</p>
                 ) : null}
               </fieldset>
 
@@ -388,34 +460,14 @@ export default function MeetingForm() {
                     required
                   />
                 </label>
-                <label>
-                  Telefon
-                  <span className="tel">
-                    <span>+48</span>
-                    <input
-                      type="tel"
-                      inputMode="numeric"
-                      autoComplete="tel-national"
-                      placeholder="123 456 789"
-                      value={digits}
-                      onChange={(e) => setDigits(phoneDigits(e.target.value))}
-                      required
-                    />
-                  </span>
-                </label>
+                {phoneField}
               </fieldset>
 
               <button type="submit" className="btn ciemny wyslij" disabled={!ready || status === 'sending'}>
                 {label}
               </button>
-              {status === 'error' ? (
-                <p className="blad" role="alert">
-                  Nie udało się zapisać. Spróbujcie jeszcze raz albo napiszcie na support@timelly.pl.
-                </p>
-              ) : null}
-              <p className="zgoda">
-                Dane z formularza wykorzystamy tylko, żeby umówić spotkanie. <Link to="/privacy-policy">Polityka prywatności</Link>
-              </p>
+              {sendError}
+              {consent}
             </form>
           )}
         </div>

@@ -36,7 +36,8 @@ function klatka() {
   for (const [s, p] of k) ustaw(s, '--pod', p);
 }
 
-function zaplanuj() {
+/** Do wywołania też po zmianie wysokości strony bez przewijania: inaczej to, co wjechało na ekran, zostaje niewidoczne. */
+export function zaplanuj() {
   if (!czeka) {
     czeka = true;
     requestAnimationFrame(klatka);
