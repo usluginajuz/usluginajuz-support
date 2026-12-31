@@ -2,6 +2,7 @@ import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, loadEnv, type Plugin } from 'vite';
 import { FIRMY_META, firmyHtml, type Firma } from './src/lib/firmy';
+import { SALONY_META } from './src/lib/salony';
 
 /**
  * Przy budowaniu dokłada dist/firmy.html: index.html z listą firm z bazy już w HTML-u (Vercel z cleanUrls oddaje go pod
@@ -48,6 +49,41 @@ function firmyPrerender(env: Record<string, string>): Plugin {
   };
 }
 
+/**
+ * Przy budowaniu dokłada dist/salony.html: index.html z tytułem, opisem i kartą linku strony dla salonów. Messenger
+ * i Facebook czytają HTML bez uruchamiania skryptów, więc bez tego pokazują tytuł strony głównej.
+ */
+function salonyKarta(): Plugin {
+  return {
+    name: 'salony-karta',
+    apply: 'build',
+    enforce: 'post',
+    generateBundle(_, bundle) {
+      const index = bundle['index.html'];
+      if (index?.type !== 'asset') throw new Error('brak index.html w paczce');
+      const { title, description } = SALONY_META;
+      const og = {
+        'og:type': 'website',
+        'og:site_name': 'Timelly',
+        'og:locale': 'pl_PL',
+        'og:title': title,
+        'og:description': description,
+        'og:image': 'https://www.timelly.pl/promo/karta-salony.jpg',
+        'og:image:type': 'image/jpeg',
+        'og:image:width': '1200',
+        'og:image:height': '630',
+        'og:image:alt': title,
+      };
+      const tags = Object.entries(og).map(([p, c]) => `  <meta property="${p}" content="${c}" />\n`).join('');
+      const html = String(index.source)
+        .replace(/<title>[^<]*<\/title>/, `<title>${title}</title>`)
+        .replace(/(<meta\s+name="description"\s+content=")[^"]*"/, `$1${description}"`)
+        .replace('</head>', `${tags}    <meta name="twitter:card" content="summary_large_image" />\n    <link rel="canonical" href="https://www.timelly.pl/salony" />\n  </head>`);
+      this.emitFile({ type: 'asset', fileName: 'salony.html', source: html });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
-  plugins: [react(), tailwindcss(), firmyPrerender(loadEnv(mode, '.', 'VITE_'))],
+  plugins: [react(), tailwindcss(), firmyPrerender(loadEnv(mode, '.', 'VITE_')), salonyKarta()],
 }));

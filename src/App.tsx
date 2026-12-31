@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect } from 'react';
-import { Outlet, Route, Routes, useLocation } from 'react-router-dom';
+import { Navigate, Outlet, Route, Routes, useLocation } from 'react-router-dom';
 import Footer from './components/Footer';
 import Header from './components/Header';
 import Bramka from './pages/Bramka';
@@ -10,6 +10,7 @@ import Landing from './pages/Landing';
 import Promo from './pages/promo/Promo';
 import { PROMO_ACTIVE } from './pages/promo/shared';
 import { FIRMY_META } from './lib/firmy';
+import { SALONY_META } from './lib/salony';
 
 // Lazy chunks: auth pages pull in supabase-js, legal pages are text-heavy
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'));
@@ -41,6 +42,7 @@ const PROMO_META = {
 // Tytuł i opis per trasa — Google widzi każdą podstronę jako osobną, a nie kopię strony głównej
 const ROUTE_META: Record<string, { title: string; description: string }> = {
   '/firmy': FIRMY_META,
+  '/salony': PROMO_ACTIVE ? PROMO_META : SALONY_META,
   '/bramka': {
     title: 'Timelly Bramka — aplikacja pomocnicza dla firm',
     description:
@@ -107,6 +109,12 @@ function Layout() {
   );
 }
 
+/** Linki z reklamy promocji (timelly.pl/#termin) prowadzą teraz do strony dla salonów. */
+function Home() {
+  const { hash } = useLocation();
+  return hash === '#termin' ? <Navigate to="/salony#termin" replace /> : <Landing />;
+}
+
 export default function App() {
   return (
     <>
@@ -114,7 +122,7 @@ export default function App() {
       <RouteMeta />
       <Routes>
         <Route element={<Layout />}>
-          {!PROMO_ACTIVE && <Route path="/" element={<Landing />} />}
+          {!PROMO_ACTIVE && <Route path="/" element={<Home />} />}
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/verify" element={<Verify />} />
           <Route path="/delete-account" element={<DeleteAccount />} />
@@ -126,8 +134,8 @@ export default function App() {
           <Route path="/firmy" element={<Firmy />} />
           {!PROMO_ACTIVE && <Route path="*" element={<Landing />} />}
         </Route>
-        {/* Do końca promocji strona główna (i każdy nieznany adres) to oferta dla salonów, z własnym paskiem */}
-        {PROMO_ACTIVE && <Route path="*" element={<Promo />} />}
+        {/* strona dla salonów z własnym paskiem; do końca promocji także strona główna i każdy nieznany adres */}
+        <Route path={PROMO_ACTIVE ? '*' : '/salony'} element={<Promo />} />
       </Routes>
     </>
   );

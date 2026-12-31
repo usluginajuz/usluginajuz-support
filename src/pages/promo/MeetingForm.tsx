@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { CONTACT_PHONE } from '../../lib/constants';
 import { isHoliday } from './AppScreens';
 import { Slowa, useOdslona, zaplanuj } from './odslona';
-import { Countdown, pad, PHONE_SHOWN, PROMO_END } from './shared';
+import { Countdown, pad, PHONE_SHOWN, PROMO_ACTIVE, PROMO_END } from './shared';
 
 const MONTHS = ['styczeń', 'luty', 'marzec', 'kwiecień', 'maj', 'czerwiec', 'lipiec', 'sierpień', 'wrzesień', 'październik', 'listopad', 'grudzień'];
 const MONTHS_GEN = ['stycznia', 'lutego', 'marca', 'kwietnia', 'maja', 'czerwca', 'lipca', 'sierpnia', 'września', 'października', 'listopada', 'grudnia'];
@@ -160,7 +160,8 @@ export default function MeetingForm() {
   const [year, month] = months[mi].split('-').map(Number);
   const hours = day ? (free.get(day) ?? []) : [];
   const today = isoDay(new Date());
-  const ended = Date.now() >= PROMO_END;
+  // karta otwarta przed północą i dalej na ekranie: oferta z niej już minęła
+  const ended = PROMO_ACTIVE && Date.now() >= PROMO_END;
 
   const nameOk = name.trim().length >= 2;
   const addressOk = address.trim().length >= 5;
@@ -273,9 +274,11 @@ export default function MeetingForm() {
               : 'Wpadnę o godzinie, która Wam pasuje, choćby między wizytami.'}{' '}
             Na pokazanie wszystkiego wystarczy nawet 10 minut.
           </p>
-          <span className="chip jasny" data-odsl="gora">
-            Zapisy kończą się za <Countdown />
-          </span>
+          {PROMO_ACTIVE && (
+            <span className="chip jasny" data-odsl="gora">
+              Zapisy kończą się za <Countdown />
+            </span>
+          )}
           <p className="zadzwon" data-odsl="gora">
             Wolicie zadzwonić? <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>
           </p>
@@ -296,8 +299,8 @@ export default function MeetingForm() {
                 {name.trim()}, {address.trim()}
               </p>
               <p>
-                Spotkanie umówione przed końcem roku, więc pół roku za 0 zł od startu systemu jest Wasze. Gdyby coś się
-                zmieniło, napiszcie na{' '}
+                {PROMO_ACTIVE && 'Spotkanie umówione przed końcem roku, więc pół roku za 0 zł od startu systemu jest Wasze. '}
+                Gdyby coś się zmieniło, napiszcie na{' '}
                 <a href="mailto:support@timelly.pl">support@timelly.pl</a> albo zadzwońcie:{' '}
                 <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>.
               </p>
@@ -318,16 +321,19 @@ export default function MeetingForm() {
               <p>
                 Oddzwonimy na{' '}
                 <b style={{ whiteSpace: 'nowrap' }}>+48 {digits.replace(/(...)(...)(...)/, '$1 $2 $3')}</b> i umówimy pokaz u Was
-                w salonie. Numer zostawiony przed końcem roku, więc pół roku za 0 zł od startu systemu jest Wasze.
+                w salonie.
+                {PROMO_ACTIVE && ' Numer zostawiony przed końcem roku, więc pół roku za 0 zł od startu systemu jest Wasze.'}
               </p>
             </div>
           ) : noSlots ? (
             <form className="formularz" onSubmit={leaveNumber} noValidate>
               <fieldset className="pola">
                 <legend>Teraz nie mamy wolnych terminów</legend>
-                <p className="podpowiedz">
-                  Zostawcie numer do 31 grudnia, a pół roku za 0 zł od startu systemu jest Wasze, nawet jeśli spotkamy się później.
-                </p>
+                {PROMO_ACTIVE && (
+                  <p className="podpowiedz">
+                    Zostawcie numer do 31 grudnia, a pół roku za 0 zł od startu systemu jest Wasze, nawet jeśli spotkamy się później.
+                  </p>
+                )}
                 {phoneField}
               </fieldset>
               <button type="submit" className="btn ciemny wyslij" disabled={!phoneOk || status === 'sending'}>

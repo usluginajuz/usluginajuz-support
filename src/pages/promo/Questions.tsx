@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import { CONTACT_PHONE } from '../../lib/constants';
 import { useOdslona } from './odslona';
-import { PHONE_SHOWN } from './shared';
+import { PHONE_SHOWN, PROMO_ACTIVE } from './shared';
 import './pytania.css';
 
 /** „Zanim się umówicie”: pytania pod formularzem, zawsze otwarte (bez rozwijanych kafelków). */
@@ -16,10 +16,10 @@ export default function Questions() {
         </h2>
         <div className="pytania-lista">
           <div className="qa" data-odsl="gora">
-            <h3>Ile zapłacimy po pół roku?</h3>
+            <h3>{PROMO_ACTIVE ? 'Ile zapłacimy po pół roku?' : 'Ile zapłacimy?'}</h3>
             <p>
               50&nbsp;zł miesięcznie za cały salon, bez względu na liczbę osób. Bez procentu od wizyt i&nbsp;bez dopłat za nowych
-              klientów. Pół roku za 0&nbsp;zł liczymy od dnia startu.
+              klientów.{PROMO_ACTIVE && <> Pół roku za 0&nbsp;zł liczymy od dnia startu.</>}
             </p>
           </div>
           <div className="qa" data-odsl="gora">

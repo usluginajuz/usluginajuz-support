@@ -24,7 +24,7 @@ export default function Footer() {
           ))}
         </nav>
         <p className="text-xs tracking-wide text-neutral-500 dark:text-neutral-500">
-          © 2026 Timelly. Wszystkie prawa zastrzeżone.
+          © {new Date().getFullYear()} Timelly. Wszystkie prawa zastrzeżone.
         </p>
       </div>
     </footer>

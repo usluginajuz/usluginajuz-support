@@ -1,5 +1,7 @@
 import { motion, useScroll, useTransform } from 'motion/react';
+import { ArrowRight } from 'lucide-react';
 import { useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { PhoneFrame, TabletFrame, ThemedImage } from '../components/DeviceFrames';
 import FirmLeadForm from '../components/FirmLeadForm';
 import Reveal from '../components/Reveal';
@@ -76,6 +78,16 @@ function Hero() {
       <div className="pointer-events-none absolute right-[-160px] top-1/3 h-[360px] w-[360px] rounded-full bg-ink/10 blur-3xl dark:bg-accent/10" />
 
       <div className="relative mx-auto flex max-w-5xl flex-col items-center text-center">
+        <Link
+          to="/salony"
+          className="mb-8 inline-flex items-center gap-2 rounded-full border border-ink/15 bg-white/80 px-5 py-2.5 text-[15px] text-neutral-600 backdrop-blur transition-colors hover:border-ink/40 dark:border-white/20 dark:bg-white/10 dark:text-neutral-300 dark:hover:border-white/50"
+        >
+          <span>
+            <span className="font-bold text-ink dark:text-white">Prowadzisz salon?</span> Zobacz ofertę
+          </span>
+          <ArrowRight className="h-4 w-4 shrink-0 text-ink dark:text-white" />
+        </Link>
+
         <motion.h1
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -84,7 +96,7 @@ function Hero() {
         >
           Rezerwuj usługi
           <br />
-          <span className="bg-gradient-to-r from-accent to-ink bg-clip-text text-transparent dark:to-white">
+          <span className="bg-gradient-to-r from-accent to-ink bg-clip-text pb-[0.15em] text-transparent dark:to-white">
             w sekundę.
           </span>
         </motion.h1>
@@ -336,8 +348,7 @@ function DownloadCta() {
         <FirmLeadForm />
         <div className="my-14 h-px w-24 bg-black/10 dark:bg-white/15" />
         <p className="mb-8 max-w-xl text-lg leading-relaxed text-neutral-500 sm:text-xl dark:text-neutral-400">
-          Timelly jest obecnie bezpłatne dla firm. Załóż profil w aplikacji albo w przeglądarce
-          i zacznij przyjmować rezerwacje.
+          Załóż profil w aplikacji albo w przeglądarce i zacznij przyjmować rezerwacje.
         </p>
         <StoreButtons />
       </Reveal>

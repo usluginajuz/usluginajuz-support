@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
-import { Countdown, LogoMark, pad, PHONE_SHOWN, stopsOn, useSceneProgress, useSecondsLeft } from './shared';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Countdown, LogoMark, pad, PHONE_SHOWN, PROMO_ACTIVE, stopsOn, useSceneProgress } from './shared';
 
 type Item = { name: string; note?: string };
 
@@ -41,10 +41,13 @@ const WIDE: [number, number][] = [[0, 0], [0.78, 800], [2.8, 0]];
 const PACE = (shown: number) => (shown < 0.78 / 2.8 - 1e-6 ? 6000 : 2800);
 
 
-/** Data i godzina „wydruku”; useSecondsLeft tylko po to, żeby godzina szła. */
+/** Data i godzina „wydruku”; idzie co sekundę. */
 function PrintedAt() {
-  useSecondsLeft();
-  const now = new Date();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 1000);
+    return () => clearInterval(id);
+  }, []);
   return (
     <span>
       {WEEKDAYS[now.getDay()]} {now.getDate()}.{now.getMonth() + 1}.{now.getFullYear()} {pad(now.getHours())}:
@@ -238,13 +241,20 @@ export default function Receipt() {
           <div className="a">
             <h2>Wszystko, co&nbsp;znacie.</h2>
             <p>
-              Rezerwacje online, kalendarz całego zespołu, SMS-y do klientów i&nbsp;baza z&nbsp;historią wizyt. Pół roku za
-              0&nbsp;zł od startu, potem 50&nbsp;zł miesięcznie.
+              Rezerwacje online, kalendarz całego zespołu, SMS-y do klientów i&nbsp;baza z&nbsp;historią wizyt.{' '}
+              {PROMO_ACTIVE ? (
+                <>Pół roku za 0&nbsp;zł od startu, potem 50&nbsp;zł miesięcznie.</>
+              ) : (
+                <>Wszystko za 50&nbsp;zł miesięcznie.</>
+              )}
             </p>
           </div>
           <div className="b">
             <h2>Czego u&nbsp;nas nie zapłacicie.</h2>
-            <p>Ani przez pół roku, ani potem. Po pół roku płacicie tylko 50&nbsp;zł miesięcznie za cały salon.</p>
+            <p>
+              {PROMO_ACTIVE ? 'Ani przez pół roku, ani potem. Po pół roku płacicie' : 'Płacicie'} tylko 50&nbsp;zł miesięcznie za cały
+              salon.
+            </p>
           </div>
           <a className="btn" href="#termin">
             Wybierz termin
@@ -263,29 +273,54 @@ export default function Receipt() {
             <div className="k" />
             <Rows items={ITEMS} />
             <div className="k" />
-            <div className="suma">
-              <span>
-                RAZEM
-                <br />6 miesięcy
-              </span>
-              <b>0,00 zł</b>
-            </div>
-            <div className="k" />
-            <div className="w">
-              <span>
-                Od 7. miesiąca<small>za cały salon</small>
-              </span>
-              <i />
-              <span>50,00/mies.</span>
-            </div>
-            <div className="k" />
-            <div className="male">
-              Oferta ważna jeszcze
-              <br />
-              <b>
-                <Countdown />
-              </b>
-            </div>
+            {PROMO_ACTIVE ? (
+              <>
+                <div className="suma">
+                  <span>
+                    RAZEM
+                    <br />6 miesięcy
+                  </span>
+                  <b>0,00 zł</b>
+                </div>
+                <div className="k" />
+                <div className="w">
+                  <span>
+                    Od 7. miesiąca<small>za cały salon</small>
+                  </span>
+                  <i />
+                  <span>50,00/mies.</span>
+                </div>
+                <div className="k" />
+                <div className="male">
+                  Oferta ważna jeszcze
+                  <br />
+                  <b>
+                    <Countdown />
+                  </b>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="w">
+                  <span>
+                    Abonament<small>za cały salon</small>
+                  </span>
+                  <i />
+                  <span>50,00</span>
+                </div>
+                <div className="k" />
+                <div className="suma">
+                  <span>
+                    RAZEM
+                    <br />
+                    miesięcznie
+                  </span>
+                  <b>50,00 zł</b>
+                </div>
+                <div className="k" />
+                <div className="male">Bez względu na liczbę osób</div>
+              </>
+            )}
           </div>
           <div className="papier p2" ref={secondRef}>
             <div className="glowa">

@@ -14,10 +14,10 @@ import { useKarty } from './odslona';
 import './promo.css';
 
 /**
- * timelly.pl do końca 2026: oferta dla salonów beauty pod reklamę „pół roku za 0 zł”.
+ * timelly.pl/salony: oferta dla salonów beauty; do końca 2026 także strona główna, z promocją „pół roku za 0 zł” (PROMO_ACTIVE).
  * Kolejność: stoper z odliczaniem, „10 minut”, salony, które już są w Timelly (pas Timelly w galaktyce) i miejsce na Wasz salon → dwa paragony z drukarki (funkcje po 0 zł, czego nie zapłacicie) →
  * podgląd apki (rezerwacja, kalendarz, zlecenia) → dwa ekrany z apki „w tej samej cenie” → funkcje dołożone na prośbę firm →
- * przeniesienie danych → zapis na spotkanie → pytania. 1.01.2027 wraca sam landing dla klientów.
+ * przeniesienie danych → zapis na spotkanie → pytania.
  */
 export default function Promo() {
   const [scrolled, setScrolled] = useState(false);

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type 
 import { CONTACT_PHONE } from '../../lib/constants';
 import { FIRMS } from './firms';
 import { mountGalaxy } from './galaktyka/galaktyka.js';
-import { asset, Countdown, PHONE_SHOWN, reducedMotion, ringArc, ringTab, splitLeft, stopsOn, useSceneProgress, useSecondsLeft } from './shared';
+import { asset, Countdown, PHONE_SHOWN, PROMO_ACTIVE, reducedMotion, ringArc, ringTab, splitLeft, stopsOn, useSceneProgress, useSecondsLeft } from './shared';
 import './galaktyka/galaktyka.css';
 
 // ten sam próg co układ telefonu w promo.css i galaktyce
@@ -106,11 +106,12 @@ const layer = (ref: RefObject<HTMLElement | null>, on: boolean) => {
 /** Dni i zegar na tarczy; sam się odświeża co sekundę, reszta sceny nie re-renderuje. */
 function DialCounter() {
   const { days, daysWord, clock } = splitLeft(useSecondsLeft());
+  const [big, word, small] = PROMO_ACTIVE ? [days, daysWord, clock] : ['10', 'minut', 'u Was'];
   return (
     <div className="licznik">
-      <b>{days}</b>
-      <i>{daysWord}</i>
-      <span>{clock}</span>
+      <b>{big}</b>
+      <i>{word}</i>
+      <span>{small}</span>
     </div>
   );
 }
@@ -118,7 +119,7 @@ function DialCounter() {
 /**
  * Cztery ekrany jednej sceny (etapy STAGE), na jednej galaktyce z gwiazdami firm, które już są
  * w Timelly (galaktyka/galaktyka.js); gwiazdy mrugają na każdym ekranie.
- * 1. Logo Timelly jako stoper odlicza czas do końca roku, klawisz chodzi jak sekundnik.
+ * 1. Logo Timelly jako stoper odlicza czas do końca roku (po promocji „10 minut” na tarczy), klawisz chodzi jak sekundnik.
  * 2. „Wystarczy nam nawet 10 minut”: znak rośnie i pierścień przelatuje za ekran, biała tarcza maleje w gwiazdę, która
  *    odpływa na księżyc, a z dolnego ramienia pasa galaktyki wychodzi planeta z napisem (promo.css, .tarcza, .gwiazda, .planeta).
  * 3. „Oni już są w Timelly”: planeta wraca do pasa, gwiazdy salonów składają się w pas Timelly z pustym miejscem, w którym
@@ -242,18 +243,32 @@ export default function HeroCountdown() {
           <div className="tresc">
             <p className="nadtytul">System rezerwacji dla salonów beauty</p>
             <h1>
-              Pół roku Timelly <span className="zero">za&nbsp;0&nbsp;zł<sup>*</sup></span>
+              {PROMO_ACTIVE ? (
+                <>
+                  Pół roku Timelly <span className="zero">za&nbsp;0&nbsp;zł<sup>*</sup></span>
+                </>
+              ) : (
+                <>
+                  Cały salon <span className="zero">za&nbsp;50&nbsp;zł</span>
+                </>
+              )}
             </h1>
             {/* zdanie o terminie tylko na szerokim ekranie (.szeroki): na telefonie brakuje miejsca, a czas do końca pokazuje tarcza */}
             <p className="lead">
               Rezerwacje, kalendarz i&nbsp;SMS-&#8288;y jak w&nbsp;każdym systemie.{' '}
               <b>Do&nbsp;tego przyjedziemy do salonu, przeniesiemy dane i&nbsp;dołożymy to, o&nbsp;co poprosicie.</b>{' '}
-              <span className="szeroki">Umówcie spotkanie do&nbsp;31&nbsp;grudnia, a&nbsp;pierwsze pół roku od startu macie za darmo. </span>
-              Potem 50&nbsp;zł miesięcznie za cały salon.
+              {PROMO_ACTIVE ? (
+                <>
+                  <span className="szeroki">Umówcie spotkanie do&nbsp;31&nbsp;grudnia, a&nbsp;pierwsze pół roku od startu macie za darmo. </span>
+                  Potem 50&nbsp;zł miesięcznie za cały salon.
+                </>
+              ) : (
+                <>50&nbsp;zł miesięcznie, bez względu na liczbę osób.</>
+              )}
             </p>
             <div className="akcja">
               <a className="btn cta" href="#termin">
-                Odbierz pół roku za 0 zł
+                {PROMO_ACTIVE ? 'Odbierz pół roku za 0 zł' : 'Umów spotkanie'}
               </a>
               {/* klienci salonów szukali, jak wejść do apki: obok oferty, ale jako przycisk drugiego rzędu */}
               <a className="btn obrys" href="#aplikacja">
@@ -263,9 +278,14 @@ export default function HeroCountdown() {
                 albo zadzwoń: <a href={`tel:${CONTACT_PHONE}`}>{PHONE_SHOWN}</a>
               </p>
             </div>
-            <p className="przypis">* Promocja obejmuje jedynie salony beauty.</p>
+            {PROMO_ACTIVE && <p className="przypis">* Promocja obejmuje jedynie salony beauty.</p>}
           </div>
-          <div className="zegar" ref={dialRef} role="timer" aria-label="Czas do końca promocji">
+          <div
+            className="zegar"
+            ref={dialRef}
+            role={PROMO_ACTIVE ? 'timer' : 'img'}
+            aria-label={PROMO_ACTIVE ? 'Czas do końca promocji' : 'Pokaz Timelly trwa 10 minut'}
+          >
             <div className="tarcza" />
             <svg viewBox="-200 -200 400 400" aria-hidden="true">
               <defs>
@@ -332,9 +352,11 @@ export default function HeroCountdown() {
             <a className="btn" href="#termin">
               Dołącz do nich
             </a>
-            <span className="chip">
-              Promocja kończy się za <Countdown />
-            </span>
+            {PROMO_ACTIVE && (
+              <span className="chip">
+                Promocja kończy się za <Countdown />
+              </span>
+            )}
           </div>
         </div>
         <div className="srodek s4" ref={s4Ref}>

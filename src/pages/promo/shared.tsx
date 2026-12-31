@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { CONTACT_PHONE } from '../../lib/constants';
 
 /**
- * Koniec promocji: 1.01.2027, 00:00 w Polsce. Do tej chwili strona główna to oferta
- * dla salonów; potem wraca sam landing dla klientów (App.tsx), bez wdrażania.
- * Ten sam termin pilnuje zapisów w bazie (polityka INSERT na firm_leads, migracja 20261207a).
+ * Koniec promocji: 1.01.2027, 00:00 w Polsce. Do tej chwili strona główna to oferta dla salonów „pół roku za 0 zł”
+ * z odliczaniem; potem, bez wdrażania, wraca landing dla klientów, a strona dla salonów stoi pod /salony z ofertą 50 zł
+ * (App.tsx i teksty w tym folderze). Po 1.01 gałęzie z PROMO_ACTIVE można usunąć.
  */
 export const PROMO_END = Date.UTC(2026, 11, 31, 23, 0, 0);
 export const PROMO_ACTIVE = Date.now() < PROMO_END;

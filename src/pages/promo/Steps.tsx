@@ -1,7 +1,7 @@
 import { useRef } from 'react';
 import MigrationScene from './MigrationScene';
 import { Slowa, useOdslona } from './odslona';
-import { Countdown } from './shared';
+import { Countdown, PROMO_ACTIVE } from './shared';
 
 /**
  * Jak przejść do Timelly: co przenosimy i że stary system może jeszcze chwilę działać, obok telefon, w którym wizyty
@@ -33,11 +33,13 @@ export default function Steps() {
       </div>
       <ol className="kroki" data-odsl="kroki">
         <li>
-          <span className="kiedy">Do 31 grudnia</span>
+          <span className="kiedy">{PROMO_ACTIVE ? 'Do 31 grudnia' : 'Na początek'}</span>
           <p>Umawiacie spotkanie. Wpadam do salonu i&nbsp;pokazuję całe Timelly.</p>
-          <span className="zostalo">
-            Zostało <Countdown />
-          </span>
+          {PROMO_ACTIVE && (
+            <span className="zostalo">
+              Zostało <Countdown />
+            </span>
+          )}
         </li>
         <li>
           <span className="kiedy">Po spotkaniu</span>
@@ -45,7 +47,13 @@ export default function Steps() {
         </li>
         <li>
           <span className="kiedy">Od razu</span>
-          <p>Startujecie. Od tego dnia liczymy pół&nbsp;roku za 0&nbsp;zł.</p>
+          <p>
+            {PROMO_ACTIVE ? (
+              <>Startujecie. Od tego dnia liczymy pół&nbsp;roku za 0&nbsp;zł.</>
+            ) : (
+              <>Startujecie, a&nbsp;my jesteśmy pod telefonem.</>
+            )}
+          </p>
         </li>
       </ol>
     </section>
